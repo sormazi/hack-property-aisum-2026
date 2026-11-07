@@ -313,6 +313,7 @@ async function openLook(id) {
 async function poll(id) {
   const generation = ++pollGeneration;
   panel("progress");
+  $("stage").textContent = "Finding visually similar fashion products…";
   sessionStorage.setItem("activeJob", id);
   while (generation === pollGeneration && window.__auth?.user) {
     const job = await api("/api/jobs/" + id);

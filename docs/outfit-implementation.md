@@ -62,9 +62,8 @@ Uploads are validated by decoded file type, maximum 5 MB and 20 megapixels, resi
 and re-encoded as JPEG to remove metadata. Objects remain private. An unguessable
 256-bit bearer link allows AISUM temporary access for 15 minutes; it is invalidated
 and the object deleted after the image-search stage, also on handled failures.
-A private-bucket lifecycle rule deletes abandoned uploads after one day. Verify the
-bucket's soft-delete retention separately; logical deletion may retain recoverable
-bytes for the provider's configured retention period. Uploaded reference photos are
+A private-bucket lifecycle rule deletes abandoned uploads after one day. The verified bucket soft-delete policy retains recoverable bytes for seven additional
+days after logical deletion. These recovery copies remain private. Uploaded reference photos are
 not retained with saved looks. The browser can keep its local preview until refresh.
 Direct URLs stay private in their owner's look. Shared snapshots omit all reference
 URLs, owner/account identifiers, candidate lists, owned/locked state, and search input.
@@ -96,7 +95,7 @@ new look. Uploaded references are not included in shared views.
 
 ## Verification record
 
-Local: 24 meaningful Python tests passed for selection, invalid prices, duplicates,
+Local: 25 meaningful Python tests passed for selection, invalid prices, duplicates,
 locks, owned exclusions, swaps, ownership, shares/revocation/cloning, durable stage
 resume, lease isolation, failures, empty results, rate limits, and timeouts.
 JavaScript syntax check passed. Desktop input interface inspected in Chrome.

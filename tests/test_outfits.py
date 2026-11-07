@@ -458,3 +458,21 @@ class ExhaustiveCrossCheck(unittest.TestCase):
             )
             self.assertEqual(r["minimum_cents"], minimum)
             self.assertEqual(r["feasible"], minimum is not None and minimum <= budget)
+
+
+class SelectionStateRegression(unittest.TestCase):
+    def test_owned_and_name_edits_preserve_previous_swap(self):
+        a = look()
+        a["budget_cents"] = 1100
+        swapped = apply_patch(
+            a, Edit(revision=1, groups=[dict(id="0", selected_id="shoe2")]), "alice"
+        )
+        owned = apply_patch(
+            swapped, Edit(revision=2, groups=[dict(id="1", owned=True)]), "alice"
+        )
+        self.assertEqual(owned["groups"][0]["selected_id"], "shoe2")
+        self.assertEqual(owned["total_cents"], 650)
+        saved = apply_patch(owned, Edit(revision=3, name="Saved outfit"), "alice")
+        self.assertEqual(saved["total_cents"], 650)
+        self.assertEqual(saved["groups"][0]["selected_id"], "shoe2")
+        self.assertEqual(saved["groups"][0]["candidates"], a["groups"][0]["candidates"])

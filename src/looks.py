@@ -48,7 +48,16 @@ def apply_patch(look, req, uid):
     if is_swap:
         for g in look["groups"]:
             g["locked"] = True
+    # Prefer the user's existing choices on every edit. The original shortlist order
+    # is restored afterward, so toggling owned/locked or saving a name never undoes a swap.
+    original_candidates = {g["id"]: g["candidates"] for g in look["groups"]}
+    for g in look["groups"]:
+        g["candidates"] = sorted(
+            g["candidates"], key=lambda p: p["id"] != g["selected_id"]
+        )
     result = select(look["groups"], look["budget_cents"])
+    for g in result["groups"]:
+        g["candidates"] = original_candidates[g["id"]]
     if is_swap:
         if not result["feasible"]:
             raise HTTPException(
