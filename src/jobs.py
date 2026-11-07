@@ -2,11 +2,11 @@
 
 import asyncio
 import time
-from fastapi import HTTPException
 from starlette.concurrency import run_in_threadpool
 from . import search
 from .looks import owned
 from .selection import select
+from .components import enrich_groups
 from .mcp_client import McpError
 
 
@@ -47,6 +47,20 @@ async def advance(store, jid, uid, uploads):
             groups, filters = await asyncio.wait_for(
                 search.image(request["image_url"]), timeout=140
             )
+            if request.get("schema_version") == 2:
+                groups = search.prepare_components(groups, request.get("components"))
+            if request.get("seeds"):
+                seeds = request["seeds"]
+                groups = [
+                    g
+                    for g in groups
+                    if g["category"] not in {s["category"] for s in seeds}
+                ] + seeds
+                if len(groups) > 16:
+                    raise McpError(
+                        "The saved pieces would exceed sixteen components.",
+                        code="TOO_MANY_ITEMS",
+                    )
             if request.get("seed"):
                 seed = request["seed"]
                 seed["id"] = "seed"
@@ -58,6 +72,8 @@ async def advance(store, jid, uid, uploads):
                         code="TOO_MANY_ITEMS",
                     )
                 groups = remaining + [seed]
+                if request.get("schema_version") == 2:
+                    groups = enrich_groups(groups)
             job.update(
                 groups=groups, filters=[filters], stage="selecting", lease_until=0
             )
@@ -65,16 +81,26 @@ async def advance(store, jid, uid, uploads):
             await run_in_threadpool(uploads.erase, request["image_url"], uid)
             return job
         groups = job["groups"]
-        result = select(groups, budget)
+        intent = request.get("character_intent", {})
+        policy = request.get("search_policy", {})
+        result = select(groups, budget, intent, policy)
         warnings = []
-        if not result["feasible"] and groups:
+        quality_request = (
+            intent.get("confirmed")
+            or request.get("components") is not None
+            or any(g.get("must_match") for g in groups)
+        )
+        if (not result["feasible"] or quality_request) and groups:
             try:
-                groups, filters = await asyncio.wait_for(
-                    search.refine(groups, budget, request.get("occasion", "")),
-                    timeout=140,
+                args = (groups, budget, request.get("occasion", ""))
+                call = (
+                    search.refine(*args, intent=intent, policy=policy)
+                    if request.get("schema_version") == 2
+                    else search.refine(*args)
                 )
+                groups, filters = await asyncio.wait_for(call, timeout=140)
                 job["filters"] += filters
-                result = select(groups, budget)
+                result = select(groups, budget, intent, policy)
             except (McpError, asyncio.TimeoutError):
                 warnings.append(
                     "Additional lower-price search was unavailable. Original matches are shown."
@@ -88,6 +114,10 @@ async def advance(store, jid, uid, uploads):
             if "/api/reference/" in request["image_url"]
             else request["image_url"],
             budget_cents=budget,
+            initial_budget_cents=budget,
+            schema_version=request.get("schema_version", 1),
+            character_intent=intent,
+            search_policy=policy,
             currency="USD",
             occasion=request.get("occasion", ""),
             created_at=now,

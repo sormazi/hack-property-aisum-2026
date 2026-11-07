@@ -9,11 +9,19 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
 from fastapi.responses import FileResponse, Response, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 from starlette.concurrency import run_in_threadpool
 from .auth import require_user
 from . import config, jobs
-from .products import cents, web_url, CATEGORIES
+from .products import cents, web_url
+from .components import (
+    ComponentSpec,
+    CharacterIntent,
+    SearchPolicy,
+    COMPONENT_TYPES,
+    enrich_groups,
+)
+from .looks import present_look, clone_snapshot
 from .looks import owned, apply_patch, public_snapshot
 from .store import Store
 from .uploads import Uploads, MAX_BYTES, BUCKET
@@ -37,6 +45,28 @@ class Create(Strict):
     budget: str = Field(max_length=20)
     occasion: str = Field(default="", max_length=160)
     request_key: str = Field(min_length=12, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
+    components: list[ComponentSpec] | None = Field(
+        default=None, min_length=1, max_length=16
+    )
+    character_intent: CharacterIntent = Field(default_factory=CharacterIntent)
+    search_policy: SearchPolicy = Field(default_factory=SearchPolicy)
+
+    @model_validator(mode="after")
+    def unique_components(self):
+        if self.components:
+            if len({g.id for g in self.components}) != len(self.components):
+                raise ValueError("Duplicate component IDs")
+            for g in self.components:
+                for key in ["character", "version"]:
+                    if key in g.must_match and (
+                        not self.character_intent.confirmed
+                        or not getattr(self.character_intent, key)
+                    ):
+                        raise ValueError(
+                            "Must-match identity requires a confirmed character/version"
+                        )
+        return self
+
     seed_look_id: str | None = None
     seed_group_id: str | None = None
 
@@ -48,13 +78,29 @@ class GroupEdit(Strict):
     locked: bool | None = None
     owned: bool | None = None
     selected_id: str | None = None
+    pair_with: str | None = Field(default=None, max_length=40)
+    quantity: int | None = Field(default=None, ge=1, le=10, strict=True)
+    unit: str | None = None
+    subtype: str | None = Field(default=None, max_length=60)
+    importance: int | None = Field(default=None, ge=1, le=5, strict=True)
+    attributes: dict[str, str | None] | None = None
+    must_match: list[str] | None = Field(default=None, max_length=8)
 
 
 class Edit(Strict):
     revision: int
     name: str | None = Field(default=None, max_length=100)
     budget: str | None = Field(default=None, max_length=20)
-    groups: list[GroupEdit] = Field(default_factory=list, max_length=8)
+    groups: list[GroupEdit] = Field(default_factory=list, max_length=16)
+    add_components: list[ComponentSpec] = Field(default_factory=list, max_length=16)
+    character_intent: CharacterIntent | None = None
+    search_policy: SearchPolicy | None = None
+
+
+class BudgetConsent(Strict):
+    revision: int
+    proposal_id: str = Field(min_length=24, max_length=24)
+    accepted: bool = Field(strict=True)
 
 
 class Clone(Strict):
@@ -108,7 +154,19 @@ def firebase_config():
 
 @app.get("/api/capabilities")
 def capabilities():
-    return dict(uploads=bool(BUCKET), currency="USD", categories=CATEGORIES)
+    return dict(
+        uploads=bool(BUCKET),
+        currency="USD",
+        categories=COMPONENT_TYPES,
+        component_attributes=[
+            "color",
+            "color_placement",
+            "silhouette",
+            "pattern",
+            "emblem",
+            "material_appearance",
+        ],
+    )
 
 
 @app.post("/api/uploads")
@@ -157,7 +215,17 @@ def create(req: Create, uid: str = Depends(require_user)):
     budget = cents(req.budget)
     if budget < 1:
         raise HTTPException(422, "Budget must be at least $0.01 USD")
-    data = dict(image_url=req.image_url, budget_cents=budget, occasion=req.occasion)
+    data = dict(
+        image_url=req.image_url,
+        budget_cents=budget,
+        occasion=req.occasion,
+        schema_version=2,
+        character_intent=req.character_intent.model_dump(),
+        search_policy=req.search_policy.model_dump(),
+        components=[g.model_dump() for g in req.components]
+        if req.components is not None
+        else None,
+    )
     if req.seed_look_id:
         look = store().get("looks", req.seed_look_id, uid)
         group = next((g for g in look["groups"] if g["id"] == req.seed_group_id), None)
@@ -168,16 +236,55 @@ def create(req: Create, uid: str = Depends(require_user)):
         )
         if not p:
             raise HTTPException(422, "That piece has no selected product")
-        data["seed"] = dict(
-            id="seed",
-            category=group["category"],
-            label=group["label"],
-            included=True,
-            locked=True,
-            owned=group["owned"],
-            selected_id=p["id"],
-            candidates=[p],
+        selected_groups = [
+            g
+            for g in look["groups"]
+            if g["included"]
+            and (
+                g["id"] in p.get("coverage", {})
+                if p.get("bundle")
+                else g["id"] == group["id"]
+            )
+        ]
+        mapped = {g["id"]: "seed_" + str(i) for i, g in enumerate(selected_groups)}
+        from copy import deepcopy
+
+        product = deepcopy(p)
+        product["coverage"] = {
+            mapped[c]: n
+            for c, n in p.get("coverage", {group["id"]: 1}).items()
+            if c in mapped
+        }
+        product["coverage_evidence"] = {
+            mapped[c]: v
+            for c, v in p.get("coverage_evidence", {}).items()
+            if c in mapped
+        }
+        purchase_quantity = next(
+            (
+                x["quantity"]
+                for x in group.get("selected_purchases", [])
+                if x["product_id"] == p["id"]
+            ),
+            group.get("selected_purchase_quantity", 1),
         )
+        seeds = []
+        for g in selected_groups:
+            seed = deepcopy(g)
+            seed.update(
+                id=mapped[g["id"]],
+                locked=True,
+                owned=group["owned"],
+                selected_id=p["id"],
+                candidates=[product],
+                quantity=product["coverage"].get(mapped[g["id"]], 1)
+                * purchase_quantity,
+                selected_purchases=[
+                    dict(product_id=p["id"], quantity=purchase_quantity)
+                ],
+            )
+            seeds.append(seed)
+        data["seeds"] = enrich_groups(seeds)
     return jobs.view(store().create_job(uid, req.request_key, data))
 
 
@@ -210,7 +317,7 @@ def mine(uid: str = Depends(require_user)):
 
 @app.get("/api/looks/{lid}")
 def read(lid: str, uid: str = Depends(require_user)):
-    return store().get("looks", lid, uid)
+    return present_look(store().get("looks", lid, uid))
 
 
 @app.patch("/api/looks/{lid}")
@@ -220,7 +327,47 @@ def edit(lid: str, req: Edit, uid: str = Depends(require_user)):
         new["updated_at"] = time.time()
         return new
 
-    return store().mutate("looks", lid, update)
+    return present_look(store().mutate("looks", lid, update))
+
+
+@app.post("/api/looks/{lid}/budget-consent")
+def budget_consent(lid: str, req: BudgetConsent, uid: str = Depends(require_user)):
+    if req.accepted is not True:
+        raise HTTPException(422, "Budget increase requires an explicit acceptance")
+
+    def update(old):
+        look = owned(old, uid)
+        if look["revision"] != req.revision:
+            raise HTTPException(409, "This look changed. Review the current proposals.")
+        proposal = next(
+            (
+                p
+                for p in look.get("optional_budget_alternatives", [])
+                if p["proposal_id"] == req.proposal_id
+            ),
+            None,
+        )
+        if not proposal:
+            raise HTTPException(404, "Proposal not found")
+        value = proposal["proposed_budget_cents"]
+        new = apply_patch(
+            look,
+            Edit(
+                revision=req.revision,
+                budget=f"{value // 100}.{value % 100:02d}",
+                groups=[],
+            ),
+            uid,
+        )
+        if not new["feasible"]:
+            raise HTTPException(
+                409, "That basket is no longer eligible. Review the current results."
+            )
+        new["updated_at"] = time.time()
+        new["accepted_proposal_id"] = req.proposal_id
+        return new
+
+    return present_look(store().mutate("looks", lid, update))
 
 
 @app.post("/api/looks/{lid}/share")
@@ -231,7 +378,7 @@ def share(lid: str, uid: str = Depends(require_user)):
     # The share response is a snapshot of only the explicitly selected outfit.
     def update(old):
         look = owned(old, uid)
-        if not look["feasible"] or not public_snapshot(look)["pieces"]:
+        if not present_look(look)["feasible"] or not public_snapshot(look)["pieces"]:
             raise HTTPException(409, "Complete a feasible look before sharing")
         look["share_hash"] = hashed
         return look
@@ -269,36 +416,6 @@ def clone(req: Clone, uid: str = Depends(require_user)):
     public = shared(req.token)
     lid = secrets.token_hex(20)
     now = time.time()
-    groups = [
-        dict(
-            id=str(i),
-            category=p["category"],
-            label=p["category"],
-            included=True,
-            locked=False,
-            owned=False,
-            selected_id=p["product"]["id"],
-            candidates=[dict(**p["product"], score=0, source="shared")],
-        )
-        for i, p in enumerate(public["pieces"])
-    ]
-    from .selection import select
-
-    look = dict(
-        id=lid,
-        uid=uid,
-        name=public["name"] + " (my version)",
-        reference_url=None,
-        budget_cents=public["listed_total_cents"],
-        currency="USD",
-        occasion="",
-        created_at=now,
-        updated_at=now,
-        revision=1,
-        share_hash=None,
-        filters=[],
-        warnings=[],
-        **select(groups, public["listed_total_cents"]),
-    )
+    look = clone_snapshot(public, lid, uid, now)
     store().put("looks", lid, look)
     return look
