@@ -79,7 +79,57 @@ def evidence(product):
     return e
 
 
+# Detection labels describe the reference region, not every retrieved listing.
+# Keep unknown titles usable, but reject affirmative incompatible product types.
+FASHION_FAMILIES = {
+    "upper": [
+        "top",
+        "t-shirt",
+        "shirt",
+        "blouse",
+        "tank top",
+        "jacket",
+        "coat",
+        "cape",
+        "cardigan",
+        "sweater",
+        "sweatshirt",
+        "vest",
+    ],
+    "lower": ["pants", "shorts", "skirt", "leggings", "tights"],
+    "whole": ["dress", "jumpsuit", "tracksuit", "swimsuit"],
+    "footwear": ["shoe", "sock"],
+    "bags": ["bag", "wallet"],
+    "jewelry": [
+        "necklace",
+        "earring",
+        "bracelet",
+        "ring",
+        "pendant",
+        "brooch",
+        "watch",
+    ],
+    "headwear": ["hat", "headband", "hair accessory", "glasses"],
+}
+
+
+def title_conflicts_with_type(product, category):
+    family = next(
+        (name for name, types in FASHION_FAMILIES.items() if category in types), None
+    )
+    if family is None or category_match(product, category):
+        return False
+    return any(
+        category_match(product, other)
+        for name, types in FASHION_FAMILIES.items()
+        if name != family
+        for other in types
+    )
+
+
 def type_matches(product, category):
+    if title_conflicts_with_type(product, category):
+        return False
     e = evidence(product)
     if e["component_type"] is not None:
         # A declared shoulder piece can satisfy generic armor, never vice versa.
