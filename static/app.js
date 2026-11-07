@@ -33,15 +33,67 @@ function image(url, alt) {
   n.alt = alt;
   n.loading = "lazy";
   n.referrerPolicy = "no-referrer";
-  n.onerror = () => {
-    n.alt = "Product image unavailable";
-  };
+  // Keep the layout intact: swap a broken image for a same-sized placeholder.
+  n.onerror = () => n.replaceWith(node("span", "Image unavailable", "img-missing"));
   return n;
 }
-function message(text, isError = false) {
-  $("notice").textContent = text;
-  $("notice").hidden = false;
-  $("notice").className = isError ? "notice error" : "notice";
+let noticeTimer;
+// Toast at the bottom of the screen. `action` ({text, fn}) adds a button such as Undo.
+function message(text, isError = false, action) {
+  const n = $("notice");
+  clearTimeout(noticeTimer);
+  n.replaceChildren(node("span", text));
+  if (action)
+    n.append(
+      button(action.text, () => {
+        n.hidden = true;
+        return action.fn();
+      }),
+    );
+  n.className = isError ? "notice error" : "notice";
+  n.hidden = false;
+  noticeTimer = setTimeout(
+    () => {
+      n.classList.add("leaving");
+      noticeTimer = setTimeout(() => (n.hidden = true), 300);
+    },
+    isError ? 12000 : action ? 7000 : 3500,
+  );
+}
+$("notice").onclick = (e) => {
+  if (e.target === $("notice")) $("notice").hidden = true;
+};
+// One tile per piece on the outfit board; tapping it opens the edit drawer.
+function tile(g) {
+  const p = g.candidates.find((x) => x.id === g.selected_id);
+  const t = node("button", null, "tile" + (g.included ? "" : " excluded"));
+  t.type = "button";
+  t.dataset.id = g.id;
+  t.onclick = () => openEditor(g.id);
+  t.append(
+    p ? image(p.image_url, "") : node("span", "No match", "img-missing"),
+  );
+  const meta = node("span", null, "tile-meta");
+  meta.append(
+    node("span", g.category, "tile-cat"),
+    node(
+      "strong",
+      !g.included
+        ? "Excluded"
+        : g.owned
+          ? "Owned · $0"
+          : p
+            ? money(p.price_cents)
+            : "Review",
+    ),
+  );
+  t.append(meta);
+  if (g.locked) t.append(node("span", "Locked", "tile-badge"));
+  t.setAttribute(
+    "aria-label",
+    `${g.label}: ${p ? p.name : "no match"}. ${g.included ? "" : "Excluded. "}Edit piece`,
+  );
+  return t;
 }
 function error(e) {
   message(e.message || "Something went wrong. Please try again.", true);
@@ -92,15 +144,22 @@ function panel(id) {
     "shared-panel",
   ])
     $(n).hidden = n !== id;
+  if (id !== "look-panel" && $("editor").open) $("editor").close();
 }
 function setBusy(on) {
   busy = on;
   $("create").disabled = on;
   $("look-panel").inert = on;
 }
-async function patch(data) {
+function saveState(text) {
+  $("save-state").textContent = text;
+}
+// Every edit is saved immediately. `undo` is the PATCH body that restores the previous
+// values; when given, the confirmation toast offers an Undo button.
+async function patch(data, undo, label) {
   if (!signed() || busy) return;
   setBusy(true);
+  saveState("Saving…");
   try {
     look = await api(
       "/api/looks/" + look.id,
@@ -108,11 +167,46 @@ async function patch(data) {
       "PATCH",
     );
     render();
-    message("Changes saved.");
+    saveState("All changes saved");
+    if (label)
+      message(label, false, undo && { text: "Undo", fn: () => patch(undo) });
+  } catch (e) {
+    saveState("Not saved");
+    throw e;
   } finally {
     setBusy(false);
   }
 }
+// Change fields on one group, remembering the old values for Undo.
+function edit(g, fields, label) {
+  const old = Object.fromEntries(Object.keys(fields).map((k) => [k, g[k]]));
+  return patch(
+    { groups: [{ id: g.id, ...fields }] },
+    { groups: [{ id: g.id, ...old }] },
+    label,
+  );
+}
+let openGroup = null;
+function openEditor(id) {
+  openGroup = id;
+  fillEditor();
+  if (!$("editor").open) $("editor").showModal();
+}
+function fillEditor() {
+  const g = look?.groups.find((x) => x.id === openGroup);
+  const section = g && sections.get(g.id);
+  if (!section) {
+    if ($("editor").open) $("editor").close();
+    return;
+  }
+  $("editor-title").textContent = g.label;
+  $("editor-total").textContent = `Total ${money(look.total_cents)} of ${money(look.budget_cents)}`;
+  $("editor-body").replaceChildren(section);
+  // Re-rendering replaces the focused control; keep focus inside the open drawer.
+  if ($("editor").open && !$("editor").contains(document.activeElement))
+    $("editor-title").focus();
+}
+let sections = new Map();
 function check(text, value, fn) {
   const l = node("label", null, "check");
   const i = document.createElement("input");
@@ -158,9 +252,34 @@ function render() {
     $("reference-note").textContent =
       "The uploaded reference was deleted after processing. The saved product selections remain available.";
   const t = $("totals");
+  const spent =
+    look.budget_basis === "delivered"
+      ? look.purchase_verification?.delivered_total_cents ?? look.total_cents
+      : look.total_cents;
+  const ratio = look.budget_cents ? spent / look.budget_cents : 0;
+  const meter = node(
+    "div",
+    null,
+    "meter" + (ratio > 1 ? " over" : ratio > 0.9 ? " close" : ""),
+  );
+  meter.setAttribute("role", "meter");
+  meter.setAttribute("aria-label", "Budget used");
+  meter.setAttribute("aria-valuemin", "0");
+  meter.setAttribute("aria-valuemax", "100");
+  meter.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+  const fill = node("span");
+  fill.style.width = Math.min(100, ratio * 100) + "%";
+  meter.append(fill);
+  const legend = node("div", null, "meter-legend");
+  legend.append(
+    node("span", Math.round(ratio * 100) + "% of budget"),
+    node("span", money(look.budget_cents)),
+  );
   t.replaceChildren(
     node("span", "New-purchase subtotal"),
     node("strong", money(look.total_cents)),
+    meter,
+    legend,
     node(
       "p",
       look.feasible
@@ -218,15 +337,21 @@ function render() {
       node("h2", "Your selected look"),
       node(
         "p",
-        "Review the detected categories below. Correct or exclude any item before saving or sharing.",
+        "Tap any piece to swap it, exclude it, lock it, or mark it as already owned. Changes save automatically.",
       ),
     );
   }
   showEvidence(state);
   for (const w of look.warnings || []) state.append(node("p", w, "muted"));
+  sections = new Map();
   $("groups").replaceChildren();
+  for (const g of look.groups) $("groups").append(tile(g));
   for (const g of look.groups) {
-    const section = node("section", null, "category");
+    const section = node(
+      "section",
+      null,
+      "category" + (g.included ? "" : " excluded"),
+    );
     const head = node("div", null, "category-header");
     const cat = document.createElement("select");
     cat.setAttribute("aria-label", `Category for ${g.label}`);
@@ -239,10 +364,10 @@ function render() {
     }
     cat.value = g.category;
     cat.onchange = () =>
-      patch({ groups: [{ id: g.id, category: cat.value }] }).catch(error);
+      edit(g, { category: cat.value }, `Category changed to ${cat.value}.`).catch(error);
     head.append(
-      check("Include", g.included, (v) =>
-        patch({ groups: [{ id: g.id, included: v }] }),
+      check("Include in look", g.included, (v) =>
+        edit(g, { included: v }, v ? "Piece included." : "Piece excluded from the total."),
       ),
       cat,
     );
@@ -255,7 +380,12 @@ function render() {
         section.append(
           button(
             `Combine with ${other.label} (component ${other.id}) as one pair`,
-            () => patch({ groups: [{ id: g.id, pair_with: other.id }] }),
+            () =>
+              patch(
+                { groups: [{ id: g.id, pair_with: other.id }] },
+                null,
+                "Shoes combined as one pair.",
+              ),
           ),
         );
     }
@@ -326,7 +456,7 @@ function render() {
                   .map(([k]) => k),
               },
             ],
-          }),
+          }, null, "Component details applied."),
         ),
       );
       section.append(
@@ -357,23 +487,18 @@ function render() {
       const actions = node("div", null, "actions");
       actions.append(
         check("Lock this piece", g.locked, (v) =>
-          patch({ groups: [{ id: g.id, locked: v }] }),
+          edit(g, { locked: v }, v ? "Piece locked." : "Piece unlocked."),
         ),
         check("Already own this", g.owned, (v) =>
-          patch({ groups: [{ id: g.id, owned: v }] }),
+          edit(
+            g,
+            { owned: v },
+            v ? "Marked as owned · $0 new cost." : "No longer marked as owned.",
+          ),
         ),
       );
       const list = node("div", null, "candidates");
-      list.hidden = true;
-      const replace = button("Replace", () => {
-        list.hidden = !list.hidden;
-        replace.textContent = list.hidden ? "Replace" : "Hide alternatives";
-      });
-      replace.disabled = g.locked || g.owned;
-      if (g.locked || g.owned)
-        replace.title = "Unlock and unmark owned to replace this piece";
       actions.append(
-        replace,
         button("Use in a new look", () => {
           seed = { lookId: look.id, groupId: g.id };
           $("seed-label").textContent = `Starting with: ${p.name}`;
@@ -383,12 +508,30 @@ function render() {
       );
       info.append(actions);
       section.append(card);
-      for (const alt of g.candidates.filter((x) => x.id !== p.id)) {
+      const alts = g.candidates.filter((x) => x.id !== p.id);
+      section.append(
+        node(
+          "h3",
+          g.locked || g.owned
+            ? "Alternatives · unlock and unmark owned to swap"
+            : `Alternatives (${alts.length})`,
+          "alt-heading",
+        ),
+      );
+      for (const alt of alts) {
         const c = node("div", null, "candidate");
+        const diff = alt.price_cents - p.price_cents;
         c.append(
           image(alt.image_url, alt.name),
           node("p", alt.name),
           node("strong", money(alt.price_cents)),
+          node(
+            "span",
+            diff === 0
+              ? "Same price"
+              : (diff > 0 ? "+" : "−") + money(Math.abs(diff)),
+            "delta " + (diff > 0 ? "up" : diff < 0 ? "down" : ""),
+          ),
         );
         const other = look.groups.filter((x) => x.included && x.id !== g.id);
         const cost =
@@ -411,8 +554,18 @@ function render() {
             : look.schema_version !== 2 && cost > look.budget_cents
               ? "Over budget"
               : "Choose this",
-          () => patch({ groups: [{ id: g.id, selected_id: alt.id }] }),
+          () =>
+            edit(
+              g,
+              { selected_id: alt.id },
+              `Swapped to ${alt.name}` +
+                (look.schema_version !== 2 && !g.owned
+                  ? ` · total ${money(cost)}.`
+                  : "."),
+            ),
         );
+        if (look.schema_version !== 2 && g.included && !g.owned)
+          c.title = `New total would be ${money(cost)}`;
         choose.disabled =
           duplicate ||
           (look.schema_version !== 2 && cost > look.budget_cents) ||
@@ -431,8 +584,15 @@ function render() {
           "No eligible selected product. Review the component requirements and search details.",
         ),
       );
-    $("groups").append(section);
+    sections.set(g.id, section);
   }
+  fillEditor();
+  const bar = $("sticky-total");
+  bar.replaceChildren(
+    node("span", "Subtotal"),
+    node("strong", money(look.total_cents)),
+    node("span", "of " + money(look.budget_cents), "muted"),
+  );
   $("filters").textContent = JSON.stringify(
     {
       sources: look.filters,
@@ -455,9 +615,18 @@ async function poll(id) {
   const generation = ++pollGeneration;
   panel("progress");
   $("stage").textContent = "Finding visually similar fashion products…";
+  const ref = localReference || $("image-url").value.trim();
+  $("progress-ref").hidden = !ref;
+  if (ref) $("progress-ref").src = ref;
   sessionStorage.setItem("activeJob", id);
   while (generation === pollGeneration && window.__auth?.user) {
     const job = await api("/api/jobs/" + id);
+    const order = ["queued", "searching", "selecting", "refining"];
+    const at = order.indexOf(job.stage);
+    for (const li of $("steps").children) {
+      const i = order.indexOf(li.dataset.step);
+      li.className = at < 0 ? "" : i < at ? "done" : i === at ? "active" : "";
+    }
     $("stage").textContent =
       {
         queued: "Waiting to search…",
@@ -538,16 +707,105 @@ $("create-form").onsubmit = async (e) => {
     setBusy(false);
   }
 };
+function showPreview(src) {
+  $("input-preview").hidden = !src;
+  $("dropzone").classList.toggle("has-image", !!src);
+  if (src) $("input-preview").src = src;
+}
 $("photo").onchange = () => {
   const file = $("photo").files[0];
   if (localReference) URL.revokeObjectURL(localReference);
   localReference = file ? URL.createObjectURL(file) : null;
-  $("input-preview").hidden = !file;
-  if (file) $("input-preview").src = localReference;
+  showPreview(localReference);
 };
-$("apply-budget").onclick = () =>
-  patch({ budget: $("look-budget").value }).catch(error);
-$("save").onclick = () => patch({ name: $("look-name").value }).catch(error);
+$("image-url").oninput = () => {
+  if (!$("photo").files[0])
+    showPreview(/^https:\/\/\S+$/.test($("image-url").value.trim()) ? $("image-url").value.trim() : null);
+};
+// Drag and drop onto the photo zone.
+const dz = $("dropzone");
+for (const ev of ["dragenter", "dragover"])
+  dz.addEventListener(ev, (e) => {
+    e.preventDefault();
+    if (!$("photo").disabled) dz.classList.add("drag");
+  });
+for (const ev of ["dragleave", "drop"])
+  dz.addEventListener(ev, () => dz.classList.remove("drag"));
+function usePhoto(file) {
+  if ($("photo").disabled) return;
+  if (!/^image\/(jpeg|png)$/.test(file.type))
+    return message("Please use a JPEG or PNG image.", true);
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  $("photo").files = dt.files;
+  $("photo").onchange();
+}
+dz.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files[0]) usePhoto(e.dataTransfer.files[0]);
+});
+// Paste (Ctrl/Cmd+V) an image, or an image link, anywhere on the create screen.
+document.addEventListener("paste", (e) => {
+  if ($("input-panel").hidden) return;
+  const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+  if (file) {
+    e.preventDefault();
+    return usePhoto(file);
+  }
+  const text = e.clipboardData.getData("text").trim();
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  if (!typing && /^https:\/\/\S+$/.test(text)) {
+    e.preventDefault();
+    $("url-details").open = true;
+    $("image-url").value = text;
+    $("image-url").oninput();
+  }
+});
+// Quick-pick chips.
+function syncBudgetChips() {
+  for (const b of $("budget-chips").children)
+    b.classList.toggle("on", Number(b.dataset.value) === Number($("budget").value));
+}
+$("budget-chips").onclick = (e) => {
+  if (!e.target.dataset.value) return;
+  $("budget").value = e.target.dataset.value;
+  syncBudgetChips();
+};
+$("budget").oninput = syncBudgetChips;
+syncBudgetChips();
+$("occasion-chips").onclick = (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  $("occasion").value = e.target.textContent;
+  $("occasion").focus();
+};
+$("copy-share").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("share-url").value);
+  } catch {
+    $("share-url").select();
+    document.execCommand("copy");
+  }
+  $("copy-share").textContent = "Copied ✓";
+  setTimeout(() => ($("copy-share").textContent = "Copy"), 1800);
+};
+// The name saves itself when you press Enter or leave the field.
+$("look-name").onkeydown = (e) => {
+  if (e.key === "Enter") $("look-name").blur();
+};
+$("look-name").onchange = () => {
+  const name = $("look-name").value.trim();
+  if (!look || !name || name === look.name) return;
+  patch({ name }, { name: look.name }, "Renamed.").catch(error);
+};
+$("apply-budget").onclick = () => {
+  const old = (look.budget_cents / 100).toFixed(2);
+  if (Number($("look-budget").value).toFixed(2) === old) return;
+  patch(
+    { budget: $("look-budget").value },
+    { budget: old },
+    "Budget updated.",
+  ).catch(error);
+};
 $("share").onclick = async () => {
   if (!signed()) return;
   try {
@@ -556,11 +814,26 @@ $("share").onclick = async () => {
     $("share-box").hidden = false;
     $("share-url").value = location.origin + s.url;
     $("revoke").hidden = false;
+    $("native-share").hidden = !navigator.share;
     message("View link created. Only the selected outfit is public.");
   } catch (e) {
     error(e);
   }
 };
+$("editor-close").onclick = () => $("editor").close();
+// Clicking the dimmed backdrop (the dialog element itself, outside its content) closes it.
+$("editor").onclick = (e) => {
+  if (e.target === $("editor")) $("editor").close();
+};
+$("editor").onclose = () => {
+  // Return keyboard focus to the tile that opened the drawer.
+  document.querySelector(`.tile[data-id="${CSS.escape(openGroup || "")}"]`)?.focus();
+  openGroup = null;
+};
+$("native-share").onclick = () =>
+  navigator
+    .share({ title: look.name, url: $("share-url").value })
+    .catch(() => {}); // user closed the share sheet
 $("revoke").onclick = async () => {
   try {
     await api("/api/looks/" + look.id + "/share", null, "DELETE");
@@ -572,11 +845,31 @@ $("revoke").onclick = async () => {
     error(e);
   }
 };
+// "Continue your last look" shortcut on the create screen (most recently edited look).
+async function showContinue() {
+  $("continue").hidden = true;
+  if (!window.__auth?.user) return;
+  const [latest] = await api("/api/me/looks");
+  if (!latest) return;
+  const b = $("continue");
+  b.replaceChildren();
+  if (latest.image_url) b.append(image(latest.image_url, ""));
+  const text = node("span", null, "continue-text");
+  text.append(
+    node("span", "Continue where you left off", "muted"),
+    node("strong", latest.name),
+    node("span", money(latest.total_cents), "muted"),
+  );
+  b.append(text, node("span", "→", "continue-arrow"));
+  b.onclick = () => openLook(latest.id).catch(error);
+  b.hidden = false;
+}
 $("new-look").onclick = () => {
   pollGeneration++;
   seed = null;
   $("seed-label").hidden = true;
   panel("input-panel");
+  showContinue().catch(() => {}); // optional shortcut; never block creating
 };
 $("library").onclick = async () => {
   if (!signed()) return;
@@ -632,6 +925,7 @@ window.addEventListener("authchange", async ({ detail }) => {
     const last = sessionStorage.getItem("lastLook");
     if (job) await poll(job);
     else if (last) await openLook(last);
+    else showContinue().catch(() => {});
   } catch (e) {
     error(e);
   }
@@ -653,18 +947,20 @@ window.addEventListener("authchange", async ({ detail }) => {
       $("shared-name").textContent = s.name;
       for (const p of s.pieces) {
         const card = node("article", null, "panel");
-        card.append(
-          node("h2", p.category),
-          node(
-            "p",
-            `Quantity: ${p.quantity || 1}${p.bundle ? " · bundle, counted once" : ""}`,
-          ),
-          product(p.product).card,
-        );
+        card.append(node("h2", p.category));
+        // Only mention quantity/bundles when they matter.
+        if ((p.quantity || 1) > 1 || p.bundle)
+          card.append(
+            node(
+              "p",
+              `Quantity: ${p.quantity || 1}${p.bundle ? " · bundle, counted once" : ""}`,
+              "muted",
+            ),
+          );
+        card.append(product(p.product).card);
         $("shared-pieces").append(card);
       }
-      $("shared-total").textContent =
-        "Listed item subtotal: " + money(s.listed_total_cents);
+      $("shared-total").textContent = `${s.pieces.length} piece${s.pieces.length === 1 ? "" : "s"} · ${money(s.listed_total_cents)} listed subtotal`;
     }
   } catch (e) {
     error(e);
