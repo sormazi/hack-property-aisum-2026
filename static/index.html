@@ -1,200 +1,202 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AISUM Hackathon Starter Kit</title>
-<link rel="stylesheet" href="/static/style.css">
-</head>
-<body class="gated">
-<div class="wrap">
-
-  <header class="top">
-    <div>
-      <h1>AISUM Hackathon Starter Kit</h1>
-      <p class="lede">Check that your keys, sign-in and tools are wired — then build your own app on top.</p>
-    </div>
-    <div class="who">
-      <span id="whoami" hidden></span>
-      <button id="signout" hidden>Sign out</button>
-    </div>
-  </header>
-
-  <!-- Lights up as each check passes in this browser session. Same order as the README. -->
-  <ol class="progress" id="progress">
-    <li data-step="signin">Sign in</li>
-    <li data-step="mcp">MCP tools</li>
-    <li data-step="llm">LLM</li>
-    <li data-step="toolcall">One tool call</li>
-    <li data-step="deploy">Deploy</li>
-  </ol>
-
-  <!-- Required notice, short form — on screen while signed in, where people type. -->
-  <p class="notice-line">Your searches are sent to AISUM's services and logged against this
-    app, not against your account. The team that built this app can see the email you sign in with.
-    <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a></p>
-
-  <section id="gate" class="card gate">
-    <button id="gate-signin" class="primary">Sign in with Google</button>
-    <!-- Required notice — do not remove without reading docs/setup.md, checkpoint 1.
-         Right under the sign-in button, so it is on screen when people sign in. -->
-    <p class="notice-consent">
-      Built for AISUM Hackathon 2026. Signing in creates an account in a Google Cloud
-      project AISUM operates. Your searches are sent to AISUM's services to produce
-      results and are logged there against this app, not against your account. The team that built this app can see the email you sign in with.
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f3" />
+    <title>Outfit looks</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script type="module" src="/static/auth.js"></script>
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">Outfit looks</a>
+      <nav>
+        <button id="new-look" type="button">New look</button
+        ><button id="library" type="button">Saved looks</button
+        ><span id="whoami" hidden></span
+        ><button id="signout" hidden>Sign out</button
+        ><button id="gate-signin">Sign in with Google</button>
+      </nav>
+    </header>
+    <main>
+      <p class="muted">
+        Your searches are sent to AISUM and logged against this app. The team
+        can see your sign-in email.
+        <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
+      </p>
+      <p id="autherr" class="error" role="alert" hidden></p>
+      <div
+        id="notice"
+        class="notice"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
+      <section id="input-panel" class="panel">
+        <h1>Create a look</h1>
+        <form id="create-form">
+          <div class="input-grid">
+            <div>
+              <label for="photo">Reference outfit photo</label
+              ><input id="photo" type="file" accept="image/jpeg,image/png" />
+              <p id="upload-note" class="muted">
+                JPEG or PNG, up to 5 MB. Temporary image access expires in 15
+                minutes; uploads are deleted after processing.
+              </p>
+              <details id="url-details">
+                <summary>Use a direct image URL</summary>
+                <label for="image-url">Public HTTPS image URL</label
+                ><input
+                  id="image-url"
+                  type="url"
+                  placeholder="https://example.com/outfit.jpg"
+                />
+                <p class="muted">
+                  The link must open a JPEG or PNG directly. The image will be
+                  sent to AISUM.
+                </p>
+              </details>
+              <img
+                id="input-preview"
+                class="input-preview"
+                alt="Reference outfit preview"
+                hidden
+              />
+            </div>
+            <div>
+              <label for="budget">Total budget (USD)</label
+              ><input
+                id="budget"
+                inputmode="decimal"
+                type="number"
+                min="0.01"
+                max="100000"
+                step="0.01"
+                required
+                value="150"
+              /><label for="occasion">Occasion (optional)</label
+              ><input
+                id="occasion"
+                maxlength="160"
+                placeholder="e.g. casual workday"
+              />
+              <p id="seed-label" hidden></p>
+              <button class="primary" id="create" type="submit">
+                Create look
+              </button>
+              <p class="muted">
+                Similar alternatives at listed prices. Subtotals exclude
+                unverified shipping and taxes.
+              </p>
+            </div>
+          </div>
+        </form>
+        <p class="privacy">
+          Built for AISUM Hackathon 2026. Signing in creates an account in a
+          Google Cloud project AISUM operates. Your searches are sent to AISUM's
+          services to produce results and are logged there against this app, not
+          against your account. The team that built this app can see the email
+          you sign in with.
+          <a
+            href="https://aisum-hackathon.web.app/privacy"
+            target="_blank"
+            rel="noopener"
+            >Privacy notice</a
+          >
+        </p>
+      </section>
+      <section id="progress" class="panel" hidden aria-live="polite">
+        <h2>Creating your look</h2>
+        <p id="stage"></p>
+        <p class="muted">You can refresh this page. Your job is saved.</p>
+      </section>
+      <section id="look-panel" hidden>
+        <div class="look-toolbar">
+          <div>
+            <label for="look-name">Look name</label
+            ><input id="look-name" maxlength="100" value="Untitled look" />
+          </div>
+          <button id="save" class="primary">Save look</button
+          ><button id="share">Create view link</button
+          ><button id="revoke" hidden>Revoke view link</button>
+        </div>
+        <div id="share-box" class="panel" hidden>
+          <label for="share-url"
+            >Public view link — selected products only, no reference photo or
+            account details</label
+          ><input id="share-url" readonly />
+          <p>
+            Creating another link replaces the previous one. Edits stay private
+            until you create a new snapshot.
+          </p>
+        </div>
+        <div class="look-layout">
+          <aside class="panel reference">
+            <h2>Reference</h2>
+            <img id="reference" alt="Your reference outfit" hidden />
+            <p id="reference-note" class="muted"></p>
+            <label for="look-budget">Total budget (USD)</label
+            ><input
+              id="look-budget"
+              type="number"
+              min="0.01"
+              max="100000"
+              step="0.01"
+            /><button id="apply-budget">Apply budget</button>
+            <div id="totals" aria-live="polite"></div>
+            <p class="muted">
+              One selected item per included category. “Already own this” adds
+              $0 to new-purchase cost.
+            </p>
+          </aside>
+          <div>
+            <div id="result-state" class="panel"></div>
+            <div id="groups"></div>
+            <p class="muted">
+              Similar alternatives, not confirmed exact matches. Check size,
+              fit, stock, materials, shipping, and taxes at the store.
+            </p>
+            <details>
+              <summary>Search details</summary>
+              <pre id="filters"></pre>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section id="library-panel" class="panel" hidden>
+        <h1>Saved looks</h1>
+        <div id="saved-list" class="saved-grid"></div>
+      </section>
+      <section id="shared-panel" hidden>
+        <div class="look-toolbar">
+          <h1 id="shared-name">Shared look</h1>
+          <button id="make-version" class="primary">Create my version</button>
+        </div>
+        <p>
+          This public view contains selected products only. Sign in to create
+          your own editable version.
+        </p>
+        <div id="shared-pieces" class="shared-grid"></div>
+        <p id="shared-total"></p>
+        <p class="muted">
+          Listed item subtotal, excluding unverified taxes and shipping. Prices,
+          stock, size, and fit must be checked at the store.
+        </p>
+        <p class="privacy">
+          Signing in creates an account in a Google Cloud project AISUM
+          operates. The team that built this app can see your sign-in email.
+          <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
+        </p>
+      </section>
+    </main>
+    <footer>
+      Built for AISUM Hackathon 2026. Signing in creates an account in a Google
+      Cloud project AISUM operates. Your searches are sent to AISUM’s services
+      and logged against this app, not your account. The team can see your
+      sign-in email. USD ·
       <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
-    </p>
-    <p id="gate-err" class="err" hidden></p>
-
-    <h2>What you'll check</h2>
-    <dl class="check">
-      <dt>Sign-in</dt>
-      <dd>Google accounts in an AISUM-operated project. Your user count for judging comes
-        from here.</dd>
-      <dt>Product tools (MCP)</dt>
-      <dd>Turn a sentence, a photo, a scene or a YouTube video into products people can
-        buy. You run all four here; the participant docs cover every option.</dd>
-      <dt>LLM gateway</dt>
-      <dd>The model your app talks to. One call to prove your key works, then one round
-        trip where the model uses a product tool by itself.</dd>
-      <dt>Deploy</dt>
-      <dd>This same page on Cloud Run — see docs/deploy.md.</dd>
-    </dl>
-  </section>
-
-  <main id="app">
-    <p id="autherr" class="err" hidden></p>
-
-    <h2 class="group">Product tools (MCP)</h2>
-
-    <section class="card step">
-      <div class="step-head">
-        <div><h3>Text search</h3><code class="tool">search_products_by_text</code></div>
-        <span class="tag">instant</span>
-      </div>
-      <p class="hint">A sentence or a whole article in, matching products out, ranked.
-        One call.</p>
-      <div class="row">
-        <input type="text" id="text-query" value="a warm jacket for autumn camping">
-        <button id="text-run" class="run">Run</button>
-      </div>
-      <p class="status" id="text-status"></p>
-      <details class="raw" id="text-raw" hidden><summary>Raw JSON</summary>
-        <pre class="result" id="text-result"></pre></details>
-    </section>
-
-    <section class="card step">
-      <div class="step-head">
-        <div><h3>Image search</h3><code class="tool">search_products_by_image</code></div>
-        <span class="tag">a few seconds</span>
-      </div>
-      <p class="hint">A photo in; the items found in it, each with its own matches — so one
-        photo can return several groups. One call.</p>
-      <div class="row">
-        <input type="url" id="image-url"
-               value="https://images.unsplash.com/photo-1529399447871-731cff7f696b?w=1080">
-        <button id="image-run" class="run">Run</button>
-      </div>
-      <p class="status" id="image-status"></p>
-      <details class="raw" id="image-raw" hidden><summary>Raw JSON</summary>
-        <pre class="result" id="image-result"></pre></details>
-    </section>
-
-    <section class="card step">
-      <div class="step-head">
-        <div><h3>Scene match</h3>
-          <code class="tool">start_scene_match → get_scene_match_result</code></div>
-        <span class="tag">longer</span>
-      </div>
-      <p class="hint">A photo plus what is going on in; products that fit the situation out.
-        Two steps: start the job once, get a <code>task_id</code>, then ask again with that
-        same id until it is done.</p>
-      <div class="row">
-        <input type="text" id="scene-title" value="planning a beach day next weekend">
-        <input type="url" id="scene-image"
-               value="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1080">
-        <button id="scene-run" class="run">Run</button>
-      </div>
-      <p class="status" id="scene-status"></p>
-      <details class="raw" id="scene-raw" hidden><summary>Raw JSON</summary>
-        <pre class="result" id="scene-result"></pre></details>
-    </section>
-
-    <section class="card step">
-      <div class="step-head">
-        <div><h3>Video match</h3>
-          <code class="tool">start_video_match → get_video_match_result</code></div>
-        <span class="tag">seconds to minutes</span>
-      </div>
-      <p class="hint">A YouTube URL in; products for each moment of the video, with
-        timestamps. The same two steps as scene match. A video that has been run before
-        comes back in seconds; a new one takes minutes.</p>
-      <div class="row">
-        <input type="url" id="video-url" value="https://www.youtube.com/watch?v=8TPh4JQlCqQ">
-        <button id="video-run" class="run">Run</button>
-      </div>
-      <p class="status" id="video-status"></p>
-      <details class="raw" id="video-raw" hidden><summary>Raw JSON</summary>
-        <pre class="result" id="video-result"></pre></details>
-    </section>
-
-    <h2 class="group">LLM gateway</h2>
-
-    <section class="card step">
-      <div class="step-head">
-        <div><h3>One model call</h3><code class="tool">/chat/completions</code></div>
-      </div>
-      <p class="hint">Proof the gateway call works. What to do with the answer is up to you.</p>
-      <div class="row">
-        <input type="text" id="llm-prompt" value="Say hello in one short sentence.">
-        <button id="llm-run" class="run">Run</button>
-      </div>
-      <p class="status" id="llm-status"></p>
-      <pre class="result" id="llm-result" hidden></pre>
-    </section>
-
-    <section class="card step">
-      <div class="step-head">
-        <div><h3>One tool call, end to end</h3>
-          <code class="tool">model → app → MCP → model</code></div>
-      </div>
-      <p class="hint">One round trip — no loop, no memory, one tool.
-        When to call again, which tool, and what to remember is yours to design.</p>
-      <div class="row">
-        <input type="text" id="tc-question"
-               value="Find me a warm jacket for autumn camping under $80.">
-        <button id="tc-run" class="run">Run</button>
-      </div>
-      <p class="status" id="tc-status"></p>
-      <ol class="flow" id="tc-steps" hidden>
-        <li><details open><summary><span class="who-acts">model</span>
-            Asks for a tool call <span class="secs" id="tc-s1-secs"></span></summary>
-            <pre class="result" id="tc-s1"></pre></details></li>
-        <li><details><summary><span class="who-acts">app → MCP</span>
-            Runs the call <span class="secs" id="tc-s2-secs"></span></summary>
-            <pre class="result" id="tc-s2"></pre></details></li>
-        <li><details><summary><span class="who-acts">app → model</span>
-            Sends the result back</summary>
-            <pre class="result" id="tc-s3"></pre></details></li>
-        <li><details open><summary><span class="who-acts">model</span>
-            Answers <span class="secs" id="tc-s4-secs"></span></summary>
-            <pre class="result" id="tc-s4"></pre></details></li>
-      </ol>
-    </section>
-  </main>
-
-  <!-- Required notice, full text — do not remove without reading docs/setup.md,
-       checkpoint 1. Shown after sign-in; before sign-in the copy under the button is. -->
-  <footer class="notice">
-    Built for AISUM Hackathon 2026. Signing in creates an account in a Google Cloud
-    project AISUM operates. Your searches are sent to AISUM's services to produce
-    results and are logged there against this app, not against your account. The team that built this app can see the email you sign in with.
-    <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
-  </footer>
-</div>
-
-<!-- auth.js loads first but sets window.__auth last (after a fetch); app.js reads it on click. -->
-<script type="module" src="/static/auth.js"></script>
-<script type="module" src="/static/app.js"></script>
-</body>
+    </footer>
+  </body>
 </html>

@@ -24,9 +24,12 @@ def require_user(authorization: str = Header(default="")) -> str:
         claims = jwt.decode(
             token, _KEYS.get_signing_key_from_jwt(token).key, algorithms=["RS256"],
             audience=FIREBASE_PROJECT_ID,
-            issuer=f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}")
+            issuer=f"https://securetoken.google.com/{FIREBASE_PROJECT_ID}",
+            options={"require": ["exp", "iat", "sub", "aud", "iss"]})
     except jwt.PyJWTError as e:
         # Wrong audience/issuer means the token is from a different Firebase project
         # than FIREBASE_PROJECT_ID — the usual cause after switching projects.
         raise HTTPException(401, f"Firebase ID token rejected: {e}")
+    if not isinstance(claims["sub"], str) or not 1 <= len(claims["sub"]) <= 128:
+        raise HTTPException(401, "Invalid Firebase subject")
     return claims["sub"]

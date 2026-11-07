@@ -1,281 +1,304 @@
-"""Start here. Run:  .venv/bin/python -m uvicorn src.main:app --reload  → http://localhost:8000
+"""Outfit recreation API. Firebase authentication and AISUM clients are reused."""
 
-HTTP routes. The browser talks only to this server — never to MCP or the gateway.
-Two reasons: the team's API keys must not reach the browser, and the MCP server
-sends no CORS headers, so a direct fetch from the page would be blocked anyway.
-
-Every /api/* route except /api/firebase-config needs a signed-in user (src/auth.py).
-
-  /api/search/text    search_products_by_text        — one call
-  /api/search/image   search_products_by_image        — one call
-  /api/scene/start +
-  /api/scene/result   start_scene_match / get_scene_match_result — two steps,
-                       the browser polls /api/scene/result itself (see static/app.js)
-  /api/video/start +
-  /api/video/result   start_video_match / get_video_match_result — the same two steps
-  /api/llm/check      one LLM gateway call
-  /api/tool-call      one tool call, end to end — the model asks, this app runs it on
-                       MCP, the model answers
-"""
-import json
+import hashlib
+import ipaddress
+import secrets
+import socket
 import time
-from contextlib import asynccontextmanager
-
-import httpx
-from fastapi import Depends, FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from urllib.parse import urlsplit
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
+from fastapi.responses import FileResponse, Response, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-
-from . import llm_client
+from pydantic import BaseModel, Field, ConfigDict
+from starlette.concurrency import run_in_threadpool
 from .auth import require_user
-from .config import (FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_AUTH_DOMAIN,
-                     FIREBASE_MESSAGING_SENDER_ID, FIREBASE_PROJECT_ID,
-                     FIREBASE_STORAGE_BUCKET, ROOT)
-from .llm_client import LlmError
-from .mcp_client import McpClient, McpError
+from . import config, jobs
+from .products import cents, web_url, CATEGORIES
+from .looks import owned, apply_patch, public_snapshot
+from .store import Store
+from .uploads import Uploads, MAX_BYTES, BUCKET
 
-STATIC = ROOT / "static"
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    app.state.mcp = McpClient()
-    yield
-    await app.state.mcp.aclose()
+app = FastAPI(title="Outfit looks")
+app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static")
 
 
-app = FastAPI(title="AISUM Hackathon Starter Kit", lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
+def store():
+    if not hasattr(app.state, "store"):
+        app.state.store = Store()
+    return app.state.store
 
 
-def _mcp_error(e: McpError, **extra) -> JSONResponse:
-    raw = e.raw if e.raw is None or isinstance(e.raw, str) else json.dumps(e.raw)
-    return JSONResponse({"error": f"{e.code}: {e}", "raw": raw and raw[:500], **extra},
-                        status_code=502)
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
 
-# ── Page and Firebase config (no sign-in needed) ─────────────────────────
+class Create(Strict):
+    image_url: str = Field(min_length=8, max_length=4096)
+    budget: str = Field(max_length=20)
+    occasion: str = Field(default="", max_length=160)
+    request_key: str = Field(min_length=12, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
+    seed_look_id: str | None = None
+    seed_group_id: str | None = None
+
+
+class GroupEdit(Strict):
+    id: str
+    category: str | None = None
+    included: bool | None = None
+    locked: bool | None = None
+    owned: bool | None = None
+    selected_id: str | None = None
+
+
+class Edit(Strict):
+    revision: int
+    name: str | None = Field(default=None, max_length=100)
+    budget: str | None = Field(default=None, max_length=20)
+    groups: list[GroupEdit] = Field(default_factory=list, max_length=8)
+
+
+class Clone(Strict):
+    token: str = Field(min_length=30, max_length=100)
+
+
+@app.middleware("http")
+async def headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+from google.api_core.exceptions import GoogleAPICallError
+
+
+@app.exception_handler(GoogleAPICallError)
+async def storage_failure(request, e):
+    return JSONResponse(
+        {"detail": "Storage is temporarily unavailable. Please try again."},
+        status_code=503,
+    )
+
+
+@app.exception_handler(ValueError)
+async def invalid(request, e):
+    return JSONResponse({"detail": str(e)}, status_code=422)
+
 
 @app.get("/")
-async def index():
-    return FileResponse(STATIC / "index.html")
+@app.get("/shared/{token}")
+async def index(token: str = ""):
+    return FileResponse(config.ROOT / "static/index.html")
 
 
 @app.get("/api/firebase-config")
-async def firebase_config():
-    """The one place the browser learns which Firebase project it's talking to.
-
-    static/auth.js fetches this before calling initializeApp — so switching project
-    (personal account -> company project -> your team's project) is an env-var
-    change on this server, never a code change in the browser bundle.
-    """
-    return {
-        "apiKey": FIREBASE_API_KEY,
-        "authDomain": FIREBASE_AUTH_DOMAIN,
-        "projectId": FIREBASE_PROJECT_ID,
-        "storageBucket": FIREBASE_STORAGE_BUCKET,
-        "messagingSenderId": FIREBASE_MESSAGING_SENDER_ID,
-        "appId": FIREBASE_APP_ID,
-    }
+def firebase_config():
+    return dict(
+        apiKey=config.FIREBASE_API_KEY,
+        authDomain=config.FIREBASE_AUTH_DOMAIN,
+        projectId=config.FIREBASE_PROJECT_ID,
+        storageBucket=config.FIREBASE_STORAGE_BUCKET,
+        messagingSenderId=config.FIREBASE_MESSAGING_SENDER_ID,
+        appId=config.FIREBASE_APP_ID,
+    )
 
 
-# ── 1–2. One-call MCP tools ──────────────────────────────────────────────
-# Field names match the tool's arguments, so the request body passes straight through.
-# `uid` is the verified Firebase user — unused here, it's where per-user features hook in.
-
-# The tool accepts more than this. Your team documentation lists the rest.
-class TextSearch(BaseModel):
-    query: str
+@app.get("/api/capabilities")
+def capabilities():
+    return dict(uploads=bool(BUCKET), currency="USD", categories=CATEGORIES)
 
 
-@app.post("/api/search/text")
-async def search_text(req: TextSearch, uid: str = Depends(require_user)):
+@app.post("/api/uploads")
+async def upload(file: UploadFile = File(), uid: str = Depends(require_user)):
+    raw = await file.read(MAX_BYTES + 1)
+    return await run_in_threadpool(Uploads(store()).save, uid, raw)
+
+
+@app.get("/api/reference/{token}")
+def reference(token: str):
+    if len(token) > 100:
+        raise HTTPException(404, "Not found")
+    return Response(
+        Uploads(store()).read(token),
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+def validate_reference(url, uid):
+    web_url(url)
+    from .uploads import ORIGIN
+
+    if ORIGIN and url.startswith(ORIGIN + "/api/reference/"):
+        key = hashlib.sha256(url.rsplit("/", 1)[-1].encode()).hexdigest()
+        v = store().get("uploads", key, uid)
+        if v["expires_at"] < time.time():
+            raise HTTPException(422, "Upload expired. Upload the photo again.")
+        return
+    host = urlsplit(url).hostname
+    if host in ("localhost", "metadata.google.internal") or host.endswith(".local"):
+        raise HTTPException(422, "Use a publicly reachable image URL")
     try:
-        return await app.state.mcp.call("search_products_by_text",
-                                         req.model_dump(exclude_none=True))
-    except McpError as e:
-        return _mcp_error(e)
+        addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        if not addresses or any(
+            not ipaddress.ip_address(a[4][0]).is_global for a in addresses
+        ):
+            raise ValueError()
+    except (ValueError, OSError):
+        raise HTTPException(422, "Use a publicly reachable image URL")
 
 
-# The tool accepts more than this. Your team documentation lists the rest.
-class ImageSearch(BaseModel):
-    image_url: str
+@app.post("/api/looks", status_code=202)
+def create(req: Create, uid: str = Depends(require_user)):
+    validate_reference(req.image_url, uid)
+    budget = cents(req.budget)
+    if budget < 1:
+        raise HTTPException(422, "Budget must be at least $0.01 USD")
+    data = dict(image_url=req.image_url, budget_cents=budget, occasion=req.occasion)
+    if req.seed_look_id:
+        look = store().get("looks", req.seed_look_id, uid)
+        group = next((g for g in look["groups"] if g["id"] == req.seed_group_id), None)
+        if not group:
+            raise HTTPException(422, "Choose a saved piece")
+        p = next(
+            (p for p in group["candidates"] if p["id"] == group["selected_id"]), None
+        )
+        if not p:
+            raise HTTPException(422, "That piece has no selected product")
+        data["seed"] = dict(
+            id="seed",
+            category=group["category"],
+            label=group["label"],
+            included=True,
+            locked=True,
+            owned=group["owned"],
+            selected_id=p["id"],
+            candidates=[p],
+        )
+    return jobs.view(store().create_job(uid, req.request_key, data))
 
 
-@app.post("/api/search/image")
-async def search_image(req: ImageSearch, uid: str = Depends(require_user)):
-    try:
-        return await app.state.mcp.call("search_products_by_image",
-                                         req.model_dump(exclude_none=True))
-    except McpError as e:
-        return _mcp_error(e)
+@app.get("/api/jobs/{jid}")
+async def get_job(jid: str, uid: str = Depends(require_user)):
+    return jobs.view(await jobs.advance(store(), jid, uid, Uploads(store())))
 
 
-# ── 3–4. Two-step MCP tools: start once, then ask again with the same task_id ──
-
-class SceneStart(BaseModel):
-    title: str
-    image_url: str
-
-
-@app.post("/api/scene/start")
-async def scene_start(req: SceneStart, uid: str = Depends(require_user)):
-    try:
-        # Scene requests can be rate limited. A short wait is waited out once; a long one is raised.
-        return await app.state.mcp.call_waiting_once("start_scene_match", req.model_dump())
-    except McpError as e:
-        return _mcp_error(e)
-
-
-@app.get("/api/scene/result/{task_id}")
-async def scene_result(task_id: str, uid: str = Depends(require_user)):
-    return await _poll("get_scene_match_result", task_id)
-
-
-class VideoStart(BaseModel):
-    video_url: str
+@app.get("/api/me/looks")
+def mine(uid: str = Depends(require_user)):
+    return [
+        dict(
+            id=l["id"],
+            name=l["name"],
+            total_cents=l["total_cents"],
+            updated_at=l["updated_at"],
+            image_url=next(
+                (
+                    p["image_url"]
+                    for g in l["groups"]
+                    for p in g["candidates"]
+                    if p["id"] == g["selected_id"]
+                ),
+                None,
+            ),
+        )
+        for l in store().looks(uid)
+    ]
 
 
-@app.post("/api/video/start")
-async def video_start(req: VideoStart, uid: str = Depends(require_user)):
-    try:
-        # A new video can be rate limited. Short wait: waited out once. Long wait: raised.
-        return await app.state.mcp.call_waiting_once("start_video_match", req.model_dump())
-    except McpError as e:
-        if e.code == "RATE_LIMITED":
-            return _mcp_error(e, hint="New videos are busy. Use a pre-analysed video "
-                                      "from docs/videos.md — those work immediately.")
-        return _mcp_error(e)
+@app.get("/api/looks/{lid}")
+def read(lid: str, uid: str = Depends(require_user)):
+    return store().get("looks", lid, uid)
 
 
-@app.get("/api/video/result/{task_id}")
-async def video_result(task_id: str, uid: str = Depends(require_user)):
-    return await _poll("get_video_match_result", task_id)
+@app.patch("/api/looks/{lid}")
+def edit(lid: str, req: Edit, uid: str = Depends(require_user)):
+    def update(old):
+        new = apply_patch(old, req, uid)
+        new["updated_at"] = time.time()
+        return new
+
+    return store().mutate("looks", lid, update)
 
 
-async def _poll(tool: str, task_id: str):
-    """One ask. The browser calls this repeatedly with the SAME task_id — see
-    static/app.js's polling loop. Nothing here ever starts the job again.
-    """
-    try:
-        return await app.state.mcp.call(tool, {"task_id": task_id})
-    except McpError as e:
-        # A job that has not started yet can answer NOT_FOUND instead of pending.
-        # Treat it as pending: obeying the literal message would mean starting the
-        # job again, forever. No record of "tasks we started" is kept — on Cloud Run
-        # the next ask may reach another instance, which would not have it.
-        if e.code == "NOT_FOUND":
-            return {"status": "pending", "task_id": task_id}
-        return _mcp_error(e)
+@app.post("/api/looks/{lid}/share")
+def share(lid: str, uid: str = Depends(require_user)):
+    token = secrets.token_urlsafe(32)
+    hashed = hashlib.sha256(token.encode()).hexdigest()
+
+    # The share response is a snapshot of only the explicitly selected outfit.
+    def update(old):
+        look = owned(old, uid)
+        if not look["feasible"] or not public_snapshot(look)["pieces"]:
+            raise HTTPException(409, "Complete a feasible look before sharing")
+        look["share_hash"] = hashed
+        return look
+
+    look = store().mutate("looks", lid, update)
+    store().put("shares", hashed, dict(look_id=lid, snapshot=public_snapshot(look)))
+    return dict(token=token, url="/shared/" + token)
 
 
-# ── 5. One LLM call ──────────────────────────────────────────────────────
+@app.delete("/api/looks/{lid}/share", status_code=204)
+def revoke(lid: str, uid: str = Depends(require_user)):
+    def update(old):
+        look = owned(old, uid)
+        look["share_hash"] = None
+        return look
 
-class LlmCheck(BaseModel):
-    prompt: str = "Say hello in one short sentence."
-
-
-@app.post("/api/llm/check")
-async def llm_check(req: LlmCheck, uid: str = Depends(require_user)):
-    try:
-        choice = await llm_client.chat([{"role": "user", "content": req.prompt}])
-    except (LlmError, httpx.HTTPError) as e:
-        return JSONResponse({"error": f"{type(e).__name__}: {e}"}, status_code=502)
-    return {"text": choice["message"].get("content"),
-            "finish_reason": choice["finish_reason"]}
+    store().mutate("looks", lid, update)
+    return Response(status_code=204)
 
 
-# ── 6. One tool call, end to end ─────────────────────────────────────────
-
-DEMO_TOOL = "search_products_by_text"
-
-
-class ToolCallDemo(BaseModel):
-    question: str
-
-
-@app.post("/api/tool-call")
-async def tool_call(req: ToolCallDemo, uid: str = Depends(require_user)):
-    """One tool call, end to end — the four steps an agent repeats, done once.
-
-    A connection check, not a pattern to copy: write your own loop or use any SDK or
-    framework — the messages on the wire are the same, and this shows them. No loop,
-    no memory, one tool. `report` is only for the page; the four numbered blocks are
-    the wiring.
-    """
-    report: list[dict] = []
-    try:
-        tools = [await _tool_for_llm(DEMO_TOOL)]
-        messages = [{"role": "user", "content": req.question}]
-
-        # 1  model — in: the question + the tool's schema.
-        #    out: an answer, or tool_calls = [{id, function: {name, arguments}}],
-        #    where `arguments` is a JSON *string* the model wrote.
-        t = time.perf_counter()
-        reply = await llm_client.chat(messages, tools)
-        calls = reply["message"].get("tool_calls") or []
-        report.append(_step(1, t, finish_reason=reply["finish_reason"],
-                            tool_calls=[{"id": c["id"], **c["function"]} for c in calls],
-                            content=reply["message"].get("content")))
-        if not calls:
-            return {"steps": report, "note": "The model answered without calling the "
-                    "tool, so there is nothing for steps 2-4 to do."}
-
-        # 2  app — run the first requested call on MCP. A model may ask for several
-        #    at once; running them all would already be a design decision.
-        call = calls[0]
-        name, args = call["function"]["name"], json.loads(call["function"]["arguments"])
-        t = time.perf_counter()
-        result = await app.state.mcp.call(name, args)
-        report.append(_step(2, t, tool=name, arguments=args, result=result))
-
-        # 3  app — send back the model's own message unchanged (it may carry
-        #    reasoning fields), then the result as role "tool" with the SAME call id.
-        messages += [reply["message"],
-                     {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)}]
-        report.append(_step(3, messages_sent=[m["role"] for m in messages],
-                            tool_content_chars=len(messages[-1]["content"])))
-
-        # 4  model — in: everything so far. out: an answer in words.
-        t = time.perf_counter()
-        final = await llm_client.chat(messages, tools)
-        report.append(_step(4, t, finish_reason=final["finish_reason"],
-                            content=final["message"].get("content"),
-                            # A loop would run this next call; this demo stops here.
-                            asked_for_another_call=bool(final["message"].get("tool_calls"))))
-        return {"steps": report}
-    except McpError as e:
-        return _mcp_error(e, steps=report)
-    except json.JSONDecodeError as e:
-        # The model's `arguments` is a string it wrote; nothing guarantees it parses.
-        return JSONResponse({"steps": report, "error": f"The model's tool arguments are "
-                                                       f"not valid JSON: {e}"},
-                            status_code=502)
-    except (LlmError, httpx.HTTPError) as e:
-        return JSONResponse({"steps": report, "error": f"{type(e).__name__}: {e}"},
-                            status_code=502)
+@app.get("/api/shared/{token}")
+def shared(token: str):
+    if len(token) > 100:
+        raise HTTPException(404, "Not found")
+    hashed = hashlib.sha256(token.encode()).hexdigest()
+    s = store().get("shares", hashed)
+    look = store().get("looks", s["look_id"])
+    if not secrets.compare_digest(look.get("share_hash") or "", hashed):
+        raise HTTPException(404, "This share link is no longer available")
+    return s["snapshot"]
 
 
-async def _tool_for_llm(name: str) -> dict:
-    """An MCP tool, in the shape a chat call's `tools` list expects:
-    {"type": "function", "function": {name, description, parameters}}.
+@app.post("/api/versions", status_code=201)
+def clone(req: Clone, uid: str = Depends(require_user)):
+    public = shared(req.token)
+    lid = secrets.token_hex(20)
+    now = time.time()
+    groups = [
+        dict(
+            id=str(i),
+            category=p["category"],
+            label=p["category"],
+            included=True,
+            locked=False,
+            owned=False,
+            selected_id=p["product"]["id"],
+            candidates=[dict(**p["product"], score=0, source="shared")],
+        )
+        for i, p in enumerate(public["pieces"])
+    ]
+    from .selection import select
 
-    MCP's `inputSchema` and the chat API's `parameters` are both JSON Schema, so the
-    schema passes through unchanged.
-    """
-    available = await app.state.mcp.list_tools()
-    spec = next((t for t in available if t["name"] == name), None)
-    if spec is None:
-        raise McpError(f"No tool named {name!r} on the server. Available: "
-                       f"{', '.join(t['name'] for t in available)}", code="UNKNOWN_TOOL")
-    return {"type": "function", "function": {
-        "name": spec["name"], "description": spec.get("description", ""),
-        "parameters": spec["inputSchema"]}}
-
-
-def _step(n: int, started: float | None = None, **fields) -> dict:
-    """One entry of the page's report: the step number, seconds since `started`."""
-    if started is not None:
-        fields["seconds"] = round(time.perf_counter() - started, 2)
-    return {"step": n, **fields}
+    look = dict(
+        id=lid,
+        uid=uid,
+        name=public["name"] + " (my version)",
+        reference_url=None,
+        budget_cents=public["listed_total_cents"],
+        currency="USD",
+        occasion="",
+        created_at=now,
+        updated_at=now,
+        revision=1,
+        share_hash=None,
+        filters=[],
+        warnings=[],
+        **select(groups, public["listed_total_cents"]),
+    )
+    store().put("looks", lid, look)
+    return look
