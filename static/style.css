@@ -1613,3 +1613,9 @@ footer a {
     flex-basis: 100%;
   }
 }
+
+/* Drawer feedback belongs to the modal top layer and remains keyboard reachable. */
+#editor-controls { border: 0; padding: 0; margin: 0; min-width: 0; }
+#editor-controls:disabled { opacity: .65; }
+#editor-feedback .notice { position: static; transform: none; width: auto; margin: 12px 20px; animation: none; }
+#editor-save-state { padding: 0 20px; }

@@ -26,3 +26,7 @@ Future work requiring verified external data:
 
 See [behavior, local setup, tests and limitations](docs/costume-search.md).
 No deployment, merge or model fine-tuning is part of this branch.
+
+Integration follow-up: preserve PR #5 UI, repair drawer save/conflict/feedback handling,
+track unknown stock, and disclose pending providers. The initial 20-reference run
+failed image downloads and still needs human-reviewed annotations; see benchmarks/README.md.

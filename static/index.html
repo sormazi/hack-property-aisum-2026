@@ -17,7 +17,9 @@
   </head>
   <body>
     <header>
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">◐</span>Outfit looks</a>
+      <a class="brand" href="/"
+        ><span class="brand-mark" aria-hidden="true">◐</span>Outfit looks</a
+      >
       <nav>
         <button id="new-look" class="ghost" type="button">New look</button
         ><button id="library" class="ghost" type="button">Saved looks</button
@@ -64,9 +66,8 @@
                 <span class="dz-change">Change photo</span>
               </label>
               <p id="upload-note" class="muted">
-                Temporary image access expires in 15
-                minutes; uploads are deleted after processing. Recovery copies
-                may remain for 7 days.
+                Temporary image access expires in 15 minutes; uploads are
+                deleted after processing. Recovery copies may remain for 7 days.
               </p>
               <details id="url-details">
                 <summary>Use a direct image URL</summary>
@@ -83,19 +84,21 @@
               </details>
             </div>
             <div>
-              <label for="budget" class="step-label"><b>2</b>Total budget (USD)</label>
+              <label for="budget" class="step-label"
+                ><b>2</b>Total budget (USD)</label
+              >
               <div class="money-input">
                 <span aria-hidden="true">$</span
                 ><input
-                id="budget"
-                inputmode="decimal"
-                type="number"
-                min="0.01"
-                max="100000"
-                step="0.01"
-                required
-                value="150"
-              />
+                  id="budget"
+                  inputmode="decimal"
+                  type="number"
+                  min="0.01"
+                  max="100000"
+                  step="0.01"
+                  required
+                  value="150"
+                />
               </div>
               <div class="chips" id="budget-chips" aria-label="Quick budgets">
                 <button type="button" data-value="75">$75</button
@@ -103,13 +106,18 @@
                 ><button type="button" data-value="300">$300</button
                 ><button type="button" data-value="500">$500</button>
               </div>
-              <label for="occasion" class="step-label"><b>3</b>Occasion <span class="opt">optional</span></label
+              <label for="occasion" class="step-label"
+                ><b>3</b>Occasion <span class="opt">optional</span></label
               ><input
                 id="occasion"
                 maxlength="160"
                 placeholder="e.g. casual workday"
               />
-              <div class="chips" id="occasion-chips" aria-label="Occasion ideas">
+              <div
+                class="chips"
+                id="occasion-chips"
+                aria-label="Occasion ideas"
+              >
                 <button type="button">Casual workday</button
                 ><button type="button">Date night</button
                 ><button type="button">Wedding guest</button
@@ -220,14 +228,14 @@
           <label for="share-url"
             >Public view link — selected products only, no reference photo or
             account details</label
-          ><div class="copy-row">
+          >
+          <div class="copy-row">
             <input id="share-url" readonly /><button
               id="copy-share"
               type="button"
               class="primary"
             >
-              Copy
-            </button
+              Copy</button
             ><button id="native-share" type="button" hidden>Share…</button>
           </div>
           <p>
@@ -248,8 +256,8 @@
             />
             <button id="apply-budget">Update budget</button>
             <p class="muted">
-              Purchase lines cover the included components and quantities. “Already own this” adds
-              $0 to new-purchase cost.
+              Purchase lines cover the included components and quantities.
+              “Already own this” adds $0 to new-purchase cost.
             </p>
             <h2 class="reference-heading">Your reference</h2>
             <img id="reference" alt="Your reference outfit" hidden />
@@ -285,7 +293,9 @@
               ✕
             </button>
           </div>
-          <div id="editor-body"></div>
+          <p id="editor-save-state" class="save-state" aria-live="polite"></p>
+          <div id="editor-feedback"></div>
+          <fieldset id="editor-controls"><div id="editor-body"></div></fieldset>
         </dialog>
       </section>
       <section id="library-panel" class="panel" hidden>

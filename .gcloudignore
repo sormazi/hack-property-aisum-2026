@@ -8,3 +8,7 @@ env.yaml
 __pycache__/
 *.pyc
 .pytest_cache/
+
+node_modules/
+benchmark-runs/
+.ruff_cache/

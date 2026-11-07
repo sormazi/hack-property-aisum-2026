@@ -233,6 +233,8 @@ def assess(product, group, intent=None, policy=None, *, type_checked=False):
         product.get("purchase") or {}
     ).model_dump()
     if not group.get("owned"):
+        if purchase["stock_available"] is False:
+            reasons.append("out_of_stock")
         if purchase["ships_us"] is False:
             reasons.append("no_us_delivery")
         if policy.get("requested_size") and purchase["size_available"] is False:

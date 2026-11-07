@@ -1,0 +1,239 @@
+{
+  "baseline_commit": "c1c16cd",
+  "candidate_commit": "working-tree",
+  "design": "One image retrieval per reference; same candidate snapshots, USD 150, no text refinement/model calls. Selection-only paired comparison.",
+  "annotation_limit": "All human annotations pending. Detected coverage is not reference recall or visual accuracy.",
+  "spend_before": {
+    "shared_gateway_usd": 1.064123928000001,
+    "infrastructure_usd": null
+  },
+  "cases": [
+    {
+      "id": "look-01",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(27305297617).jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 2.1127
+    },
+    {
+      "id": "look-02",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Harajuku_Fashion_Street_Snap_(October_08%2C_2017)_(45734155165).jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6541
+    },
+    {
+      "id": "look-03",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Urban_Street_Clothes_(Unsplash).jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6387
+    },
+    {
+      "id": "look-04",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Skinny_jeans_street_style_%C3%A0_Strasbourg_octobre_2013.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5839
+    },
+    {
+      "id": "look-05",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(14029430420).jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5702
+    },
+    {
+      "id": "look-06",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Harlem_Week_-_2022._Street_fashion.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.596
+    },
+    {
+      "id": "look-07",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Street_wear_(195841158).jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5667
+    },
+    {
+      "id": "look-08",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Street_Style_at_London_Fashion_Week_01.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6621
+    },
+    {
+      "id": "look-09",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(15758256296).jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.7042
+    },
+    {
+      "id": "look-10",
+      "kind": "everyday",
+      "source_url": "https://commons.wikimedia.org/wiki/File:2014BrazilFashionByVivianFarinazzo.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5571
+    },
+    {
+      "id": "look-11",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.976
+    },
+    {
+      "id": "look-12",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Vocaloid_snow_Miku.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.623
+    },
+    {
+      "id": "look-13",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Cosplay_Eternal_Sailor_Moon.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6048
+    },
+    {
+      "id": "look-14",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Sailor_Moon_cosplayer_at_FanimeCon_2010-05-30_2.JPG",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6277
+    },
+    {
+      "id": "look-15",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:AMG14_cosplayer_of_Naruto_Uzumaki_female_ver_from_Naruto_Shippuden_20140810.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5708
+    },
+    {
+      "id": "look-16",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Animania_cosplay_naruto.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6413
+    },
+    {
+      "id": "look-17",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:2015_Boston_Comic_Con_Cosplay_of_Iron_Man.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5923
+    },
+    {
+      "id": "look-18",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:20140118174133IMG_5689_-_Desucon_Frostbite_2014_-_matiast1.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6793
+    },
+    {
+      "id": "look-19",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:NYCC_2023_Cosplay_of_Darth_Vader.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.6387
+    },
+    {
+      "id": "look-20",
+      "kind": "costume",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Stormtrooper_cosplay.jpg",
+      "annotation_status": "pending_human_review",
+      "status": "failed",
+      "failure_type": "McpError",
+      "failure_code": "DOWNLOAD_ERROR",
+      "error": "Could not download or decode the image. Check that image_url is a direct, publicly reachable link to an image file (JPEG or PNG).",
+      "retrieval_seconds": 1.5774
+    }
+  ],
+  "spend_after": {
+    "shared_gateway_usd": 1.064123928000001,
+    "infrastructure_usd": null
+  },
+  "observed_shared_spend_delta_usd": 0.0,
+  "successful_retrievals": 0,
+  "human_reviewed_references": 0
+}
