@@ -16,10 +16,13 @@ workflow and is not imported. No IAM/service-account creation is attempted.
 - The existing notice is moved into the modal top layer while open, and returned to
   main content on close. Undo/error actions persist until acted on or replaced.
   Save state is mirrored in the drawer; native dialog Escape handling is retained.
-  Focus returns to the originating tile on close. Responses after sign-out cannot
+  Focus returns to the originating tile on close; explicit Tab/Shift+Tab wrapping
+  keeps focus within enabled drawer controls. Responses after sign-out cannot
   resurrect private look state.
 - Meter ARIA value is clamped to 0–100; actual usage and dollar overage remain in
   aria-valuetext and the visible legend.
+- Incomplete and previously saved empty baskets no longer claim a confirmed $0
+  delivered total. Rejected candidates are omitted from drawer alternatives.
 - Unknown stock now prevents purchase confirmation and explicitly unavailable stock
   is rejected before selection. Price observation time records response receipt,
   not a claimed merchant update time. Variant and seller remain null without evidence.

@@ -916,6 +916,33 @@ $("share").onclick = async () => {
     error(e);
   }
 };
+// Keep Tab within the modal even when the browser would move focus to its chrome.
+$("editor").addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const controls = [
+    ...$("editor").querySelectorAll(
+      "button, input, select, textarea, a[href], [tabindex='0']",
+    ),
+  ].filter((n) => !n.matches(":disabled") && n.getClientRects().length);
+  const first = controls[0],
+    last = controls.at(-1);
+  if (!first) return;
+  if (
+    e.shiftKey &&
+    (document.activeElement === first ||
+      !$("editor").contains(document.activeElement))
+  ) {
+    e.preventDefault();
+    last.focus();
+  } else if (
+    !e.shiftKey &&
+    (document.activeElement === last ||
+      !$("editor").contains(document.activeElement))
+  ) {
+    e.preventDefault();
+    first.focus();
+  }
+});
 $("editor-close").onclick = () => $("editor").close();
 // Clicking the dimmed backdrop (the dialog element itself, outside its content) closes it.
 $("editor").onclick = (e) => {

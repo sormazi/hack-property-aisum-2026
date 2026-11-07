@@ -50,6 +50,9 @@ async function env() {
   });
   const w = dom.window;
   w.CSS = { escape: (s) => s };
+  w.HTMLElement.prototype.getClientRects = function () {
+    return [{}];
+  };
   w.HTMLElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -252,5 +255,35 @@ test("backend-rejected shoes never appear as selectable bag alternatives", async
     $("editor-body").textContent.includes("Pointed heel pumps shoes"),
     false,
   );
+  dom.window.close();
+});
+
+test("Tab and Shift+Tab explicitly wrap within the drawer", async () => {
+  const { w, dom, $ } = await env();
+  const controls = [
+    ...$("editor").querySelectorAll(
+      "button, input, select, textarea, a[href], [tabindex='0']",
+    ),
+  ].filter((n) => !n.matches(":disabled"));
+  const first = controls[0],
+    last = controls.at(-1);
+  last.focus();
+  last.dispatchEvent(
+    new w.KeyboardEvent("keydown", {
+      key: "Tab",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  assert.equal(w.document.activeElement, first);
+  first.dispatchEvent(
+    new w.KeyboardEvent("keydown", {
+      key: "Tab",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  assert.equal(w.document.activeElement, last);
   dom.window.close();
 });
