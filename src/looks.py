@@ -307,7 +307,7 @@ def present_look(look):
                 purchase.update(status="incomplete_basket", delivered_total_cents=None)
             return purchase
 
-        if look.get("purchases"):
+        if "purchases" in look:
             look["purchase_verification"] = verify(look)
             for key in ["best_complete_option", "provisional_complete_option"]:
                 if look.get(key):

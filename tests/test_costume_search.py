@@ -1274,6 +1274,10 @@ class IncompletePurchaseDisclosure(unittest.TestCase):
             self.assertFalse(l["feasible"])
             self.assertEqual(l["purchase_verification"]["status"], "incomplete_basket")
             self.assertIsNone(l["purchase_verification"]["delivered_total_cents"])
+            # Refresh old empty/partial saves that previously claimed a $0 quote.
+            l["purchase_verification"].update(
+                status="delivered_cost_confirmed", delivered_total_cents=0
+            )
             shown = present_look(l)
             self.assertEqual(
                 shown["purchase_verification"]["status"], "incomplete_basket"
