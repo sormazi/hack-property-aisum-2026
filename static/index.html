@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#f7f7f3" />
     <title>Outfit looks</title>
-    <link rel="stylesheet" href="/static/style.css?v=outfit-3" />
-    <script type="module" src="/static/auth.js?v=outfit-3"></script>
-    <script defer src="/static/app.js?v=outfit-3"></script>
+    <link rel="stylesheet" href="/static/style.css?v=costume-search-1" />
+    <script type="module" src="/static/auth.js?v=costume-search-1"></script>
+    <script defer src="/static/app.js?v=costume-search-1"></script>
   </head>
   <body>
     <header>
@@ -83,6 +83,53 @@
                 maxlength="160"
                 placeholder="e.g. casual workday"
               />
+              <details id="costume-details">
+                <summary>Character and required components (optional)</summary>
+                <label for="character">Character — leave blank if unknown</label
+                ><input id="character" maxlength="100" />
+                <label for="character-version"
+                  >Version — leave blank if unknown</label
+                ><input id="character-version" maxlength="100" />
+                <label class="check"
+                  ><input type="checkbox" id="character-confirmed" />I confirm
+                  this character and version</label
+                >
+                <p class="muted">
+                  These fields are your confirmation, not image recognition. Add
+                  every required costume part; missing parts remain visible.
+                </p>
+                <div id="component-inputs"></div>
+                <button id="add-component" type="button">
+                  Add required component
+                </button>
+                <label class="check"
+                  ><input id="allow-higher" type="checkbox" />Show found
+                  higher-budget options that improve the match</label
+                >
+                <label for="max-increase">Maximum optional increase (USD)</label
+                ><input
+                  id="max-increase"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value="0"
+                />
+                <label for="budget-basis">Budget covers</label
+                ><select id="budget-basis">
+                  <option value="item_subtotal">Listed items only</option>
+                  <option value="delivered">
+                    Items, shipping and tax — requires a verified quote
+                  </option>
+                </select>
+                <label for="requested-size">Requested size (optional)</label
+                ><input id="requested-size" maxlength="80" />
+                <label for="deadline">Event date (optional)</label
+                ><input id="deadline" type="date" />
+                <p class="muted">
+                  AISUM does not currently verify size, delivery, shipping or
+                  tax. A delivered-budget result may remain unconfirmed.
+                </p>
+              </details>
               <p id="seed-label" hidden></p>
               <button class="primary" id="create" type="submit">
                 Create look
@@ -146,7 +193,7 @@
             />
             <button id="apply-budget">Apply budget</button>
             <p class="muted">
-              One selected item per included category. “Already own this” adds
+              Purchase lines cover the included components and quantities. “Already own this” adds
               $0 to new-purchase cost.
             </p>
             <h2 class="reference-heading">Reference</h2>

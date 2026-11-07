@@ -3,7 +3,8 @@
 from copy import deepcopy
 from fastapi import HTTPException
 from .selection import select
-from .products import CATEGORIES, cents
+from .products import cents
+from .components import COMPONENT_TYPES, ComponentSpec, enrich_groups
 
 
 def owned(data, uid):
@@ -18,16 +19,96 @@ def apply_patch(look, req, uid):
         raise HTTPException(409, "This look changed. Reopen it and try again.")
     if req.name is not None:
         look["name"] = req.name
+    previous_budget = look["budget_cents"]
     if req.budget is not None:
         look["budget_cents"] = cents(req.budget)
+        if look["budget_cents"] < 1:
+            raise HTTPException(422, "Budget must be at least $0.01 USD")
+    modern = (
+        look.get("schema_version") == 2
+        or bool(req.add_components)
+        or req.character_intent is not None
+        or req.search_policy is not None
+        or any(
+            any(
+                getattr(e, k) is not None
+                for k in [
+                    "quantity",
+                    "unit",
+                    "subtype",
+                    "importance",
+                    "attributes",
+                    "must_match",
+                    "pair_with",
+                ]
+            )
+            for e in req.groups
+        )
+    )
+    if modern:
+        look["groups"] = enrich_groups(look["groups"])
+        look["schema_version"] = 2
+        if req.character_intent is not None:
+            look["character_intent"] = req.character_intent.model_dump()
+        if req.search_policy is not None:
+            look["search_policy"] = req.search_policy.model_dump()
+        new_ids = [g.id for g in req.add_components]
+        if (
+            len(look["groups"]) + len(new_ids) > 16
+            or len(set(new_ids)) != len(new_ids)
+            or set(new_ids) & {g["id"] for g in look["groups"]}
+        ):
+            raise HTTPException(
+                422, "Component IDs must be unique; at most sixteen components"
+            )
+        look["groups"] += enrich_groups(
+            [], [g.model_dump() for g in req.add_components]
+        )
     groups = {g["id"]: g for g in look["groups"]}
     for edit in req.groups:
         if edit.id not in groups:
             raise HTTPException(422, "Unknown category")
         g = groups[edit.id]
+        if edit.pair_with is not None:
+            other = groups.get(edit.pair_with)
+            if (
+                not other
+                or other is g
+                or g["category"] != "shoe"
+                or other["category"] != "shoe"
+                or not g["included"]
+                or not other["included"]
+            ):
+                raise HTTPException(
+                    422, "Choose two included footwear components to combine"
+                )
+            if g["owned"] or g["locked"] or other["owned"] or other["locked"]:
+                raise HTTPException(
+                    409, "Unlock and unmark both pieces before combining detections"
+                )
+            merged = {}
+            for p in g["candidates"] + other["candidates"]:
+                if not p.get("bundle"):
+                    item = deepcopy(p)
+                    item["coverage"] = {g["id"]: 1}
+                    merged.setdefault(p["id"], item)
+            g.update(
+                unit="pair",
+                quantity=1,
+                pair_source_ids=[g["id"], other["id"]],
+                label="footwear pair",
+                candidates=list(merged.values())[:16],
+            )
+            g.pop("selected_purchases", None)
+            other.update(
+                included=False,
+                selected_id=None,
+                selected_purchases=[],
+                paired_with=g["id"],
+            )
         if edit.category is not None:
-            if edit.category not in CATEGORIES:
-                raise HTTPException(422, "Unknown fashion category")
+            if edit.category not in COMPONENT_TYPES:
+                raise HTTPException(422, "Unknown component category")
             g["category"] = edit.category
             g["label"] = edit.category
         if edit.included is not None:
@@ -36,16 +117,93 @@ def apply_patch(look, req, uid):
             g["locked"] = edit.locked
         if edit.owned is not None:
             g["owned"] = edit.owned
+        if modern:
+            for key in ["quantity", "unit", "subtype", "importance", "must_match"]:
+                if getattr(edit, key) is not None:
+                    g[key] = getattr(edit, key)
+            if edit.attributes is not None:
+                g["attributes"].update(edit.attributes)
+            spec = ComponentSpec.model_validate(
+                {k: g[k] for k in ComponentSpec.model_fields if k in g}
+            )
+            g.update(spec.model_dump())
+        # Ownership/locking applies to every listing needed by a component, and
+        # propagates through shared bundles (including mixed bundle/single baskets).
+        pending = [g]
+        visited = set()
+        while pending:
+            current = pending.pop()
+            if current["id"] in visited:
+                continue
+            visited.add(current["id"])
+            selected_ids = {
+                x["product_id"] for x in current.get("selected_purchases", [])
+            } or {current["selected_id"]}
+            for selected in current["candidates"]:
+                if selected["id"] not in selected_ids or not selected.get("bundle"):
+                    continue
+                for cid in selected.get("coverage", {}):
+                    if cid in groups:
+                        if edit.owned is not None:
+                            groups[cid]["owned"] = edit.owned
+                        if edit.locked is not None:
+                            groups[cid]["locked"] = edit.locked
+                        pending.append(groups[cid])
         if edit.selected_id is not None:
             if g["locked"] and edit.selected_id != g["selected_id"]:
                 raise HTTPException(409, "Unlock this piece before replacing it")
             if edit.selected_id not in {p["id"] for p in g["candidates"]}:
                 raise HTTPException(422, "Unknown product")
+            target = next(p for p in g["candidates"] if p["id"] == edit.selected_id)
+            if edit.selected_id != g["selected_id"]:
+                g.pop("selected_purchases", None)
+            if target.get("bundle"):
+                for cid in target.get("coverage", {}):
+                    if cid not in groups or not groups[cid]["included"]:
+                        continue
+                    other = groups[cid]
+                    if (other["locked"] or other["owned"]) and other[
+                        "selected_id"
+                    ] != target["id"]:
+                        raise HTTPException(
+                            409,
+                            "Unlock or unmark the covered piece before choosing this bundle",
+                        )
+                    if other["selected_id"] != target["id"]:
+                        other.pop("selected_purchases", None)
+                    other["selected_id"] = target["id"]
+                    if all(p["id"] != target["id"] for p in other["candidates"]):
+                        other["candidates"].append(deepcopy(target))
             g["selected_id"] = edit.selected_id
     # A swap pins every current selection for validation; never replace a second piece silently.
     is_swap = any(e.selected_id is not None for e in req.groups)
     original_flags = {g["id"]: g["locked"] for g in look["groups"]}
-    if is_swap:
+    state_only = (
+        modern
+        and req.budget is None
+        and req.character_intent is None
+        and req.search_policy is None
+        and not req.add_components
+        and all(
+            all(
+                getattr(e, k) is None
+                for k in [
+                    "category",
+                    "quantity",
+                    "unit",
+                    "subtype",
+                    "importance",
+                    "attributes",
+                    "must_match",
+                    "pair_with",
+                ]
+            )
+            for e in req.groups
+        )
+        and all(g["selected_id"] is not None for g in look["groups"] if g["included"])
+    )
+    pin_current = is_swap or state_only
+    if pin_current:
         for g in look["groups"]:
             g["locked"] = True
     # Prefer the user's existing choices on every edit. The original shortlist order
@@ -55,23 +213,50 @@ def apply_patch(look, req, uid):
         g["candidates"] = sorted(
             g["candidates"], key=lambda p: p["id"] != g["selected_id"]
         )
-    result = select(look["groups"], look["budget_cents"])
+    result = select(
+        look["groups"],
+        look["budget_cents"],
+        look.get("character_intent"),
+        look.get("search_policy"),
+    )
     for g in result["groups"]:
+        chosen = next((p for p in g["candidates"] if p["id"] == g["selected_id"]), None)
         g["candidates"] = original_candidates[g["id"]]
+        if chosen and all(p["id"] != chosen["id"] for p in g["candidates"]):
+            g["candidates"].append(chosen)
     if is_swap:
         if not result["feasible"]:
             raise HTTPException(
                 409,
                 "That replacement exceeds the budget or duplicates another piece. Mark an item owned, exclude a category, or raise the budget.",
             )
+    if pin_current:
         for g in result["groups"]:
             g["locked"] = original_flags[g["id"]]
+        result["selection_preserved"] = True
+        if "search_bounds" in result:
+            result["search_bounds"]["minimum_is_proven"] = False
     look.update(result)
+    changed = req.budget is not None and look["budget_cents"] != previous_budget
+    if changed:
+        look["budget_changes"] = (
+            look.get("budget_changes", [])
+            + [
+                dict(
+                    from_cents=previous_budget,
+                    to_cents=look["budget_cents"],
+                    source="explicit_user_action",
+                )
+            ]
+        )[-50:]
+    look["budget_changed"] = changed
     look["revision"] += 1
     return look
 
 
 def public_snapshot(look):
+    if look.get("schema_version") == 2:
+        return public_basket_snapshot(look)
     pieces = []
     for g in look["groups"]:
         if not g["included"]:
@@ -99,4 +284,191 @@ def public_snapshot(look):
         currency="USD",
         pieces=pieces,
         listed_total_cents=sum(v["product"]["price_cents"] for v in pieces),
+    )
+
+
+def present_look(look):
+    look = deepcopy(look)
+    if look.get("schema_version") == 2:
+        pool = {p["id"]: p for g in look["groups"] for p in g["candidates"]}
+        from .basket import _purchase
+
+        def verify(summary):
+            lines = [
+                dict(
+                    product=pool[p["product_id"]],
+                    quantity=p["quantity"],
+                    owned=p["owned"],
+                )
+                for p in summary["purchases"]
+            ]
+            return _purchase(lines, look.get("search_policy", {}))
+
+        if look.get("purchases"):
+            look["purchase_verification"] = verify(look)
+            for key in ["best_complete_option", "provisional_complete_option"]:
+                if look.get(key):
+                    look[key]["purchase_verification"] = verify(look[key])
+            if (
+                look.get("budget_basis") == "delivered"
+                and look["purchase_verification"]["delivered_total_cents"] is None
+            ):
+                look["provisional_complete_option"] = look.get(
+                    "best_complete_option"
+                ) or look.get("provisional_complete_option")
+                look["best_complete_option"] = None
+                look["feasible"] = False
+            alternatives = []
+            for proposal in look.get("optional_budget_alternatives", []):
+                proposal["purchase_verification"] = verify(proposal)
+                if (
+                    look.get("budget_basis") != "delivered"
+                    or proposal["purchase_verification"]["delivered_total_cents"]
+                    is not None
+                ):
+                    alternatives.append(proposal)
+            look["optional_budget_alternatives"] = alternatives
+    if "match_status" not in look:
+        complete = all(g.get("selected_id") for g in look["groups"] if g["included"])
+        look["match_status"] = "similar_alternatives" if complete else "incomplete"
+        look["purchase_verification"] = dict(
+            status="item_subtotal_only",
+            item_subtotal_cents=look.get("total_cents"),
+            delivered_total_cents=None,
+            unknown_fields=[
+                "shipping",
+                "tax",
+                "size_availability",
+                "US_delivery",
+                "variant",
+            ],
+        )
+    return look
+
+
+def public_basket_snapshot(look):
+    included = [g for g in look["groups"] if g["included"]]
+    ids = {g["id"]: "c" + str(i) for i, g in enumerate(included)}
+    components = [
+        dict(
+            id=ids[g["id"]],
+            category=g["category"],
+            quantity=g.get("quantity", 1),
+            unit=g.get("unit", "item"),
+        )
+        for g in included
+    ]
+    pool = {p["id"]: p for g in included for p in g["candidates"]}
+    pieces = []
+    for purchase in look.get("purchases", []):
+        p = pool[purchase["product_id"]]
+        cov = {ids[c]: n for c, n in purchase["coverage"].items() if c in ids}
+        pieces.append(
+            dict(
+                category=", ".join(
+                    dict.fromkeys(
+                        g["category"]
+                        for g in included
+                        if g["id"] in purchase["coverage"]
+                    )
+                ),
+                quantity=purchase["quantity"],
+                coverage=cov,
+                bundle=bool(p.get("bundle")),
+                product={
+                    k: p[k]
+                    for k in [
+                        "id",
+                        "name",
+                        "price_cents",
+                        "currency",
+                        "image_url",
+                        "purchase_url",
+                    ]
+                },
+            )
+        )
+        pieces[-1]["product"]["provider"] = p.get("provider", "aisum")
+        pieces[-1]["product"]["listing_id"] = p.get("listing_id", p["id"])
+    return dict(
+        name=look["name"],
+        currency="USD",
+        schema_version=2,
+        components=components,
+        pieces=pieces,
+        listed_total_cents=sum(
+            p["quantity"] * p["product"]["price_cents"] for p in pieces
+        ),
+        match_status=look.get("match_status", "similar_alternatives"),
+        purchase_verification=dict(
+            status="item_subtotal_only",
+            delivered_total_cents=None,
+            unknown_fields=[
+                "shipping",
+                "tax",
+                "size_availability",
+                "US_delivery",
+                "variant",
+            ],
+        ),
+    )
+
+
+def clone_snapshot(public, lid, uid, now):
+    if public.get("schema_version") == 2:
+        groups = enrich_groups([], public["components"])
+        for piece in public["pieces"]:
+            p = dict(
+                **piece["product"],
+                source="shared",
+                score=None,
+                bundle=piece["bundle"],
+                coverage=piece["coverage"],
+                coverage_evidence={
+                    c: "public_selected_outfit" for c in piece["coverage"]
+                },
+            )
+            for g in groups:
+                if g["id"] in piece["coverage"]:
+                    item = deepcopy(p)
+                    if not piece["bundle"]:
+                        item["evidence"] = {
+                            "component_type": g["category"],
+                            "provenance": "public_selected_outfit",
+                        }
+                    g["candidates"].append(item)
+                    g["selected_id"] = item["id"]
+    else:
+        groups = [
+            dict(
+                id=str(i),
+                category=p["category"],
+                label=p["category"],
+                included=True,
+                locked=False,
+                owned=False,
+                selected_id=p["product"]["id"],
+                candidates=[dict(**p["product"], score=None, source="shared")],
+            )
+            for i, p in enumerate(public["pieces"])
+        ]
+    return dict(
+        id=lid,
+        uid=uid,
+        name=public["name"] + " (my version)",
+        reference_url=None,
+        budget_cents=public["listed_total_cents"],
+        initial_budget_cents=public["listed_total_cents"],
+        currency="USD",
+        occasion="",
+        created_at=now,
+        updated_at=now,
+        revision=1,
+        share_hash=None,
+        schema_version=public.get("schema_version", 1),
+        character_intent={},
+        search_policy={},
+        filters=[],
+        warnings=[],
+        **select(groups, public["listed_total_cents"]),
     )

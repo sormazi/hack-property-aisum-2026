@@ -3,7 +3,24 @@
 from copy import deepcopy
 
 
-def select(groups, budget):
+def select(groups, budget, intent=None, policy=None):
+    if (
+        len(groups) > 8
+        or any(len(g["candidates"]) > 6 for g in groups)
+        or any(
+            g.get("_basket_v2")
+            or g.get("quantity", 1) != 1
+            or any(p.get("bundle") for p in g["candidates"])
+            for g in groups
+        )
+    ):
+        from .basket import solve
+
+        return solve(groups, budget, intent, policy)
+    return legacy_select(groups, budget)
+
+
+def legacy_select(groups, budget):
     groups = deepcopy(groups)
     for g in groups:
         if not g.get("selected_id") and g["candidates"]:

@@ -1,3 +1,7 @@
+from support import test_environment
+
+test_environment()
+
 import asyncio
 import copy
 import unittest

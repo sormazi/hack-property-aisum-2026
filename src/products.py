@@ -51,15 +51,21 @@ def normalize(products):
             ):
                 continue
             link, image = web_url(p["click_url"]), web_url(p["img_url"])
+            if p.get("currency", "USD") != "USD":
+                continue  # No implicit FX conversion or currency relabelling.
             price = cents(p["product_price"])
             if price == 0:
                 continue  # A zero catalog price is not a verified free purchasable item.
             if key in seen:
                 continue
             seen.add(key)
-            score = p.get("score", 0)
-            if not isinstance(score, (float, int)) or not math.isfinite(score):
-                score = 0
+            score = p.get("score")
+            if (
+                isinstance(score, bool)
+                or not isinstance(score, (float, int))
+                or not math.isfinite(score)
+            ):
+                score = None
             out.append(
                 dict(
                     id=key,
@@ -68,7 +74,9 @@ def normalize(products):
                     currency="USD",
                     image_url=image,
                     purchase_url=link,
-                    score=max(0, min(1, score)),
+                    score=max(0, min(1, score)) if score is not None else None,
+                    provider="aisum",
+                    listing_id=key,
                     source="image",
                 )
             )
@@ -81,16 +89,35 @@ def detections(payload):
     groups = []
     for i, d in enumerate(payload.get("detections", [])[:8]):
         category = str(d.get("item") or "unknown")[:40]
+        box = d.get("box")
+        if not (
+            isinstance(box, list)
+            and len(box) == 4
+            and all(
+                isinstance(v, (float, int))
+                and not isinstance(v, bool)
+                and math.isfinite(v)
+                and 0 <= v <= 1
+                for v in box
+            )
+            and box[0] < box[2]
+            and box[1] < box[3]
+        ):
+            box = None
         groups.append(
             dict(
                 id=str(i),
                 category=category,
                 label=str(d.get("item_detail") or category)[:160],
+                crop=box,
                 included=True,
                 locked=False,
                 owned=False,
                 selected_id=None,
-                candidates=normalize(d.get("products", []))[:6],
+                candidates=[
+                    {**p, "detected_category": category}
+                    for p in normalize(d.get("products", []))[:6]
+                ],
             )
         )
     return groups
