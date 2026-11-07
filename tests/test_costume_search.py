@@ -1260,3 +1260,22 @@ class IntegrationAuditBoundaries(unittest.TestCase):
             self.assertTrue(r["image_url"].startswith("https://upload.wikimedia.org/"))
             self.assertIsNone(r["human_review"])
             self.assertEqual(r["expected_components"], [])
+
+
+class IncompletePurchaseDisclosure(unittest.TestCase):
+    def test_empty_or_partial_basket_never_claims_complete_delivered_cost(self):
+        from src.looks import present_look
+
+        for gs in [
+            [group("wig", "wig", [])],
+            [group(products=[product(purchase=purchase())]), group("wig", "wig", [])],
+        ]:
+            l = saved(gs)
+            self.assertFalse(l["feasible"])
+            self.assertEqual(l["purchase_verification"]["status"], "incomplete_basket")
+            self.assertIsNone(l["purchase_verification"]["delivered_total_cents"])
+            shown = present_look(l)
+            self.assertEqual(
+                shown["purchase_verification"]["status"], "incomplete_basket"
+            )
+            self.assertIsNone(shown["purchase_verification"]["delivered_total_cents"])

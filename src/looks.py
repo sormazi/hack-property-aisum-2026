@@ -302,7 +302,10 @@ def present_look(look):
                 )
                 for p in summary["purchases"]
             ]
-            return _purchase(lines, look.get("search_policy", {}))
+            purchase = _purchase(lines, look.get("search_policy", {}))
+            if summary.get("missing_components"):
+                purchase.update(status="incomplete_basket", delivered_total_cents=None)
+            return purchase
 
         if look.get("purchases"):
             look["purchase_verification"] = verify(look)

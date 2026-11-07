@@ -225,6 +225,12 @@ def _row(lines, coverage, required, policy):
         for c, g in required.items()
         if coverage.get(c, 0) < g["quantity"]
     ]
+    if missing:
+        purchase = {
+            **purchase,
+            "status": "incomplete_basket",
+            "delivered_total_cents": None,
+        }
     deviations = []
     unknown = []
     for line in lines:
