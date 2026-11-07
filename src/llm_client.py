@@ -18,7 +18,7 @@ class LlmError(RuntimeError):
 
 
 async def chat(messages: list[dict], tools: list[dict] | None = None,
-               model: str = MODEL) -> dict:
+               model: str = MODEL, max_tokens: int | None = None, timeout: float = _TIMEOUT) -> dict:
     """POST /chat/completions once and return choices[0]: {message, finish_reason}.
 
     No max_tokens on purpose. The model is a reasoning model and max_tokens caps
@@ -26,9 +26,11 @@ async def chat(messages: list[dict], tools: list[dict] | None = None,
     and finish_reason "length" (docs/troubleshooting.md).
     """
     body = {"model": model, "messages": messages}
+    if max_tokens is not None:
+        body["max_tokens"] = max_tokens
     if tools:
         body["tools"] = tools
-    async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
         r = await client.post(
             f"{OPENAI_BASE_URL.rstrip('/')}/chat/completions",
             headers={"Authorization": f"Bearer {OPENAI_API_KEY}"},
