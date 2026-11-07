@@ -52,6 +52,8 @@ def normalize(products):
                 continue
             link, image = web_url(p["click_url"]), web_url(p["img_url"])
             price = cents(p["product_price"])
+            if price == 0:
+                continue  # A zero catalog price is not a verified free purchasable item.
             if key in seen:
                 continue
             seen.add(key)
@@ -92,3 +94,29 @@ def detections(payload):
             )
         )
     return groups
+
+
+# Text search returns no category field. Conservatively require an item-type word
+# in the returned name before putting it into a required outfit slot.
+_CATEGORY_WORDS = {
+    "coat": r"\b(coat|trench|overcoat|parka)\b",
+    "jacket": r"\b(jacket|blazer|coat|trench|windbreaker)\b",
+    "shoe": r"\b(shoe|shoes|boot|boots|booties|sneaker|sneakers|sandal|sandals|heel|heels|loafer|loafers|slipper|slippers|pump|pumps)\b",
+    "shirt": r"\b(shirt|blouse|button.down)\b",
+    "top": r"\b(top|tops|shirt|blouse|tank)\b",
+    "t-shirt": r"\b(t.shirt|tee)\b",
+    "tank top": r"\b(tank|camisole)\b",
+    "pants": r"\b(pants|trouser|trousers|jeans|chinos|slacks)\b",
+    "bag": r"\b(bag|handbag|purse|tote|clutch|backpack)\b",
+    "glasses": r"\b(glasses|sunglasses|eyewear)\b",
+    "necklace": r"\b(necklace|pendant|choker)\b",
+    "earring": r"\b(earring|earrings)\b",
+    "hat": r"\b(hat|cap|beanie|fedora|beret)\b",
+}
+
+
+def category_match(product, category):
+    import re
+
+    pattern = _CATEGORY_WORDS.get(category, r"\b" + re.escape(category) + r"s?\b")
+    return bool(re.search(pattern, product["name"], flags=re.IGNORECASE))

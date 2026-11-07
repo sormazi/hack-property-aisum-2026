@@ -476,3 +476,27 @@ class SelectionStateRegression(unittest.TestCase):
         self.assertEqual(saved["total_cents"], 650)
         self.assertEqual(saved["groups"][0]["selected_id"], "shoe2")
         self.assertEqual(saved["groups"][0]["candidates"], a["groups"][0]["candidates"])
+
+
+class RefinedCandidateValidation(unittest.TestCase):
+    def test_unrelated_and_zero_price_results_are_excluded(self):
+        from src.products import category_match
+
+        self.assertFalse(category_match(p("Leather Bracelet", 1), "shoe"))
+        self.assertFalse(category_match(p("Big Lewie", 1), "coat"))
+        self.assertTrue(category_match(p("Faux Suede Chelsea Boots", 1000), "shoe"))
+        self.assertTrue(category_match(p("Belted Trench Coat", 2100), "coat"))
+        self.assertEqual(
+            normalize(
+                [
+                    dict(
+                        p_key="free",
+                        product_name="Coat",
+                        product_price=0,
+                        img_url="https://e.com/i",
+                        click_url="https://e.com/p",
+                    )
+                ]
+            ),
+            [],
+        )

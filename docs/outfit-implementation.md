@@ -78,7 +78,9 @@ intended for sharing.
 ## Constraints and limitations
 
 Only USD prices are supported, as specified in AISUM's actual product contract. Missing,
-ambiguous, non-finite, negative, or over-precision prices are rejected. Returned links
+ambiguous, non-finite, negative, zero catalog prices, or over-precision prices are rejected. Text-search alternatives
+must also contain a matching category word in the returned product name; unrelated
+low-price matches are discarded. This is conservative and may omit valid ambiguous names. Returned links
 are preserved exactly. Totals are listed item subtotals, without shipping or taxes.
 No availability, size, fit, material, stock, or exact-product assertions are made.
 The bounded shortlist may miss a cheaper product elsewhere in the catalog; “minimum”
@@ -95,7 +97,7 @@ new look. Uploaded references are not included in shared views.
 
 ## Verification record
 
-Local: 25 meaningful Python tests passed for selection, invalid prices, duplicates,
+Local: 26 meaningful Python tests passed for selection, invalid prices, duplicates,
 locks, owned exclusions, swaps, ownership, shares/revocation/cloning, durable stage
 resume, lease isolation, failures, empty results, rate limits, and timeouts.
 JavaScript syntax check passed. Desktop input interface inspected in Chrome.

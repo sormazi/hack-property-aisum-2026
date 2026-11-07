@@ -1,7 +1,7 @@
 """Bounded AISUM search; at most one image call + three targeted text calls (+ one rate retry)."""
 
 import asyncio
-from .products import detections, normalize
+from .products import detections, normalize, category_match
 from .selection import select
 from .refinement import queries
 from .mcp_client import McpClient, McpError
@@ -67,7 +67,11 @@ async def refine(groups, budget, occasion):
                     top_k=10,
                 ),
             )
-            new = normalize(p.get("results", []))
+            new = [
+                p
+                for p in normalize(p.get("results", []))
+                if category_match(p, g["category"])
+            ]
             for item in new:
                 item["source"] = "text"
             # Text refinement is labelled; its scores aren't compared to image scores.
