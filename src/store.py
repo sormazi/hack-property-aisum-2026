@@ -1,10 +1,17 @@
 """Firestore documents and transactions. No process-local persistence fallback."""
 
+import os
+import re
 import hashlib
 import time
 from google.cloud import firestore
 from fastapi import HTTPException
 from .config import FIREBASE_PROJECT_ID
+
+
+NAMESPACE = os.getenv("OUTFIT_NAMESPACE", "outfit_")
+if not re.fullmatch(r"[a-z][a-z0-9_]{0,79}", NAMESPACE):
+    raise ValueError("Invalid OUTFIT_NAMESPACE")
 
 
 class Store:
@@ -14,7 +21,7 @@ class Store:
     def ref(self, kind, key):
         if not key or "/" in key or len(key) > 200:
             raise HTTPException(404, "Not found")
-        return self.db.collection("outfit_" + kind).document(key)
+        return self.db.collection(NAMESPACE + kind).document(key)
 
     def get(self, kind, key, uid=None):
         data = self.ref(kind, key).get().to_dict()
@@ -97,7 +104,7 @@ class Store:
         from google.cloud.firestore_v1.base_query import FieldFilter
 
         docs = (
-            self.db.collection("outfit_looks")
+            self.db.collection(NAMESPACE + "looks")
             .where(filter=FieldFilter("uid", "==", uid))
             .limit(100)
             .stream()

@@ -1,0 +1,87 @@
+name: Test and deploy
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+# Serialize all changes to the shared service, including cleanup and promotion.
+concurrency:
+  group: cloud-run-app
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+      - run: node --check static/app.js
+      - run: python -m py_compile scripts/deploy_ci.py src/store.py
+  deploy:
+    needs: test
+    if: >-
+      github.event.action != 'closed' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT: aisum-hackathon-foxtrot
+      GCP_REGION: us-central1
+      GCP_SERVICE: app
+      WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      DEPLOY_ACCOUNT: ${{ vars.GCP_DEPLOY_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check one-time cloud setup
+        run: |
+          test -n "$WIF_PROVIDER" || { echo 'Set repository variable GCP_WIF_PROVIDER; see docs/automatic-deploy.md'; exit 1; }
+          test -n "$DEPLOY_ACCOUNT" || { echo 'Set repository variable GCP_DEPLOY_ACCOUNT; see docs/automatic-deploy.md'; exit 1; }
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Deploy tested source
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: python3 scripts/deploy_ci.py
+  cleanup:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Never execute a closed PR's source with deployment credentials.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Remove preview URL
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gcloud run services update-traffic app --project aisum-hackathon-foxtrot --region us-central1 --remove-tags="pr-${PR_NUMBER}" --quiet

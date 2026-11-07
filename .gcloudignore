@@ -8,3 +8,7 @@ env.yaml
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# GitHub OIDC temporary credentials must never enter a source build.
+gha-creds-*.json
+.github/
