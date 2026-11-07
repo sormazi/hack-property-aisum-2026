@@ -118,5 +118,26 @@ _CATEGORY_WORDS = {
 def category_match(product, category):
     import re
 
+    name = product["name"]
+    if category == "shoe" and re.search(
+        r"\b(bags?|duffel|backpack|racks?|storage|organizer|shoelaces?|laces?|charms?|socks?|polish|insoles?|inserts?|protectors?)\b",
+        name,
+        flags=re.IGNORECASE,
+    ):
+        return False
+    if category in (
+        "coat",
+        "jacket",
+        "shirt",
+        "top",
+        "pants",
+        "skirt",
+        "dress",
+    ) and re.search(
+        r"\b(hangers?|racks?|organizers?|covers?|garment bags?)\b",
+        name,
+        flags=re.IGNORECASE,
+    ):
+        return False
     pattern = _CATEGORY_WORDS.get(category, r"\b" + re.escape(category) + r"s?\b")
-    return bool(re.search(pattern, product["name"], flags=re.IGNORECASE))
+    return bool(re.search(pattern, name, flags=re.IGNORECASE))

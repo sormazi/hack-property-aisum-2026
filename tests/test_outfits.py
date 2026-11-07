@@ -484,6 +484,10 @@ class RefinedCandidateValidation(unittest.TestCase):
 
         self.assertFalse(category_match(p("Leather Bracelet", 1), "shoe"))
         self.assertFalse(category_match(p("Big Lewie", 1), "coat"))
+        self.assertFalse(
+            category_match(p("Gym Bag with Shoes Compartment 28L Duffel", 1), "shoe")
+        )
+        self.assertFalse(category_match(p("Coat Hanger Storage Rack", 100), "coat"))
         self.assertTrue(category_match(p("Faux Suede Chelsea Boots", 1000), "shoe"))
         self.assertTrue(category_match(p("Belted Trench Coat", 2100), "coat"))
         self.assertEqual(
