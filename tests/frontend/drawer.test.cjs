@@ -227,3 +227,30 @@ test("conflict followed by failed reload keeps confirmed state and requests reop
   assert.equal($("notice").querySelector("button"), null);
   dom.window.close();
 });
+
+test("backend-rejected shoes never appear as selectable bag alternatives", async () => {
+  const { dom, h, $ } = await env();
+  const x = look();
+  x.groups[0].candidates.push({
+    id: "shoe",
+    name: "Pointed heel pumps shoes",
+    price_cents: 800,
+    image_url: "https://example.invalid/shoe.jpg",
+    purchase_url: "https://example.invalid/shoe",
+  });
+  x.rejected_candidates = [
+    {
+      component_id: "bag",
+      product_id: "shoe",
+      reasons: ["wrong_component_type"],
+    },
+  ];
+  h.setLook(x);
+  h.render();
+  h.openEditor("bag");
+  assert.equal(
+    $("editor-body").textContent.includes("Pointed heel pumps shoes"),
+    false,
+  );
+  dom.window.close();
+});

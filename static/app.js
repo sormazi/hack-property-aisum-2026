@@ -585,7 +585,14 @@ function render() {
       );
       info.append(actions);
       section.append(card);
-      const alts = g.candidates.filter((x) => x.id !== p.id);
+      const rejected = new Set(
+        (look.rejected_candidates || [])
+          .filter((r) => r.component_id === g.id && r.reasons?.length)
+          .map((r) => r.product_id),
+      );
+      const alts = g.candidates.filter(
+        (x) => x.id !== p.id && !rejected.has(x.id),
+      );
       section.append(
         node(
           "h3",
