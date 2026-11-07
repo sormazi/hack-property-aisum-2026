@@ -3,29 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f7f3" />
+    <meta name="theme-color" content="#faf8f5" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+    />
     <title>Outfit looks</title>
-    <link rel="stylesheet" href="/static/style.css?v=costume-search-1" />
-    <script type="module" src="/static/auth.js?v=costume-search-1"></script>
-    <script defer src="/static/app.js?v=costume-search-1"></script>
+    <link rel="stylesheet" href="/static/style.css?v=ui-2" />
+    <script type="module" src="/static/auth.js?v=ui-2"></script>
+    <script defer src="/static/app.js?v=ui-2"></script>
   </head>
   <body>
     <header>
-      <a class="brand" href="/">Outfit looks</a>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">◐</span>Outfit looks</a>
       <nav>
-        <button id="new-look" type="button">New look</button
-        ><button id="library" type="button">Saved looks</button
+        <button id="new-look" class="ghost" type="button">New look</button
+        ><button id="library" class="ghost" type="button">Saved looks</button
         ><span id="whoami" hidden></span
-        ><button id="signout" hidden>Sign out</button
-        ><button id="gate-signin">Sign in with Google</button>
+        ><button id="signout" class="ghost" hidden>Sign out</button
+        ><button id="gate-signin" class="primary">Sign in with Google</button>
       </nav>
     </header>
     <main>
-      <p class="muted">
-        Your searches are sent to AISUM and logged against this app. The team
-        can see your sign-in email.
-        <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
-      </p>
       <p id="autherr" class="error" role="alert" hidden></p>
       <div
         id="notice"
@@ -35,14 +36,35 @@
         hidden
       ></div>
       <section id="input-panel" class="panel">
-        <h1>Create a look</h1>
+        <div class="intro">
+          <h1>Create a look</h1>
+          <p class="lede">
+            Add an outfit photo and a budget. We'll find similar real products
+            that fit it.
+          </p>
+        </div>
+        <button id="continue" class="continue" type="button" hidden></button>
         <form id="create-form">
           <div class="input-grid">
             <div>
-              <label for="photo">Reference outfit photo</label
-              ><input id="photo" type="file" accept="image/jpeg,image/png" />
+              <span class="step-label"><b>1</b>Reference outfit photo</span>
+              <label for="photo" id="dropzone" class="dropzone">
+                <input id="photo" type="file" accept="image/jpeg,image/png" />
+                <img
+                  id="input-preview"
+                  class="input-preview"
+                  alt="Reference outfit preview"
+                  hidden
+                />
+                <span class="dz-empty">
+                  <span class="dz-icon" aria-hidden="true">↑</span>
+                  <strong>Drop, paste, or click to add a photo</strong>
+                  <span class="muted">JPEG or PNG, up to 5 MB</span>
+                </span>
+                <span class="dz-change">Change photo</span>
+              </label>
               <p id="upload-note" class="muted">
-                JPEG or PNG, up to 5 MB. Temporary image access expires in 15
+                Temporary image access expires in 15
                 minutes; uploads are deleted after processing. Recovery copies
                 may remain for 7 days.
               </p>
@@ -59,16 +81,12 @@
                   sent to AISUM.
                 </p>
               </details>
-              <img
-                id="input-preview"
-                class="input-preview"
-                alt="Reference outfit preview"
-                hidden
-              />
             </div>
             <div>
-              <label for="budget">Total budget (USD)</label
-              ><input
+              <label for="budget" class="step-label"><b>2</b>Total budget (USD)</label>
+              <div class="money-input">
+                <span aria-hidden="true">$</span
+                ><input
                 id="budget"
                 inputmode="decimal"
                 type="number"
@@ -77,14 +95,28 @@
                 step="0.01"
                 required
                 value="150"
-              /><label for="occasion">Occasion (optional)</label
+              />
+              </div>
+              <div class="chips" id="budget-chips" aria-label="Quick budgets">
+                <button type="button" data-value="75">$75</button
+                ><button type="button" data-value="150">$150</button
+                ><button type="button" data-value="300">$300</button
+                ><button type="button" data-value="500">$500</button>
+              </div>
+              <label for="occasion" class="step-label"><b>3</b>Occasion <span class="opt">optional</span></label
               ><input
                 id="occasion"
                 maxlength="160"
                 placeholder="e.g. casual workday"
               />
+              <div class="chips" id="occasion-chips" aria-label="Occasion ideas">
+                <button type="button">Casual workday</button
+                ><button type="button">Date night</button
+                ><button type="button">Wedding guest</button
+                ><button type="button">Weekend brunch</button>
+              </div>
               <details id="costume-details">
-                <summary>Character and required components (optional)</summary>
+                <summary>Costume &amp; advanced options</summary>
                 <label for="character">Character — leave blank if unknown</label
                 ><input id="character" maxlength="100" />
                 <label for="character-version"
@@ -130,9 +162,9 @@
                   tax. A delivered-budget result may remain unconfirmed.
                 </p>
               </details>
-              <p id="seed-label" hidden></p>
-              <button class="primary" id="create" type="submit">
-                Create look
+              <p id="seed-label" class="seed" hidden></p>
+              <button class="primary cta" id="create" type="submit">
+                <span>Create my look</span><span aria-hidden="true">→</span>
               </button>
               <p class="muted">
                 Similar alternatives at listed prices. Subtotals exclude
@@ -156,25 +188,48 @@
         </p>
       </section>
       <section id="progress" class="panel" hidden aria-live="polite">
-        <h2>Creating your look</h2>
-        <p id="stage"></p>
-        <p class="muted">You can refresh this page. Your job is saved.</p>
+        <div class="scan" aria-hidden="true">
+          <img id="progress-ref" alt="" hidden /><span></span>
+        </div>
+        <div>
+          <p class="eyebrow">Working on it</p>
+          <h2>Creating your look</h2>
+          <p id="stage"></p>
+          <ol class="steps" id="steps">
+            <li data-step="queued">Queued</li>
+            <li data-step="searching">Finding similar products</li>
+            <li data-step="selecting">Matching categories &amp; budget</li>
+            <li data-step="refining">Hunting for lower prices</li>
+          </ol>
+          <p class="muted">You can refresh this page. Your job is saved.</p>
+        </div>
       </section>
       <section id="look-panel" hidden>
         <div class="look-toolbar">
           <div>
             <label for="look-name">Look name</label
             ><input id="look-name" maxlength="100" value="Untitled look" />
+            <p id="save-state" class="save-state" aria-live="polite">
+              All changes saved
+            </p>
           </div>
-          <button id="save" class="primary">Save look</button
-          ><button id="share">Create view link</button
-          ><button id="revoke" hidden>Revoke view link</button>
+          <button id="share" class="primary">Share</button
+          ><button id="revoke" class="ghost" hidden>Revoke link</button>
         </div>
         <div id="share-box" class="panel" hidden>
           <label for="share-url"
             >Public view link — selected products only, no reference photo or
             account details</label
-          ><input id="share-url" readonly />
+          ><div class="copy-row">
+            <input id="share-url" readonly /><button
+              id="copy-share"
+              type="button"
+              class="primary"
+            >
+              Copy
+            </button
+            ><button id="native-share" type="button" hidden>Share…</button>
+          </div>
           <p>
             Creating another link replaces the previous one. Edits stay private
             until you create a new snapshot.
@@ -191,18 +246,19 @@
               max="100000"
               step="0.01"
             />
-            <button id="apply-budget">Apply budget</button>
+            <button id="apply-budget">Update budget</button>
             <p class="muted">
               Purchase lines cover the included components and quantities. “Already own this” adds
               $0 to new-purchase cost.
             </p>
-            <h2 class="reference-heading">Reference</h2>
+            <h2 class="reference-heading">Your reference</h2>
             <img id="reference" alt="Your reference outfit" hidden />
             <p id="reference-note" class="muted"></p>
           </aside>
           <div>
+            <h2 class="board-heading">Your outfit</h2>
+            <div id="groups" class="board"></div>
             <div id="result-state" class="panel"></div>
-            <div id="groups"></div>
             <p class="muted">
               Similar alternatives, not confirmed exact matches. Check size,
               fit, stock, materials, shipping, and taxes at the store.
@@ -213,22 +269,44 @@
             </details>
           </div>
         </div>
+        <div id="sticky-total" class="sticky-total" aria-hidden="true"></div>
+        <dialog id="editor" class="drawer" aria-labelledby="editor-title">
+          <div class="drawer-head">
+            <div>
+              <h2 id="editor-title" tabindex="-1"></h2>
+              <p id="editor-total" class="muted" aria-live="polite"></p>
+            </div>
+            <button
+              id="editor-close"
+              type="button"
+              class="ghost"
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
+          <div id="editor-body"></div>
+        </dialog>
       </section>
       <section id="library-panel" class="panel" hidden>
+        <p class="eyebrow">Your closet</p>
         <h1>Saved looks</h1>
         <div id="saved-list" class="saved-grid"></div>
       </section>
       <section id="shared-panel" hidden>
         <div class="look-toolbar">
-          <h1 id="shared-name">Shared look</h1>
+          <div>
+            <p class="eyebrow">Shared look</p>
+            <h1 id="shared-name">Shared look</h1>
+            <p id="shared-total"></p>
+          </div>
           <button id="make-version" class="primary">Create my version</button>
         </div>
-        <p>
+        <p class="muted">
           This public view contains selected products only. Sign in to create
-          your own editable version.
+          your own editable version you can change and re-share.
         </p>
         <div id="shared-pieces" class="shared-grid"></div>
-        <p id="shared-total"></p>
         <p class="muted">
           Listed item subtotal, excluding unverified taxes and shipping. Prices,
           stock, size, and fit must be checked at the store.
