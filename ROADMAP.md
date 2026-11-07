@@ -1,0 +1,28 @@
+# Outfit search roadmap
+
+Main had no roadmap before this feature. The attached isolated prototype informed
+this adaptation; production keeps the existing API, storage, authentication and UI.
+
+Implemented on the search-quality feature branch:
+
+- Versioned costume/fashion components, unknowns, quantities, pairs and explicit
+  bundle coverage; deduplicated purchase lines and preserved saved-look flows.
+- Confirmed character/version and user must-match attributes; deterministic type and
+  identity eligibility before evidence-based ranking.
+- Schema-validated query-only planner with literal fallback and backend-owned prices,
+  residual budget caps, bounded whole-basket selection and explicit budget consent.
+- Separate match and purchase states, missing/deviation reporting, actual found
+  optional better baskets, conservative delivered-cost evidence and quote expiry.
+- Offline fixture/integration tests and minimal optional component controls.
+
+Future work requiring verified external data:
+
+- Real provider contracts and quote/variant/size/US delivery evidence before enabling
+  any additional adapter. AISUM is the only active provider.
+- Broader character/version catalog and evaluated visual reranking with attributable
+  evidence; no fabricated similarity scores or identity claims.
+- Measured recall/performance tuning for the bounded solver and provider searches.
+- Verified FX source and freshness policy before supporting non-USD budgets/listings.
+
+See [behavior, local setup, tests and limitations](docs/costume-search.md).
+No deployment, merge or model fine-tuning is part of this branch.

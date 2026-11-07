@@ -164,11 +164,19 @@ function render() {
     node(
       "p",
       look.feasible
-        ? `${money(look.budget_cents - look.total_cents)} remaining`
+        ? `${money(look.budget_cents - (look.budget_basis === "delivered" ? look.purchase_verification.delivered_total_cents : look.total_cents))} remaining`
         : `Budget: ${money(look.budget_cents)}`,
     ),
     node("p", "Listed prices · excludes shipping and taxes", "muted"),
   );
+  if (look.purchase_verification?.delivered_total_cents != null)
+    t.append(
+      node(
+        "p",
+        "Confirmed delivered total: " +
+          money(look.purchase_verification.delivered_total_cents),
+      ),
+    );
   const state = $("result-state");
   state.replaceChildren();
   if (!look.groups.length) {
@@ -182,13 +190,27 @@ function render() {
       button("Try another photo", () => panel("input-panel")),
     );
   } else if (!look.feasible) {
-    state.append(node("h2", "A complete look does not fit yet"));
+    const unconfirmed =
+      look.budget_basis === "delivered" &&
+      look.purchase_verification?.status !== "delivered_cost_confirmed";
+    state.append(
+      node(
+        "h2",
+        unconfirmed
+          ? "Delivered cost is unconfirmed"
+          : look.match_status === "incomplete"
+            ? "Required components are missing"
+            : "A complete look does not fit yet",
+      ),
+    );
     state.append(
       node(
         "p",
-        look.minimum_cents == null
-          ? "At least one included category has no usable priced product, or products conflict. Exclude that category or try another photo."
-          : `Minimum complete subtotal found: ${money(look.minimum_cents)} — ${money(Math.max(0, look.minimum_cents - look.budget_cents))} above budget. Raise the budget, exclude a category, or mark a selected piece as already owned.`,
+        unconfirmed
+          ? "The listed subtotal does not confirm shipping, tax, size availability or US delivery. Your budget is unchanged."
+          : look.minimum_cents == null
+            ? "At least one required component has no eligible alternative. Review missing components and rejected listings below."
+            : `Complete ${look.budget_basis === "delivered" ? "delivered total" : "listed subtotal"} found: ${money(look.budget_basis === "delivered" ? look.purchase_verification.delivered_total_cents : look.minimum_cents)}. Your budget remains ${money(look.budget_cents)}. Exclude a component, use an owned piece or explicitly apply a different budget.`,
       ),
     );
   } else {
@@ -200,6 +222,7 @@ function render() {
       ),
     );
   }
+  showEvidence(state);
   for (const w of look.warnings || []) state.append(node("p", w, "muted"));
   $("groups").replaceChildren();
   for (const g of look.groups) {
@@ -224,9 +247,113 @@ function render() {
       cat,
     );
     section.append(head, node("p", g.label, "muted"));
+    if (g.category === "shoe" && g.included) {
+      const other = look.groups.find(
+        (x) => x.id !== g.id && x.category === "shoe" && x.included,
+      );
+      if (other)
+        section.append(
+          button(
+            `Combine with ${other.label} (component ${other.id}) as one pair`,
+            () => patch({ groups: [{ id: g.id, pair_with: other.id }] }),
+          ),
+        );
+    }
+    if (look.schema_version === 2) {
+      const settings = node("details", null, "component-settings");
+      settings.append(node("summary", "Quantity and must-match details"));
+      const quantity = document.createElement("input");
+      quantity.type = "number";
+      quantity.min = "1";
+      quantity.max = "10";
+      quantity.value = g.quantity || 1;
+      quantity.setAttribute("aria-label", "Quantity for " + g.label);
+      settings.append(
+        node("label", "Required quantity (" + (g.unit || "item") + ")"),
+        quantity,
+      );
+      const inputs = {};
+      const musts = {};
+      for (const key of [
+        "color",
+        "color_placement",
+        "silhouette",
+        "pattern",
+        "emblem",
+        "material_appearance",
+      ]) {
+        const label = node(
+          "label",
+          key.replaceAll("_", " ") + " (unknown if blank)",
+        );
+        const input = document.createElement("input");
+        input.value = g.attributes?.[key] || "";
+        input.setAttribute("aria-label", key + " for " + g.label);
+        label.append(input);
+        inputs[key] = input;
+        const required = check(
+          "Must match " + key.replaceAll("_", " "),
+          (g.must_match || []).includes(key),
+          () => {},
+        );
+        musts[key] = required.querySelector("input");
+        settings.append(label, required);
+      }
+      for (const key of ["character", "version"]) {
+        const required = check(
+          "Must match confirmed " + key,
+          (g.must_match || []).includes(key),
+          () => {},
+        );
+        musts[key] = required.querySelector("input");
+        settings.append(required);
+      }
+      settings.append(
+        button("Apply component details", () =>
+          patch({
+            groups: [
+              {
+                id: g.id,
+                quantity: Number(quantity.value),
+                attributes: Object.fromEntries(
+                  Object.entries(inputs).map(([k, n]) => [
+                    k,
+                    n.value.trim() || null,
+                  ]),
+                ),
+                must_match: Object.entries(musts)
+                  .filter(([k, n]) => n.checked)
+                  .map(([k]) => k),
+              },
+            ],
+          }),
+        ),
+      );
+      section.append(
+        settings,
+        node("p", `Required: ${g.quantity || 1} ${g.unit || "item"}.`, "muted"),
+      );
+    }
     const p = g.candidates.find((p) => p.id === g.selected_id);
     if (p) {
       const { card, info } = product(p, g.owned);
+      if (look.schema_version === 2) {
+        info.append(
+          node(
+            "p",
+            `Listing quantity: ${g.selected_purchase_quantity || 1}. Unit listed price shown.`,
+            "muted",
+          ),
+        );
+        if (p.bundle)
+          info.append(
+            node(
+              "p",
+              "Bundle purchased once across its covered components; do not add the repeated cards together.",
+              "muted",
+            ),
+          );
+      }
       const actions = node("div", null, "actions");
       actions.append(
         check("Lock this piece", g.locked, (v) =>
@@ -274,17 +401,23 @@ function render() {
                     ?.price_cents || 0),
             0,
           ) + alt.price_cents;
-        const duplicate = other.some((x) => x.selected_id === alt.id);
+        const duplicate =
+          look.schema_version === 2
+            ? false
+            : other.some((x) => x.selected_id === alt.id);
         const choose = button(
           duplicate
             ? "Already selected"
-            : cost > look.budget_cents
+            : look.schema_version !== 2 && cost > look.budget_cents
               ? "Over budget"
               : "Choose this",
           () => patch({ groups: [{ id: g.id, selected_id: alt.id }] }),
         );
         choose.disabled =
-          duplicate || cost > look.budget_cents || g.locked || g.owned;
+          duplicate ||
+          (look.schema_version !== 2 && cost > look.budget_cents) ||
+          g.locked ||
+          g.owned;
         c.append(choose);
         list.append(c);
       }
@@ -295,12 +428,20 @@ function render() {
       section.append(
         node(
           "p",
-          "No usable selected product. Exclude this category or raise the budget.",
+          "No eligible selected product. Review the component requirements and search details.",
         ),
       );
     $("groups").append(section);
   }
-  $("filters").textContent = JSON.stringify(look.filters, null, 2);
+  $("filters").textContent = JSON.stringify(
+    {
+      sources: look.filters,
+      rejections: look.rejected_candidates || [],
+      bounds: look.search_bounds,
+    },
+    null,
+    2,
+  );
   $("share").disabled = !look.feasible;
 }
 async function openLook(id) {
@@ -353,6 +494,7 @@ $("create-form").onsubmit = async (e) => {
       budget: $("budget").value,
       occasion: $("occasion").value,
       seed,
+      details: requestDetails(),
     });
     let pending;
     try {
@@ -378,6 +520,7 @@ $("create-form").onsubmit = async (e) => {
           budget: $("budget").value,
           occasion: $("occasion").value,
           request_key: crypto.randomUUID(),
+          ...requestDetails(),
           ...(seed
             ? { seed_look_id: seed.lookId, seed_group_id: seed.groupId }
             : {}),
@@ -510,7 +653,14 @@ window.addEventListener("authchange", async ({ detail }) => {
       $("shared-name").textContent = s.name;
       for (const p of s.pieces) {
         const card = node("article", null, "panel");
-        card.append(node("h2", p.category), product(p.product).card);
+        card.append(
+          node("h2", p.category),
+          node(
+            "p",
+            `Quantity: ${p.quantity || 1}${p.bundle ? " · bundle, counted once" : ""}`,
+          ),
+          product(p.product).card,
+        );
         $("shared-pieces").append(card);
       }
       $("shared-total").textContent =
@@ -520,3 +670,219 @@ window.addEventListener("authchange", async ({ detail }) => {
     error(e);
   }
 })();
+
+let componentCounter = 0;
+function componentEditor() {
+  const box = node("div", null, "component-input");
+  box.dataset.componentId = "component_" + componentCounter++;
+  const fields = node("div", null, "component-fields");
+  const type = document.createElement("select");
+  type.className = "component-type";
+  type.setAttribute("aria-label", "Required component type");
+  for (const category of categories) {
+    const option = node("option", category);
+    option.value = category;
+    type.append(option);
+  }
+  type.value = "wig";
+  const quantity = document.createElement("input");
+  quantity.type = "number";
+  quantity.min = "1";
+  quantity.max = "10";
+  quantity.value = "1";
+  quantity.className = "component-quantity";
+  quantity.setAttribute("aria-label", "Required quantity");
+  const unit = document.createElement("select");
+  unit.className = "component-unit";
+  unit.setAttribute("aria-label", "Quantity unit");
+  for (const value of ["item", "pair", "set"]) {
+    const o = node("option", value);
+    o.value = value;
+    unit.append(o);
+  }
+  fields.append(type, quantity, unit);
+  box.append(fields);
+  const description = document.createElement("input");
+  description.className = "component-label";
+  description.placeholder = "Description, e.g. silver shoulder armor";
+  description.setAttribute("aria-label", "Component description");
+  box.append(description);
+  const attrs = node("div", null, "attribute-fields");
+  for (const attribute of [
+    "color",
+    "color_placement",
+    "silhouette",
+    "pattern",
+    "emblem",
+    "material_appearance",
+  ]) {
+    const field = node("div");
+    const label = node(
+      "label",
+      attribute.replaceAll("_", " ") + " (unknown if blank)",
+    );
+    const input = document.createElement("input");
+    input.dataset.attribute = attribute;
+    input.setAttribute("aria-label", attribute.replaceAll("_", " "));
+    label.append(input);
+    const must = check("Must match", false, () => {});
+    must.querySelector("input").dataset.mustMatch = attribute;
+    must
+      .querySelector("input")
+      .setAttribute(
+        "aria-label",
+        "Must match " + attribute.replaceAll("_", " "),
+      );
+    field.append(label, must);
+    attrs.append(field);
+  }
+  for (const key of ["character", "version"]) {
+    const required = check("Must match confirmed " + key, false, () => {});
+    required.querySelector("input").dataset.mustMatch = key;
+    box.append(required);
+  }
+  box.append(
+    attrs,
+    button("Remove component", () => box.remove()),
+  );
+  $("component-inputs").append(box);
+}
+function requestDetails() {
+  const components = [
+    ...document.querySelectorAll("#component-inputs .component-input"),
+  ].map((box) => ({
+    id: box.dataset.componentId,
+    category: box.querySelector(".component-type").value,
+    label: box.querySelector(".component-label").value,
+    quantity: Number(box.querySelector(".component-quantity").value),
+    unit: box.querySelector(".component-unit").value,
+    attributes: Object.fromEntries(
+      [...box.querySelectorAll("[data-attribute]")].map((n) => [
+        n.dataset.attribute,
+        n.value.trim() || null,
+      ]),
+    ),
+    must_match: [...box.querySelectorAll("[data-must-match]:checked")].map(
+      (n) => n.dataset.mustMatch,
+    ),
+  }));
+  const increase = $("max-increase").value || "0";
+  if (!/^\d+(\.\d{1,2})?$/.test(increase))
+    throw new Error(
+      "Optional increase must be a USD amount with at most two decimals.",
+    );
+  const [dollars, fraction = ""] = increase.split(".");
+  const increaseCents = Number(dollars) * 100 + Number(fraction.padEnd(2, "0"));
+  return {
+    components: components.length ? components : null,
+    character_intent: {
+      character: $("character").value.trim() || null,
+      version: $("character-version").value.trim() || null,
+      confirmed: $("character-confirmed").checked,
+    },
+    search_policy: {
+      allow_higher_budget: $("allow-higher").checked,
+      max_increase_cents: increaseCents,
+      budget_basis: $("budget-basis").value,
+      destination: "US",
+      requested_size: $("requested-size").value.trim() || null,
+      deadline: $("deadline").value || null,
+    },
+  };
+}
+$("add-component").onclick = componentEditor;
+async function acceptBudget(proposal) {
+  if (!signed() || busy) return;
+  setBusy(true);
+  try {
+    look = await api("/api/looks/" + look.id + "/budget-consent", {
+      revision: look.revision,
+      proposal_id: proposal.proposal_id,
+      accepted: true,
+    });
+    render();
+    message("Budget explicitly changed to " + money(look.budget_cents) + ".");
+  } finally {
+    setBusy(false);
+  }
+}
+function showEvidence(state) {
+  const status = look.match_status || "similar_alternatives";
+  state.append(
+    node("p", "Match: " + status.replaceAll("_", " "), "status-line"),
+  );
+  const purchase = look.purchase_verification || {
+    status: "item_subtotal_only",
+  };
+  state.append(
+    node(
+      "p",
+      "Purchase verification: " +
+        purchase.status.replaceAll("_", " ") +
+        ". Size, shipping, tax and US delivery are unconfirmed unless explicitly verified.",
+      "status-line",
+    ),
+  );
+  if (look.schema_version === 2 && look.purchases?.length) {
+    const list = node("ul");
+    const pool = new Map(
+      look.groups.flatMap((g) => g.candidates.map((p) => [p.id, p])),
+    );
+    for (const line of look.purchases) {
+      const p = pool.get(line.product_id);
+      list.append(
+        node(
+          "li",
+          `${line.quantity} × ${p?.name || line.product_id} · ${line.owned ? "already owned, $0 new cost" : money(line.new_purchase_cents)}${p?.bundle ? " · bundle purchased once" : ""}`,
+        ),
+      );
+    }
+    state.append(node("p", "Basket purchase lines (counted once):"), list);
+  }
+  for (const m of look.missing_components || [])
+    state.append(node("p", `Missing ${m.missing_quantity} × ${m.category}.`));
+  for (const d of look.deviations || [])
+    state.append(
+      node(
+        "p",
+        `Component ${d.component_id}: requested ${d.attribute} “${d.requested}”; listing says “${d.found}”.`,
+      ),
+    );
+  for (const u of look.unknown_details || [])
+    state.append(
+      node(
+        "p",
+        `Component ${u.component_id}: ${u.attribute.replaceAll("_", " ")} is unknown.`,
+        "muted",
+      ),
+    );
+  if (
+    look.budget_basis === "delivered" &&
+    purchase.status !== "delivered_cost_confirmed"
+  )
+    state.append(
+      node(
+        "p",
+        "Delivered total is unconfirmed. The listed subtotal is not a delivered-budget guarantee.",
+      ),
+    );
+  for (const proposal of look.optional_budget_alternatives || []) {
+    state.append(
+      node(
+        "p",
+        `Found option: +${money(proposal.extra_cents)} (${money(proposal.proposed_budget_cents)} budget). ${proposal.improvements.join(", ").replaceAll("_", " ")}. Your budget remains ${money(look.budget_cents)} until you choose it.`,
+      ),
+      button("Adopt " + money(proposal.proposed_budget_cents) + " budget", () =>
+        acceptBudget(proposal),
+      ),
+    );
+  }
+  if (look.search_bounds?.truncated)
+    state.append(
+      node(
+        "p",
+        "Search uses a bounded shortlist; this is the best retained basket found, not a catalog-wide optimum.",
+        "muted",
+      ),
+    );
+}

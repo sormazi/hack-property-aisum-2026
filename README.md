@@ -40,3 +40,12 @@ The original organizer guides remain in `docs/setup.md`, `docs/deploy.md`,
 refer to the starter, which has been replaced by the outfit workflow. Authentication,
 configuration and MCP/gateway clients are retained. Keep this repository private and
 all credentials out of commits, screenshots, and logs. Preserve AISUM's user notice.
+
+## Costume and search-quality feature
+
+Optional character confirmation, required costume components, quantities, must-match
+attributes and explicit higher-budget suggestions extend the original fashion flow.
+Budgets remain unchanged until the user acts; match quality and purchase verification
+are reported separately. AISUM remains the only active provider.
+See [local usage, API behavior and limitations](docs/costume-search.md) and
+[ROADMAP.md](ROADMAP.md). The tests above run offline with fixture providers.

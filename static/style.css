@@ -447,3 +447,36 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+.component-input {
+  border: 1px solid var(--line);
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 5px;
+}
+.component-input .component-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 8px;
+}
+.component-input .attribute-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.component-settings {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.component-settings input[type="number"] {
+  max-width: 100px;
+}
+.status-line {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .component-input .component-fields,
+  .component-input .attribute-fields {
+    grid-template-columns: 1fr;
+  }
+}
