@@ -11,7 +11,7 @@
 - [x] Saved looks, optimistic revision checks, owned/selected/locked persistence.
 - [x] Revocable selected-outfit snapshots and independent personal versions.
 - [x] New look seeded by a saved or owned piece.
-- [ ] Hosted browser verification and runtime storage checks (record below).
+- [x] Hosted browser verification and runtime storage checks (record below).
 
 ## Modules and configuration
 
@@ -100,12 +100,77 @@ new look. Uploaded references are not included in shared views.
 Local: 26 meaningful Python tests passed for selection, invalid prices, duplicates,
 locks, owned exclusions, swaps, ownership, shares/revocation/cloning, durable stage
 resume, lease isolation, failures, empty results, rate limits, and timeouts.
-JavaScript syntax check passed. Desktop input interface inspected in Chrome.
+JavaScript syntax and tracked-source secret checks passed. The final source passes
+all 26 tests. These exercise the budget engine against brute-force combinations,
+not just mirrored implementation checks.
 
 Pre-build gateway lookup: team limit $150; spend $0.03; available $149.97.
 Development uses the existing Codex tools and does not consume the team's coding key.
 Product searches do not consume the LLM allowance, per organizer documentation.
-Final hosted checks, observed gateway delta, and any blockers are recorded after deploy.
+Hosted browser checks passed for a fresh Google sign-in, actual JPEG upload, real
+AISUM image results, loaded product images and unchanged retailer links, exact
+subtotals, category correction/exclusion, lock/replace, owned pieces, saving,
+refresh/reopen, separate signed-out public viewing, revocation, and independent
+personal copies. A saved owned piece seeded another real search. A job resumed after
+refresh during processing. Direct-image-URL input also completed real searches.
+
+Observed examples: initial five-product subtotal $118.00; one swap reduced it to
+$104.00; owning the $22 jacket reduced it to $82.00 while preserving the chosen
+replacement. The final conservative low-budget run reported a retained-shortlist
+minimum of $51.11 and a $50.11 gap on a $1 budget. Raising the budget, selecting two
+alternatives and explicitly excluding one category produced a five-piece $81.00
+look ($21 + $11 + $25 + $15 + $9), leaving $69.00 of a $150 budget. Size and stock
+were not asserted or independently verified.
+
+The public snapshot displayed five deliberately selected products and a $104.00
+full listed subtotal, without the owner's $82.00 new-purchase subtotal, reference,
+email, owned flags, or shortlist. Revocation returned 404 in the separate session.
+A personal copy was saved and renamed without changing the original. Private
+look/job/library requests without Firebase authentication return 401. Anonymous
+Firestore collection reads using the public web configuration return 403. Cross-user
+ownership mutations and share boundaries are additionally covered by automated tests;
+a second person's Google account was not used for testing. A production instance was
+not forcibly crashed: refresh was verified in-browser; replacement-worker persistence
+was checked through tests and a replacement Firestore client. Rate-limit, timeout,
+empty-result and model-failure paths were tested with controlled test doubles rather
+than deliberately disrupting the organizer's services.
+
+Real Firestore transactions independently verified idempotent creation, conflicting
+request-key rejection, one-active-job enforcement, and reloading a persisted job
+through a replacement Store client. The runtime successfully wrote to the private
+reference bucket; no live reference objects remained after processing. Bucket metadata
+confirmed uniform access, enforced public-access prevention, one-day lifecycle deletion,
+and seven-day soft-delete recovery retention. No IAM grants were changed.
+
+Chrome desktop and actual 390 × 844 device emulation were visually checked. The mobile
+page had clientWidth = scrollWidth = 390. Desktop and mobile verification screenshots
+are delivered separately. The subtotal is placed above the reference image.
+
+Gateway observations (shared team account, not a per-user estimate):
+
+- Before browser tests: $0.025845072 spent.
+- After four completed real job runs (including budget-failure/fix checks), three
+  bounded model-planning passes, cached edits, swaps and sharing: $0.026361672 spent.
+- Observed shared-spend increase during these checks: $0.000516600.
+- Remaining allowance: $149.973638328 of $150.
+
+No team coding-key requests were made. Shared-account deltas are observations, not
+proof that no teammate made a simultaneous request. Cloud Run/Storage billing was
+not visible under the supplied project's permissions, so no infrastructure-cost
+estimate is claimed.
+
+Browser testing found and fixed cached starter JavaScript, edits reverting a chosen
+replacement, zero catalog prices, and unrelated/accessory text matches. Their fixes
+are included in the PR with regression coverage. Earlier private test looks remain
+as verification data; the saved “Reference look” is the final $81 example.
+
+Deployed implementation commit: `900053442f9f60e5d5ca342e57f873abd8dd0ee2`.
+Cloud Run ready revision: `app-00007-hd2`, serving 100% of traffic at the existing URL.
+The later verification-documentation commit does not change runtime code.
+The repository remains private; the implementation branch is `codex/outfit-recreation`.
+The PR is reviewable and has not been merged. No required P0/P1 flow remains blocked.
+The refresh-driven execution, shortlist limits, relabel-only category corrections,
+reference deletion policy, and absence of a deletion UI remain documented limitations.
 
 ## Event verification
 
