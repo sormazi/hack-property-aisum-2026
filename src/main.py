@@ -67,7 +67,7 @@ async def headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith(("/api/", "/static/")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
