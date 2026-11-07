@@ -51,9 +51,13 @@ async def advance(store, jid, uid, uploads):
                 seed = request["seed"]
                 seed["id"] = "seed"
                 # A seed is deliberately included as a separate editable category.
-                groups = [g for g in groups if g["category"] != seed["category"]][
-                    :7
-                ] + [seed]
+                remaining = [g for g in groups if g["category"] != seed["category"]]
+                if len(remaining) >= 8:
+                    raise McpError(
+                        "The saved piece would add a ninth category. Use a reference photo with fewer pieces.",
+                        code="TOO_MANY_ITEMS",
+                    )
+                groups = remaining + [seed]
             job.update(
                 groups=groups, filters=[filters], stage="selecting", lease_until=0
             )
