@@ -120,6 +120,57 @@ class ComponentAndEligibility(unittest.TestCase):
         with self.assertRaises(ValidationError):
             CharacterIntent(confirmed=True)
 
+    def test_reference_bag_label_does_not_make_retrieved_pumps_a_bag(self):
+        shoe = product(
+            "pumps",
+            "shoe",
+            price=800,
+            name="Women's Pointed Toe Block Heel Pumps, Patent Suede Splicing, Bow Decoration, Slip-On Thick Heel Shoes For Party, Office And Daily Wear",
+            evidence={},
+            source="image",
+            detected_category="bag",
+        )
+        bag = product(
+            "bag",
+            "bag",
+            price=1200,
+            name="Burgundy shoulder handbag",
+            evidence={},
+            source="image",
+            detected_category="bag",
+        )
+        g = group("bag", "bag", [shoe, bag])
+        self.assertFalse(assess(shoe, g)["eligible"])
+        self.assertEqual(solve([g], 2000)["groups"][0]["selected_id"], "bag")
+        r = solve([group("bag", "bag", [shoe])], 2000)
+        self.assertFalse(r["feasible"])
+        self.assertEqual(r["missing_components"][0]["component_id"], "bag")
+        self.assertIn("wrong_component_type", r["rejected_candidates"][0]["reasons"])
+
+    def test_wrong_reference_type_does_not_override_title_or_explicit_claim(self):
+        for category, title in [
+            ("shoe", "Red leather shoulder handbag"),
+            ("shirt", "Blue denim jeans pants"),
+        ]:
+            p = product(
+                name=title,
+                source="image",
+                detected_category=category,
+                evidence={"component_type": category},
+            )
+            self.assertFalse(assess(p, group(category=category))["eligible"])
+        unknown = product(
+            name="Acme style 42", source="image", detected_category="bag", evidence={}
+        )
+        self.assertTrue(assess(unknown, group(category="bag"))["eligible"])
+        shoe_bag = product(
+            name="Travel shoe storage bag",
+            source="image",
+            detected_category="bag",
+            evidence={},
+        )
+        self.assertTrue(assess(shoe_bag, group(category="bag"))["eligible"])
+
     def test_wrong_shoulder_component_rejected(self):
         g = group("armor", "shoulder armor", [])
         sword = product("sword", "prop", name="Cosplay sword replica")
