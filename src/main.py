@@ -1,11 +1,8 @@
 """Outfit recreation API. Firebase authentication and AISUM clients are reused."""
 
 import hashlib
-import ipaddress
 import secrets
-import socket
 import time
-from urllib.parse import urlsplit
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
 from fastapi.responses import FileResponse, Response, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,6 +23,11 @@ from .looks import present_look, clone_snapshot
 from .looks import owned, apply_patch, public_snapshot
 from .store import Store
 from .uploads import Uploads, MAX_BYTES, BUCKET
+from .garments import (
+    fetch as fetch_garment,
+    preferred_image_url,
+    validate_public_url,
+)
 
 app = FastAPI(title="Outfit looks")
 app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static")
@@ -41,6 +43,21 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class Focus(Strict):
+    """Normalized rectangle around the person in the reference photo."""
+
+    x1: float = Field(ge=0, le=1)
+    y1: float = Field(ge=0, le=1)
+    x2: float = Field(ge=0, le=1)
+    y2: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.x2 - self.x1 < 0.02 or self.y2 - self.y1 < 0.02:
+            raise ValueError("Focus box is too small")
+        return self
+
+
 class Create(Strict):
     # Optional: without a photo, the user's chosen pieces are found by text search.
     image_url: str | None = Field(default=None, min_length=8, max_length=4096)
@@ -52,6 +69,7 @@ class Create(Strict):
     )
     character_intent: CharacterIntent = Field(default_factory=CharacterIntent)
     search_policy: SearchPolicy = Field(default_factory=SearchPolicy)
+    focus: Focus | None = None
 
     @model_validator(mode="after")
     def unique_components(self):
@@ -131,13 +149,27 @@ class Clone(Strict):
     token: str = Field(min_length=30, max_length=100)
 
 
+def garment_path(path):
+    """The one private image route allowed to set its own Cache-Control."""
+    parts = path.split("/")
+    return (
+        len(parts) == 6
+        and parts[1] == "api"
+        and parts[2] == "looks"
+        and parts[4] == "garment"
+    )
+
+
 @app.middleware("http")
 async def headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    if request.url.path.startswith(("/api/", "/static/")):
+    cacheable_garment = (
+        response.status_code == 200 and garment_path(request.url.path)
+    )
+    if request.url.path.startswith(("/api/", "/static/")) and not cacheable_garment:
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -221,17 +253,7 @@ def validate_reference(url, uid):
         if v["expires_at"] < time.time():
             raise HTTPException(422, "Upload expired. Upload the photo again.")
         return
-    host = urlsplit(url).hostname
-    if host in ("localhost", "metadata.google.internal") or host.endswith(".local"):
-        raise HTTPException(422, "Use a publicly reachable image URL")
-    try:
-        addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-        if not addresses or any(
-            not ipaddress.ip_address(a[4][0]).is_global for a in addresses
-        ):
-            raise ValueError()
-    except (ValueError, OSError):
-        raise HTTPException(422, "Use a publicly reachable image URL")
+    validate_public_url(url)
 
 
 @app.post("/api/looks", status_code=202)
@@ -248,6 +270,7 @@ def create(req: Create, uid: str = Depends(require_user)):
         schema_version=2,
         character_intent=req.character_intent.model_dump(),
         search_policy=req.search_policy.model_dump(),
+        focus=req.focus.model_dump() if req.focus else None,
         components=[g.model_dump() for g in req.components]
         if req.components is not None
         else None,
@@ -344,6 +367,31 @@ def mine(uid: str = Depends(require_user)):
 @app.get("/api/looks/{lid}")
 def read(lid: str, uid: str = Depends(require_user)):
     return present_look(store().get("looks", lid, uid))
+
+
+@app.get("/api/looks/{lid}/garment/{product_id}")
+async def garment(lid: str, product_id: str, uid: str = Depends(require_user)):
+    """The selected product's image, sanitized for use as a WebGL texture."""
+    look = store().get("looks", lid, uid)
+    product = next(
+        (
+            p
+            for g in look.get("groups", [])
+            for p in g.get("candidates", [])
+            if p.get("id") == product_id
+        ),
+        None,
+    )
+    if not product or not product.get("image_url"):
+        raise HTTPException(404, "Not found")
+    url = await preferred_image_url(
+        product.get("purchase_url"), product["image_url"]
+    )
+    return Response(
+        await fetch_garment(url),
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @app.patch("/api/looks/{lid}")

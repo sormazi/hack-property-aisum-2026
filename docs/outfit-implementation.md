@@ -11,16 +11,23 @@
 - [x] Saved looks, optimistic revision checks, owned/selected/locked persistence.
 - [x] Revocable selected-outfit snapshots and independent personal versions.
 - [x] New look seeded by a saved or owned piece.
+- [x] Solid 3D outfit preview with six body slots and main-detection ranking.
+- [x] Optional person focus box for image searches.
+- [x] Authenticated garment endpoint and item-only image resolution.
 - [x] Hosted browser verification and runtime storage checks (record below).
 
 ## Modules and configuration
 
-`products.py` validates AISUM products and normalizes prices. `selection.py` searches at
-most eight categories with six candidates each. `search.py` coordinates AISUM.
-`refinement.py` makes at most one bounded model call to propose short text queries;
-model failure uses literal category descriptions. `jobs.py` owns persisted stages and
-leases. `store.py` uses Firestore exclusively. `uploads.py` owns private image access.
-`looks.py` enforces edits and projects narrow public snapshots. `main.py` wires routes.
+`products.py` validates AISUM products, normalizes prices and ranks the main
+detections. `selection.py` searches at most eight categories with six candidates each.
+`search.py` coordinates AISUM. `refinement.py` makes at most one bounded model call to
+propose short text queries; model failure uses literal category descriptions.
+`jobs.py` owns persisted stages and leases. `store.py` uses Firestore exclusively.
+`uploads.py` owns private image access. `garments.py` resolves and sanitizes one
+selected product image for the preview. `looks.py` enforces edits and projects narrow
+public snapshots. `static/hologram-slots.js` maps a look to body slots;
+`static/hologram.js` owns the Three.js scene, solid mannequin, garment shells and the
+static fallback. `main.py` wires routes.
 
 Existing environment variables remain unchanged. Additional server variables:
 
@@ -75,6 +82,85 @@ permission; revoking it invalidates access immediately. Personal versions have a
 owner/ID and no inherited share permission. Do not put personal information in a name
 intended for sharing.
 
+## 3D outfit preview and garment images
+
+The look board has a third, sticky preview column on wide screens. It shows a
+procedurally built, matte display mannequin rotating through 360° in about 12
+seconds, wearing the selected products. It is illustrative; it does not model
+construction, size, or fit.
+
+**Main-detection ranking.** `products.main_detections` keeps at most eight
+categories. It deduplicates by category (keeping the detection whose best product
+score is highest), ranks dress/top/bottom/shoe/outerwear/hat/glasses/sock categories
+ahead of accessories, and uses product score and box area as tie-breakers. The old
+"more than eight pieces" rejection is gone; accessories fill leftover slots only.
+The optional focus box filters detections by their normalized box centre first. The
+legacy seed path keeps the chosen seed and trims the ranked image groups to seven.
+
+**Slot mapping.** `static/hologram-slots.js` is pure and browser-only. Included groups
+with a usable `selected_id` map to `head` (hat, headband, hair accessory), `face`
+(glasses), `torso` (shirts, tops and knitwear), `outer` (jacket, coat, cape), `full`
+(dress, jumpsuit, tracksuit, swimsuit), `legs` (pants, shorts, skirt, leggings,
+tights) and `feet` (shoe, sock). Bags, jewelry, watches and other accessories are
+ignored on the mannequin. One piece per slot is kept, and all six slots can show.
+A `full` piece fills torso and legs, so a separate bottom is hidden. The return value
+is `[{slot, groupId, productId, name, imageUrl, category}]` in head-to-toe order.
+
+**Rendering.** Three.js `0.160.0` is pinned in the page's import map and imported
+asynchronously, so a slow or blocked CDN does not delay sign-in. The male and female
+bodies use lathe torso profiles, smooth tapered legs, capsule arms/feet and hands, and
+an egg-shaped head. A matte `MeshStandardMaterial` with hemisphere, key, fill and rim
+lights replaces the previous hologram; there is no transparency, scanline, flicker or
+glowing emitter. Drag rotates the mannequin; auto-spin resumes after three seconds.
+`prefers-reduced-motion` disables auto-spin. The renderer is created lazily, capped at
+`min(devicePixelRatio, 2)`, and there is one `WebGLRenderer`. The loop pauses when the
+panel is hidden, the tab is hidden, or the stage is off-screen; a `ResizeObserver`
+handles reflow. Sign-out calls `destroy()`, disposing geometries, materials and
+textures. A blocked CDN, unavailable WebGL or context loss shows the static DOM
+fallback with the same toggle and selected images in head-to-feet order.
+
+**Garments and image resolution.** Each slot is a slightly inflated shell with
+cylindrical UVs: front uses the product image, back uses a mirrored, dimmed copy.
+`outer` is a cropped shell that leaves the lower top visible; `face` is a glasses band;
+`full` spans torso and upper legs. Textures are fetched with the Firebase bearer token
+from `GET /api/looks/{lid}/garment/{product_id}`, converted to blob URLs, loaded as
+canvas textures, and the blob URLs are revoked. The endpoint first tries the product
+page's **second distinct gallery image**, which is usually the item-only stock shot.
+It fetches the page with a 10-second timeout, a 4 MB cap, no JavaScript execution, and
+validates every redirect target with the same SSRF rules as reference photos. It reads
+JSON-LD, `og:image`/Twitter cards, `img`/`data-src` attributes and inline image URLs,
+skips logos/navigation/placeholders, and falls back to the stored image on any failure.
+The chosen image is cached in-process for an hour. The result is then fetched with a
+10-second timeout, 5 MB stream cap, JPEG/PNG/WebP only, decoded by Pillow, downscaled
+to 1024 px, metadata-stripped, and re-encoded as PNG with
+`Cache-Control: private, max-age=3600`; errors keep `no-store`. No MCP or LLM call is
+made. Amazon and Shein currently return bot challenges instead of product HTML, so
+their pages do not expose the second image to the server. For those images the client
+detects a model/lifestyle shot by its skin-tone share, crops to the slot's garment
+region, flood-fills the background (white or the border colour), and removes
+skin-tone pixels when they are a minority of the foreground. The mannequin therefore
+shows the garment rather than the whole model photo, although this is a heuristic, not
+true garment segmentation. Missing or failed textures leave the bare mannequin.
+
+**Layout and accessibility.** Wide screens use
+`320px | minmax(0, 1fr) | minmax(300px, 360px)` with the preview sticky. At
+1180 px and below the preview spans the top of the look board; at 860 px and below it
+stacks between the reference and board, with a 360/340 px stage. The panel uses the
+existing surface, line and radius tokens; the stage is dark. The toggle is two real
+buttons with `aria-pressed`, keyboard focus uses the existing styles, and the body
+choice is stored in `localStorage` (try/catch, default male). The canvas has
+`role="img"` and an `aria-label` listing the pieces; the text list is the accessible
+equivalent. The note reads "Illustrative preview — not a size or fit representation."
+
+**Limitations.** The preview is a stylized projection of retailer photos. The
+second-image resolver is best-effort and depends on a server-readable product page;
+bot-challenged pages fall back to the stored image. The client crop/skin mask can cut
+a garment that is itself skin-toned, can leave hair or other clothing, and cannot
+reconstruct the back of a garment the retailer never photographed. The garment is a
+body-shaped shell, so drape, closures, collars, sleeves and logos are approximate.
+The focus box filters returned detections but still sends the full photo to AISUM. The
+public shared view is not wired to the garment endpoint.
+
 ## Constraints and limitations
 
 Only USD prices are supported, as specified in AISUM's actual product contract. Missing,
@@ -85,7 +171,11 @@ are preserved exactly. Totals are listed item subtotals, without shipping or tax
 No availability, size, fit, material, stock, or exact-product assertions are made.
 The bounded shortlist may miss a cheaper product elsewhere in the catalog; “minimum”
 means the minimum complete subtotal in the retained shortlist, respecting locks and
-ownership. Photos with more than eight detections are explicitly rejected; use a photo with one person's outfit.
+ownership. More than eight detections are reduced to the eight main categories:
+detections are deduplicated by category, main outfit categories rank ahead of
+accessories, and the highest product score breaks ties. The optional person focus
+drops detections outside its rectangle before that ranking; it does not crop the
+image sent to AISUM.
 Category corrections relabel the detected group; they do not issue additional searches.
 Personal shared versions initially have just the shared selected products; use a piece
 as a seed for a new photo search to find alternatives.
@@ -171,6 +261,40 @@ The repository remains private; the implementation branch is `codex/outfit-recre
 The PR is reviewable and has not been merged. No required P0/P1 flow remains blocked.
 The refresh-driven execution, shortlist limits, relabel-only category corrections,
 reference deletion policy, and absence of a deletion UI remain documented limitations.
+
+## 3D preview verification
+
+Verified November 7, 2026 on a fresh clone of the updated `main` (merge commit
+`c1c16cd`), branch `feature/hologram-mannequin`; nothing was deployed. The suite
+passed 112 tests, including the new garment-endpoint tests (401, cross-owner 404,
+product-not-in-look 404, non-image, private-IP, declared and streamed oversize,
+second-image selection, logo filtering, fallback), focus-box/main-ranking tests, and
+the slot-mapping tests run through Node against the real module. `node --check`
+passed for `static/app.js`, `static/hologram.js`, `static/hologram-slots.js` and the
+test harness.
+
+In Chrome at `http://localhost:8000`, the redesigned board loaded with the preview as
+a third column (measured 320 px | 476 px | 360 px at 1600 px). A saved look with
+duplicate shoes, two bracelets, a hat, trousers and a shirt produced four mannequin
+slots (head, top, bottom, shoes), one canvas, and no app/WebGL/shader console errors.
+The solid mannequin showed the beanie, hoodie, red trousers and white shoes. The
+hoodie’s retailer image is a model shot; the client crop and skin mask rendered the
+garment rather than the whole person. A drag from 25–75% horizontally and 20–80%
+vertically in the focus panel stored `{x1:0.25, y1:0.2, x2:0.75, y2:0.8}`; a stubbed
+create request contained that exact `focus` object alongside the new costume fields.
+
+The garment page resolver was exercised against the saved products:
+`www.amazon.com` returned a 3.8 KB bot page with no product gallery, and the Shein
+affiliate link redirected through tracking to a `/risk/challenge` captcha page. Both
+therefore fell back to the stored image; the client crop/skin mask handled the model
+shot. The resolver’s second-image and logo-filtering behaviour is covered with mocked
+product pages, but a live accessible retailer page was not available among the saved
+products, so no claim is made that a live second image was fetched. The 1180/860 px
+preview breakpoints are CSS rules; this environment’s window resize did not change the
+tab viewport, so they were not device-emulated in the new UI. The garment endpoint and
+preview make no MCP or LLM calls; product-page and product-image fetches are direct
+retailer HTTP requests. No infrastructure, IAM, Cloud Run or Firebase setting was
+changed.
 
 ## Event verification
 

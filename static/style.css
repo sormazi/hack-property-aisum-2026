@@ -837,11 +837,24 @@ details[open] > summary::after {
 }
 .look-layout {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 320px minmax(0, 1fr) minmax(300px, 360px);
+  grid-template-areas: "reference board preview";
   gap: 28px;
   align-items: start;
 }
+.look-board {
+  grid-area: board;
+  min-width: 0;
+}
+.hologram-panel {
+  grid-area: preview;
+  position: sticky;
+  top: 88px;
+  padding: 20px;
+  align-self: start;
+}
 .reference {
+  grid-area: reference;
   position: sticky;
   top: 88px;
   padding: 24px;
@@ -866,6 +879,262 @@ details[open] > summary::after {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
+}
+
+/* ---------- 3D outfit preview ---------- */
+.panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.panel-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 21px;
+}
+.hologram-stage {
+  position: relative;
+  height: 380px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(
+      ellipse at 50% 34%,
+      rgba(255, 252, 244, 0.16),
+      transparent 58%
+    ),
+    radial-gradient(ellipse at 50% 45%, #3a3f44 0%, #1b1e21 62%, #101214 100%);
+  touch-action: pan-y;
+}
+.hologram-mount {
+  position: absolute;
+  inset: 0;
+}
+.hologram-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.hologram-stage.dragging .hologram-canvas {
+  cursor: grabbing;
+}
+.segmented {
+  display: flex;
+  margin-top: 14px;
+}
+.segmented button {
+  flex: 1;
+  min-height: 38px;
+  padding: 7px 8px;
+  border-radius: 0;
+  font-size: 12px;
+}
+.segmented button:first-child {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.segmented button:last-child {
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.segmented button[aria-pressed="true"]:hover {
+  background: var(--ink);
+}
+.hologram-pieces {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.hologram-pieces li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hologram-pieces .slot {
+  flex: 0 0 68px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hologram-pieces .name {
+  overflow-wrap: anywhere;
+}
+.hologram-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  overflow: hidden;
+}
+.hologram-figure {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hologram-silhouette {
+  position: absolute;
+  width: 46%;
+  height: 88%;
+  opacity: 0.36;
+  background: linear-gradient(
+    180deg,
+    rgba(244, 241, 233, 0.9),
+    rgba(180, 176, 168, 0.25)
+  );
+  filter: blur(2px) drop-shadow(0 0 12px rgba(255, 255, 255, 0.28));
+  clip-path: polygon(
+    46% 0%,
+    54% 0%,
+    57% 4%,
+    57% 9%,
+    53% 12%,
+    66% 15%,
+    74% 22%,
+    72% 40%,
+    68% 52%,
+    67% 100%,
+    56% 100%,
+    55% 62%,
+    45% 62%,
+    44% 100%,
+    33% 100%,
+    32% 52%,
+    28% 40%,
+    26% 22%,
+    34% 15%,
+    47% 12%,
+    43% 9%,
+    43% 4%
+  );
+}
+.hologram-figure.female .hologram-silhouette {
+  clip-path: polygon(
+    46% 0%,
+    54% 0%,
+    57% 4%,
+    57% 9%,
+    53% 12%,
+    62% 15%,
+    68% 22%,
+    66% 34%,
+    62% 44%,
+    64% 52%,
+    70% 64%,
+    67% 100%,
+    55% 100%,
+    55% 72%,
+    45% 72%,
+    45% 100%,
+    33% 100%,
+    30% 64%,
+    36% 52%,
+    38% 44%,
+    34% 34%,
+    32% 22%,
+    38% 15%,
+    47% 12%,
+    43% 9%,
+    43% 4%
+  );
+}
+.hologram-stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 4px;
+}
+.hologram-stack img {
+  max-width: 140px;
+  max-height: 64px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+}
+.hologram-fallback-note {
+  margin: 0;
+  color: #d8d4cc;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ---------- Person focus box ---------- */
+.focus-details {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.focus-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.focus-details p {
+  margin: 8px 0;
+}
+.focus-wrap {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  line-height: 0;
+}
+.focus-preview {
+  display: block;
+  max-height: 260px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.focus-layer {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.focus-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 0 0 9999px rgba(10, 15, 20, 0.45);
+  pointer-events: none;
+}
+.focus-clear {
+  margin-top: 8px;
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 12px;
 }
 #totals {
   border-bottom: 1px solid var(--line);
@@ -1190,14 +1459,38 @@ footer a {
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .look-layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-areas:
+      "preview preview"
+      "reference board";
+  }
+  .hologram-panel {
+    position: static;
+  }
+  .hologram-stage {
+    height: 420px;
+  }
+}
 @media (max-width: 860px) {
   .input-grid,
   .look-layout {
     grid-template-columns: 1fr;
     gap: 8px;
   }
+  .look-layout {
+    grid-template-areas:
+      "reference"
+      "preview"
+      "board";
+  }
+  .hologram-panel,
   .reference {
     position: static;
+  }
+  .hologram-stage {
+    height: 360px;
   }
   #progress {
     grid-template-columns: 1fr;
@@ -1238,6 +1531,9 @@ footer a {
   }
   .dropzone {
     min-height: 220px;
+  }
+  .hologram-stage {
+    height: 340px;
   }
   .product {
     grid-template-columns: 110px 1fr;

@@ -8,6 +8,7 @@ import time
 from fastapi import HTTPException
 from google.cloud import storage
 from PIL import Image, ImageOps, UnidentifiedImageError
+from .config import FIREBASE_PROJECT_ID
 
 BUCKET = os.getenv("REFERENCE_BUCKET", "")
 ORIGIN = os.getenv("APP_ORIGIN", "").rstrip("/")
@@ -60,7 +61,7 @@ class Uploads:
         token = secrets.token_urlsafe(32)
         key = hashlib.sha256(token.encode()).hexdigest()
         obj = "references/" + key + ".jpg"
-        storage.Client().bucket(BUCKET).blob(obj).upload_from_string(
+        storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(obj).upload_from_string(
             data, content_type="image/jpeg", if_generation_match=0
         )
         self.store.put(
@@ -73,7 +74,7 @@ class Uploads:
         v = self.store.get("uploads", key)
         if v["expires_at"] < time.time():
             raise HTTPException(404, "Image link expired")
-        return storage.Client().bucket(BUCKET).blob(v["object"]).download_as_bytes()
+        return storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(v["object"]).download_as_bytes()
 
     def erase(self, url, uid):
         if not ORIGIN or not url.startswith(ORIGIN + "/api/reference/"):
@@ -82,7 +83,7 @@ class Uploads:
         try:
             v = self.store.get("uploads", key, uid)
             self.store.ref("uploads", key).update({"expires_at": 0})
-            storage.Client().bucket(BUCKET).blob(v["object"]).delete()
+            storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(v["object"]).delete()
         except Exception:
             # Link still expires automatically, and bucket lifecycle is a deletion backstop.
             pass

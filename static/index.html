@@ -11,7 +11,16 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
     />
     <title>Outfit looks</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+        }
+      }
+    </script>
     <link rel="stylesheet" href="/static/style.css?v=ui-3" />
+    <script type="module" src="/static/hologram-slots.js?v=ui-3"></script>
+    <script type="module" src="/static/hologram.js?v=ui-3"></script>
     <script type="module" src="/static/auth.js?v=ui-3"></script>
     <script defer src="/static/inspo.js?v=ui-3"></script>
     <script defer src="/static/app.js?v=ui-3"></script>
@@ -67,6 +76,33 @@
                 </span>
                 <span class="dz-change">Change photo</span>
               </label>
+              <details id="focus-details" class="focus-details" hidden>
+                <summary>Focus on the person (optional)</summary>
+                <p class="muted">
+                  Drag a box around the person. Items outside it are ignored.
+                </p>
+                <div class="focus-wrap" id="focus-wrap">
+                  <img
+                    id="focus-preview"
+                    class="focus-preview"
+                    alt="Reference focus preview"
+                  />
+                  <div
+                    id="focus-layer"
+                    class="focus-layer"
+                    aria-hidden="true"
+                  ></div>
+                  <div id="focus-box" class="focus-box" hidden></div>
+                </div>
+                <button
+                  type="button"
+                  id="focus-clear"
+                  class="focus-clear"
+                  hidden
+                >
+                  Clear focus box
+                </button>
+              </details>
               <p id="upload-note" class="muted">
                 Temporary image access expires in 15 minutes; uploads are
                 deleted after processing. Recovery copies may remain for 7 days.
@@ -282,7 +318,7 @@
             <img id="reference" alt="Your reference outfit" hidden />
             <p id="reference-note" class="muted"></p>
           </aside>
-          <div>
+          <div class="look-board">
             <h2 class="board-heading">Your outfit</h2>
             <div id="groups" class="board"></div>
             <div id="result-state" class="panel"></div>
@@ -295,6 +331,36 @@
               <pre id="filters"></pre>
             </details>
           </div>
+          <aside
+            class="panel hologram-panel"
+            id="hologram-panel"
+            aria-labelledby="hologram-heading"
+          >
+            <div class="panel-head">
+              <h2 id="hologram-heading">Outfit preview</h2>
+              <span class="eyebrow">360°</span>
+            </div>
+            <div class="hologram-stage" id="hologram-stage">
+              <div class="hologram-mount" id="hologram-mount"></div>
+              <div
+                class="hologram-fallback"
+                id="hologram-fallback"
+                hidden
+              ></div>
+            </div>
+            <div class="segmented" role="group" aria-label="Mannequin body">
+              <button type="button" id="body-male" aria-pressed="true">
+                Men's mannequin</button
+              ><button type="button" id="body-female" aria-pressed="false">
+                Women's mannequin
+              </button>
+            </div>
+            <ul id="hologram-pieces" class="hologram-pieces"></ul>
+            <p id="hologram-more" class="muted" hidden></p>
+            <p class="muted">
+              Illustrative preview — not a size or fit representation.
+            </p>
+          </aside>
         </div>
         <div id="sticky-total" class="sticky-total" aria-hidden="true"></div>
         <dialog id="editor" class="drawer" aria-labelledby="editor-title">

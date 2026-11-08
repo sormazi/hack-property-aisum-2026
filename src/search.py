@@ -2,7 +2,7 @@
 
 import asyncio
 from copy import deepcopy
-from .products import detections, normalize
+from .products import detections, main_detections, normalize
 from .refinement import plan_queries
 from .mcp_client import McpClient, McpError
 from .providers import AisumProvider, attach_coverage
@@ -24,7 +24,51 @@ async def call(client, name, args):
         return await asyncio.wait_for(client.call(name, args), timeout=65)
 
 
-async def image(url):
+def _focus_bounds(focus):
+    """A validated normalized rectangle, or None when no usable focus is set."""
+    if not isinstance(focus, dict):
+        return None
+    try:
+        x1, y1, x2, y2 = (float(focus[k]) for k in ("x1", "y1", "x2", "y2"))
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1):
+        return None
+    return x1, y1, x2, y2
+
+
+def _box(value):
+    if not isinstance(value, (list, tuple)) or len(value) != 4:
+        return None
+    try:
+        x1, y1, x2, y2 = (float(v) for v in value)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1):
+        return None
+    return x1, y1, x2, y2
+
+
+def in_focus(detection, bounds):
+    """Keep a detection whose box centre is inside the focus rectangle.
+
+    A missing or malformed box is kept: losing a worn item is worse than keeping
+    one extra detection, and the main-detection cap still applies afterwards.
+    """
+    box = _box(detection.get("box"))
+    if box is None:
+        return True
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return bounds[0] <= cx <= bounds[2] and bounds[1] <= cy <= bounds[3]
+
+
+def within_focus(items, bounds):
+    if bounds is None:
+        return list(items)
+    return [item for item in items if in_focus(item, bounds)]
+
+
+async def image(url, focus=None):
     from .inventory import inspect_reference, build
 
     c = McpClient()
@@ -47,18 +91,33 @@ async def image(url):
                 error_type=type(payload).__name__,
             )
         else:
-            if len(payload.get("detections", [])) > 16:
+            raw = payload.get("detections")
+            items = (
+                [d for d in raw if isinstance(d, dict)]
+                if isinstance(raw, list)
+                else []
+            )
+            bounds = _focus_bounds(focus)
+            selected = within_focus(items, bounds)
+            if bounds is not None and not selected:
+                raise McpError(
+                    "No fashion items were detected inside the focus box. Adjust or clear it.",
+                    code="NO_ITEMS_IN_FOCUS",
+                )
+            if len(selected) > 16:
                 raise McpError(
                     "More than sixteen detections require reference review; no complete result can be claimed.",
                     code="TOO_MANY_ITEMS",
                 )
-            groups = detections(payload)
+            primary = main_detections({"detections": selected})
+            groups = detections({**payload, "detections": primary})
             metadata = dict(
                 provider="aisum",
                 status="searched",
                 applied_filters=payload.get("applied_filters", {}),
                 ignored_filters=payload.get("ignored_filters", []),
                 note=payload.get("note", ""),
+                focus=focus if bounds is not None else None,
             )
         groups = build(groups, observation)
         metadata["independent_inventory"] = observation

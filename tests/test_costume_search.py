@@ -1251,7 +1251,7 @@ class IntegrationAuditBoundaries(unittest.TestCase):
         records = json.loads(
             (
                 Path(__file__).resolve().parent.parent / "benchmarks/references.json"
-            ).read_text()
+            ).read_text(encoding="utf-8")
         )
         self.assertEqual(len(records), 20)
         self.assertEqual(sum(r["kind"] == "costume" for r in records), 10)
