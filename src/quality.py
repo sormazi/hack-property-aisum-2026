@@ -195,6 +195,21 @@ def evaluate(
                 "precision_observable_critical_conflict",
                 True,
             )
+        elif (
+            precision_active
+            and precision["status"] == "UNKNOWN"
+            and cid in attempted
+            and g.get("crop")
+            and not any(visual_value(candidate, g) for candidate in pool.values())
+        ):
+            # Nothing retained has a usable verdict (comparison failed, malformed or
+            # unavailable). That is unverified, not a rejection and not a pass: look
+            # for fresh candidates once rather than stopping with an empty slot.
+            action, reason, unresolved = (
+                "REFINE_QUERY",
+                "retained_candidates_unverified",
+                True,
+            )
         elif precision_active and precision["status"] == "UNKNOWN" and cid in attempted:
             action, reason, unresolved = "REQUEST_REVIEW", precision["reason"], True
         elif p and requires_check(g) and fidelity["status"] == "rejected":

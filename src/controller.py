@@ -53,6 +53,7 @@ async def run(
     max_calls=32,
     search_seconds=95,
     visual_passes=6,
+    wall_seconds=100,
 ):
     request = job["request"]
     from .inventory import reconcile_inner_layers
@@ -148,7 +149,10 @@ async def run(
         request.get("image_url"),
         is_current=is_current,
         max_components=3,
-        max_candidates=4,
+        # Model time is ~12-14s per compared candidate; two per component lets a
+        # three-component pass run as ONE wave of parallel calls. Later passes and
+        # recovery still reach further candidates.
+        max_candidates=2,
         deadline=180,
         batch_size=4,
         call_seconds=65,
@@ -197,6 +201,18 @@ async def run(
                     ),
                 )
                 cid, action = a["component_id"], a["action"]
+                if (
+                    action in {"RERANK", "RETRIEVE", "REFINE_QUERY"}
+                    and time.monotonic() - started >= wall_seconds
+                ):
+                    # No new comparison/search wave after the wall allowance: finish
+                    # with an honest partial. Unchecked candidates stay unverified.
+                    for x in actionable:
+                        if x["action"] in {"RERANK", "RETRIEVE", "REFINE_QUERY"}:
+                            stopped.setdefault(
+                                x["component_id"], "search_time_allowance_reached"
+                            )
+                    continue
                 turns[cid] = turns.get(cid, 0) + 1
                 await publish("quality_control", assessments, cid, action, a["reason"])
                 before = signature(groups, result)

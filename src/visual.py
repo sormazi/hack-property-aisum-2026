@@ -25,7 +25,7 @@ from .eligibility import assess, title_conflicts_with_type, reference_title_supp
 from .llm_client import chat
 from .precision import PrecisionEvidence, OutfitEvidence
 
-VERSION = "region-comparison-v3-precision-visible-scope"
+VERSION = "region-comparison-v5-close-alternative-lightness"
 GRADES = {"close": 3, "partial": 2, "poor": 1}
 AXES = [
     "type_structure",
@@ -77,6 +77,8 @@ class Batch(StrictModel):
 
 
 class Envelope(StrictModel):
+    # The reference region is observed once per batch, not re-described per candidate.
+    reference: dict | None = None
     judgments: list[dict] = Field(max_length=4)
 
 
@@ -105,7 +107,63 @@ def comparison_schema(category):
     if category not in UPPER:
         for key in ("neckline", "collar", "sleeves"):
             fields.pop(key, None)
+    # Describe the reference region once; every judgment shares it. The parser
+    # restores it into each PrecisionEvidence, so the stored contract is unchanged.
+    precision = schema["$defs"]["PrecisionEvidence"]
+    precision["properties"].pop("reference", None)
+    precision["required"] = [k for k in precision.get("required", []) if k != "reference"]
+    schema["properties"] = {
+        "reference": {"$ref": "#/$defs/ItemEvidence"},
+        **schema["properties"],
+    }
+    schema["required"] = ["reference"] + [
+        k for k in schema.get("required", []) if k != "reference"
+    ]
     return schema
+
+
+CALIBRATION = (
+    " SEVERITY CALIBRATION. The goal is a close usable alternative, not an identical"
+    " product. critical means the candidate is a different kind of item or visibly"
+    " contradicts a DEFINING characteristic of the reference region: a different garment"
+    " or construction class (collared button-front versus crew tee, pullover versus"
+    " open-front cardigan, tall boot versus low shoe), a clearly visible different"
+    " neckline family on a top (high/mock/turtle versus crew/V/scoop), a plain exposed"
+    " front versus a prominent graphic or slogan, a clearly different dominant color"
+    " family or pattern scheme (blue/pink plaid versus red/black plaid), a large"
+    " lightness change within one hue (pale or baby blue versus navy, cream versus"
+    " brown, light gray versus charcoal), fitted or"
+    " regular visible fit versus extreme bagginess, ordinary versus tactical belt, a"
+    " different watch case shape. minor means the same kind of item with a detail a"
+    " shopper would accept once told: a closure variant in the same position (full"
+    " zip, half zip, placket), a moderate length or crop difference, rib width or knit"
+    " texture, a slightly different shade at similar lightness, sole, heel, strap or lace details"
+    " on the same boot style, neckline height within the same neckline family. Report"
+    " every minor difference attributably and never escalate a minor difference to"
+    " critical. When garment class, color family and defining structure correspond and"
+    " only minor differences remain, precision status is MATCH with grade close or"
+    " partial. UNOBSERVABLE REFERENCE DETAILS: when a reference detail cannot be seen or"
+    " read (a blurred or unreadable chest marking, an occluded closure), list it in"
+    " unknowns, or as a difference with severity unknown and visibility_basis"
+    " occluded_or_unknown. It is neither a requirement nor a mismatch and does not by"
+    " itself prevent MATCH on the visible defining characteristics; set the reference"
+    " graphics field to unknown rather than guessing plain or graphic. Candidate details"
+    " you cannot observe remain unknown and are never a pass. OUTPUT: describe the"
+    " reference region ONCE in the top-level reference object; per-candidate precision"
+    " objects omit reference."
+)
+
+
+def envelope_text(text):
+    """The JSON object in a model answer: fenced or with stray prose around it."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+    if not text.startswith("{"):
+        first, last = text.find("{"), text.rfind("}")
+        if first != -1 and last > first:
+            text = text[first : last + 1]
+    return text
 
 
 def image_supported():
@@ -397,7 +455,12 @@ class VisualSession:
         key = digest(ref + json.dumps(key_parts, sort_keys=True).encode())
         feedback = g.get("reference_feedback", {})
         legacy_keys = set()
-        for version in ("region-comparison-v1", "region-comparison-v2-surface"):
+        for version in (
+            "region-comparison-v1",
+            "region-comparison-v2-surface",
+            "region-comparison-v3-precision-visible-scope",
+            "region-comparison-v4-close-alternative-scope",
+        ):
             legacy_parts = deepcopy(key_parts)
             legacy_parts[2] = version
             for legacy_ref in (ref, packed(packed(reference), crop)):
@@ -487,7 +550,8 @@ class VisualSession:
                 + ". Schema: "
                 + json.dumps(comparison_schema(g["category"]))
                 + ' Root must be an object {"judgments": [...]}, with every supplied candidate ID exactly once. precision is non-null for every candidate; upper garments also require non-null surface evidence. Omit optional inapplicable fields or mark their evidence unknown; never invent observations to fill a required field.'
-                + " Output concisely: omit OPTIONAL ItemEvidence fields whose value would be null or the default unknown, rather than repeating not-applicable neckline/sleeve/watch fields for every object. Keep every required field, every axis, attributable observations and all critical differences. Required unknown values must remain explicitly unknown. Use short factual phrases and avoid repeating the same fact in multiple explanation arrays. A shorter answer must never turn uncertainty into MATCH.",
+                + " Output concisely: omit OPTIONAL ItemEvidence fields whose value would be null or the default unknown, rather than repeating not-applicable neckline/sleeve/watch fields for every object. Keep every required field, every axis, attributable observations and all critical differences. Required unknown values must remain explicitly unknown. Use short factual phrases and avoid repeating the same fact in multiple explanation arrays. A shorter answer must never turn uncertainty into MATCH."
+                + CALIBRATION,
             },
             {
                 "role": "user",
@@ -754,6 +818,7 @@ class VisualSession:
                 )
         tasks = []
         owners = []
+        pools = []
         for g in targets:
             eligible = [
                 p
@@ -802,11 +867,17 @@ class VisualSession:
                     + eligible[: self.max_candidates]
                 }.values()
             )[: self.max_candidates]
-            for i in range(0, len(pool), self.batch_size):
-                tasks.append(
-                    self.compare(g, pool[i : i + self.batch_size], reference, intent)
-                )
-                owners.append((g, pool[i : i + self.batch_size]))
+            pools.append((g, pool))
+        # Spread a small cohort over idle model slots (one component's four recovery
+        # candidates become two parallel calls), while a full three-component wave
+        # keeps the configured batch size. Never more than batch_size per call.
+        total = sum(len(pool) for _, pool in pools)
+        slots = max(1, self.model_sem._value)
+        size = max(1, min(self.batch_size, -(-total // slots))) if total else 1
+        for g, pool in pools:
+            for i in range(0, len(pool), size):
+                tasks.append(self.compare(g, pool[i : i + size], reference, intent))
+                owners.append((g, pool[i : i + size]))
         results = await asyncio.gather(*tasks, return_exceptions=True)
         for (g, compared), rows in zip(owners, results):
             if isinstance(rows, Exception):
