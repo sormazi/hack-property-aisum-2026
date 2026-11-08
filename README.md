@@ -1,4 +1,4 @@
-# Outfit looks
+# the fit.
 
 Reference outfit photo + total USD budget → a similar complete look using real AISUM
 product results. Built with the existing FastAPI, plain HTML/CSS/JavaScript, Firebase
