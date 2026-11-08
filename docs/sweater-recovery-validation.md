@@ -1,6 +1,6 @@
 # Sweater recovery and restrained loading: release gate remains blocked
 
-This branch is based on main `a76778a` (PR #22). No open PRs were present at initial inspection. It preserves the current branding, camera, Inspiration, authentication and durable-job architecture. This change is not approved for release merely because the automated suites pass.
+This branch is based on main `a76778a` (PR #22). No open PRs were present at initial inspection. During validation, teammate PR #23 merged as `abbbadb`; this branch incorporates it and preserves its tf. monogram and favicon. It preserves the current branding, camera, Inspiration, authentication and durable-job architecture. This change is not approved for release merely because the automated suites pass.
 
 ## Demonstrated regression
 
@@ -71,5 +71,7 @@ npm --prefix tests/frontend test
 node --check static/app.js
 .venv/bin/python -m uvicorn src.main:app --reload --port 8000
 ```
+
+Final automated validation: **246 backend tests and 34 frontend tests pass**, plus JavaScript syntax and diff whitespace checks.
 
 The required positive-case gate must pass before this branch can be merged and deployed. The current production release was left unchanged. No forced merge, weakened assertion, disabled safeguard, new retailer adapter, or fine-tuning was used.
