@@ -441,3 +441,63 @@ class JewelryTypeRegression(unittest.TestCase):
         r = solve([group("ring", "ring", [p])], 15000)
         self.assertFalse(r["feasible"])
         self.assertIn("wrong_component_type", r["rejected_candidates"][0]["reasons"])
+
+
+class SavedListingDowngrade(unittest.TestCase):
+    def test_newly_rejected_saved_item_cannot_claim_complete_or_be_silently_swapped(
+        self,
+    ):
+        from src.looks import present_look
+
+        data = saved([group("ring", "ring", [product("old", "ring", 900)])])
+        data["groups"][0]["candidates"][0]["name"] = (
+            "Sterling Silver Post Flat Back Earrings"
+        )
+        result = present_look(data)
+        self.assertFalse(result["feasible"])
+        self.assertEqual(result["match_status"], "incomplete")
+        self.assertIsNone(result["groups"][0]["selected_id"])
+        self.assertEqual(result["missing_components"][0]["category"], "ring")
+        self.assertIsNone(result["purchase_verification"]["delivered_total_cents"])
+        self.assertEqual(data["groups"][0]["selected_id"], "old")
+        self.assertTrue(data["feasible"])
+
+
+class PartialSavedQuantity(unittest.TestCase):
+    def test_second_rejected_purchase_retains_first_unit_and_reports_one_missing(self):
+        from src.looks import present_look
+
+        gs = [
+            group(
+                "ring",
+                "ring",
+                [product("a", "ring", 900), product("b", "ring", 1000)],
+                quantity=2,
+            )
+        ]
+        data = saved(gs)
+        # Construct the prior valid two-listing saved basket without rerunning the
+        # now-changed eligibility check that this read-time regression exercises.
+        data["groups"][0]["selected_id"] = "a"
+        data["groups"][0]["selected_purchases"] = [
+            dict(product_id="a", quantity=1),
+            dict(product_id="b", quantity=1),
+        ]
+        data["purchases"] = [
+            dict(
+                product_id=p,
+                provider="fixture",
+                quantity=1,
+                owned=False,
+                coverage={"ring": 1},
+                unit_price_cents=price,
+                new_purchase_cents=price,
+            )
+            for p, price in [("a", 900), ("b", 1000)]
+        ]
+        data["groups"][0]["candidates"][1]["name"] = "Sterling Silver Earrings"
+        result = present_look(data)
+        self.assertEqual(result["groups"][0]["selected_id"], "a")
+        self.assertEqual(result["missing_components"][0]["missing_quantity"], 1)
+        self.assertEqual(result["total_cents"], 900)
+        self.assertFalse(result["feasible"])
