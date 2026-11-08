@@ -1,5 +1,5 @@
 {
-  "tested_code_commit": "ab2ce8c",
+  "tested_code_commit": "f805f666aac3d5361487f16f767f07aa9875888c",
   "baseline_total_cents": 8953,
   "corrected_total_cents": 12803,
   "confirmed_budget_cents": 15000,
@@ -278,5 +278,12 @@
     "Listed subtotal only; size/stock/variant/shipping/tax/delivery unconfirmed",
     "No production changes, merge or deployment",
     "No blanket ban of messages/viewpoints; requested matching graphics allowed"
-  ]
+  ],
+  "checks": {
+    "backend_tests": 195,
+    "frontend_tests": 15,
+    "fatal_lint": "passed",
+    "compilation": "passed",
+    "whitespace": "passed"
+  }
 }

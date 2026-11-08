@@ -101,7 +101,7 @@ production still needs the PRs merged/deployed before these safeguards apply the
 
 ## Validation and dependencies
 
-194 backend tests and 15 frontend tests pass; fatal Python lint, compilation and
+195 backend tests and 15 frontend tests pass; fatal Python lint, compilation and
 whitespace checks pass. New regressions cover plain black tops, obscured/unknown
 surfaces, ordinary logos, unrelated slogans/graphics, explicitly requested graphics,
 visible structure mismatch, missing/old assessments, saved invalid fallback,
@@ -109,7 +109,7 @@ cream-blazer layer association, distinct/manual layers and same-reference feedba
 migration. Existing lifecycle fixtures now supply assessed garment evidence instead
 of assuming that an unavailable image assessment can pass.
 
-Tested implementation: `ab2ce8c` (full SHA in the PR). Actual live model run occurred
+Final tested implementation: `f805f666aac3d5361487f16f767f07aa9875888c`. Actual live model run occurred
 before the additional missing-crop/feedback-scope/quality-metadata guards, which do
 not change this observed crop's decision; final code replay of its actual judgments
 verifies the same $128.03 and plain top. Those additional paths have regression
@@ -117,6 +117,6 @@ coverage, not fabricated extra live evidence.
 
 This branch is stacked on unmerged PR #14 (quality controller), preserving that
 work and current main's teammates' changes. The new PR targets that branch so its
-diff is focused. No loading/camera UI files are changed. Keep the release blocked
+diff is focused. No loading/camera UI files are changed. Recovery explicitly anchors on observed plain surface after a marking conflict; a missing slot stays unresolved if the provider fails. Keep the release blocked
 until the integration is reviewed and deployed; no claim that fixture tests alone
 clear broader accuracy issues.
