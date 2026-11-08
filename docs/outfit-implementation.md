@@ -132,12 +132,18 @@ tank, dress (flared skirt), jumpsuit, pants, shorts, skirt, leggings, shoe, hat
 fitted to the shared skeleton: torso lathes, tapered sleeves/legs, collars, cuffs,
 lapels, flared skirts, shoe shapes, hats and frames. The result is a recognizable
 silhouette and colour for every drawable slot even when no product image can load.
-Colour priority is: a colour word in the group label (about fifty common fashion
-shades, including navy, burgundy, olive, camel, charcoal, cream and denim); otherwise
-the dominant colour of the sanitized product image (64 px canvas, ignore
-near-white/transparent pixels, k-means k=3, largest cluster); otherwise neutral grey.
-The colour is cached per product id. Simple material hints were not added; the
-hologram tint and lighting carry the look.
+Colour is taken from the selected product image first: a slot-specific crop (head,
+torso, outer, full, legs or feet) on a 64 px canvas, a flood-fill that removes the
+background connected to the border using the sampled border colours as well as near
+white, then k-means k=3 and the largest cluster. This keeps a white shoe or shirt in
+the centre from being erased as background, and uses the item actually selected
+rather than a noisy multi-item detection label. For the feet slot, a colour word in
+the group label (about fifty common shades, including navy, burgundy, olive, camel,
+charcoal, cream and denim) is preferred because shoes are often tiny or occluded in a
+full-body product photo. The label is otherwise the fallback when the image cannot be
+loaded, and neutral grey is the final fallback. Colours are cached per product and
+slot. Simple material hints were not added; the hologram tint and lighting carry the
+look.
 
 **Garment endpoint.** `GET /api/looks/{lid}/garment/{product_id}` requires
 `Depends(require_user)`, checks the product is a candidate in the owned look, and

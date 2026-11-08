@@ -1002,6 +1002,10 @@ async function loadDominantColor(piece, entry) {
 }
 
 function resolvedColor(piece) {
+  const labelColor = colorFromLabel(piece.label);
+  // Shoes are often tiny or occluded in a full-body product photo; the
+  // detection label is more reliable than an image cluster for that slot.
+  if (piece.slot === "feet" && labelColor != null) return labelColor;
   const key = `${piece.productId}:${piece.slot || ""}`;
   let entry = colorCache.get(key);
   if (!entry) {
@@ -1013,7 +1017,6 @@ function resolvedColor(piece) {
   if (entry.failed) {
     // The detection label is only a fallback. In a multi-item reference photo
     // the detector can label every item with the look's dominant colour.
-    const labelColor = colorFromLabel(piece.label);
     return labelColor == null ? NEUTRAL : labelColor;
   }
   return NEUTRAL;
