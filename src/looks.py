@@ -552,6 +552,51 @@ def present_look(look):
                 "variant",
             ],
         )
+    if "quality_assessments" in look:
+        # Edits/feedback can invalidate a saved gate. Recompute evidence on read;
+        # this never executes a search, changes selections, or writes the look.
+        from .quality import evaluate, scope
+
+        unchanged = look.get("quality_scope") == scope(
+            look["groups"], look["budget_cents"], look.get("search_policy")
+        )
+        stopped = (
+            {
+                a["component_id"]: a["reason"]
+                for a in look["quality_assessments"]
+                if a["action"] == "STOP" and a["unresolved"]
+            }
+            if unchanged
+            else None
+        )
+
+        look["quality_assessments"] = evaluate(
+            look["groups"],
+            look,
+            look.get("character_intent"),
+            look.get("search_policy"),
+            attempted=[g["id"] for g in look["groups"]],
+            stopped=stopped,
+            budget_cents=look["budget_cents"],
+        )
+        progress = look.get("quality_progress", {})
+        unresolved = [
+            a["component_id"] for a in look["quality_assessments"] if a["unresolved"]
+        ]
+        look["quality_progress"] = dict(
+            progress,
+            status="final",
+            stage="complete",
+            unresolved_component_ids=unresolved,
+            completed_components=sum(
+                not a["unresolved"] for a in look["quality_assessments"]
+            ),
+            total_components=len(look["quality_assessments"]),
+            stopping_reason="unresolved_components_retained"
+            if unresolved
+            else "suitable_retained_result",
+        )
+
     return look
 
 

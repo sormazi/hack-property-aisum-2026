@@ -489,7 +489,7 @@ class VisualSession:
             out.append((p, record, None))
         return out
 
-    async def rank(self, groups, intent=None, policy=None):
+    async def rank(self, groups, intent=None, policy=None, *, target_ids=None):
         groups = deepcopy(groups)
         t = time.monotonic()
         self.start = t - self.used_seconds
@@ -516,7 +516,14 @@ class VisualSession:
                 error_type=type(e).__name__,
             )
         targets = sorted(
-            [g for g in groups if g["included"] and not g["owned"] and not g["locked"]],
+            [
+                g
+                for g in groups
+                if g["included"]
+                and not g["owned"]
+                and not g["locked"]
+                and (target_ids is None or g["id"] in target_ids)
+            ],
             key=lambda g: (
                 -prominence(g),
                 -region_area(g),

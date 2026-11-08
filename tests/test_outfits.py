@@ -258,7 +258,9 @@ class DurableJob(unittest.IsolatedAsyncioTestCase):
         uploads = type("Uploads", (), {"erase": lambda *args: None})()
         with patch(
             "src.search.image",
-            new=AsyncMock(return_value=([group("a", [p("a", 500)])], {})),
+            new=AsyncMock(
+                return_value=([group("a", [dict(p("a", 500), name="Brown shoe")])], {})
+            ),
         ) as call:
             j = await advance(s, "j", "alice", uploads)
             self.assertEqual(j["stage"], "selecting")
@@ -343,7 +345,7 @@ class DurableJob(unittest.IsolatedAsyncioTestCase):
                 request={"image_url": "https://e.com/a", "budget_cents": 1},
                 stage="selecting",
                 lease_until=0,
-                groups=[group("a", [p("a", 500)])],
+                groups=[group("a", [dict(p("a", 500), name="Brown shoe")])],
                 filters=[],
             ),
         )
@@ -554,7 +556,9 @@ class NoReferencePhoto(unittest.IsolatedAsyncioTestCase):
             return (
                 PlannerPlan(
                     queries=[
-                        PlannedQuery(component_id=g["id"], kind="attributes", query=g["label"])
+                        PlannedQuery(
+                            component_id=g["id"], kind="attributes", query=g["label"]
+                        )
                         for g in targets
                     ]
                 ),
@@ -582,29 +586,45 @@ class NoReferencePhoto(unittest.IsolatedAsyncioTestCase):
             patch("src.search.call", side_effect=text_search) as calls,
             patch("src.search.plan_queries", side_effect=planned),
         ):
-            self.assertEqual((await advance(s, "j", "alice", uploads))["stage"], "selecting")
-            self.assertEqual((await advance(s, "j", "alice", uploads))["stage"], "complete")
+            self.assertEqual(
+                (await advance(s, "j", "alice", uploads))["stage"], "selecting"
+            )
+            self.assertEqual(
+                (await advance(s, "j", "alice", uploads))["stage"], "complete"
+            )
         image_search.assert_not_awaited()
         uploads.erase.assert_not_called()
         # Four pieces exceed the normal three searches; each still gets one.
         self.assertEqual(calls.call_count, 4)
         look = s.get("looks", "j", "alice")
         self.assertIsNone(look["reference_url"])
-        self.assertEqual(
-            sorted(g["category"] for g in look["groups"]), sorted(pieces)
-        )
+        self.assertEqual(sorted(g["category"] for g in look["groups"]), sorted(pieces))
         self.assertTrue(all(g["selected_id"] for g in look["groups"]))
         self.assertTrue(look["feasible"])
 
     async def test_no_photo_failure_does_not_attempt_upload_cleanup(self):
         from src.mcp_client import McpError
+
         s = MemoryStore()
-        s.put('jobs', 'j', dict(id='j', uid='alice', request=dict(
-            budget_cents=10000, schema_version=2,
-            components=[dict(id='bag', category='bag', label='red bag')]),
-            stage='queued', lease_until=0))
-        uploads = type('Uploads', (), {'erase': AsyncMock()})()
-        with patch('src.search.prepare_components', side_effect=McpError('fixture failure')):
-            result = await advance(s, 'j', 'alice', uploads)
-        self.assertEqual(result['stage'], 'failed')
+        s.put(
+            "jobs",
+            "j",
+            dict(
+                id="j",
+                uid="alice",
+                request=dict(
+                    budget_cents=10000,
+                    schema_version=2,
+                    components=[dict(id="bag", category="bag", label="red bag")],
+                ),
+                stage="queued",
+                lease_until=0,
+            ),
+        )
+        uploads = type("Uploads", (), {"erase": AsyncMock()})()
+        with patch(
+            "src.search.prepare_components", side_effect=McpError("fixture failure")
+        ):
+            result = await advance(s, "j", "alice", uploads)
+        self.assertEqual(result["stage"], "failed")
         uploads.erase.assert_not_called()

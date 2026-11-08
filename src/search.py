@@ -104,9 +104,7 @@ async def image(url, focus=None):
         else:
             raw = payload.get("detections")
             items = (
-                [d for d in raw if isinstance(d, dict)]
-                if isinstance(raw, list)
-                else []
+                [d for d in raw if isinstance(d, dict)] if isinstance(raw, list) else []
             )
             bounds = _focus_bounds(focus)
             selected = within_focus(items, bounds)
@@ -242,6 +240,10 @@ async def refine(
     target_ids=None,
     max_calls=32,
     time_limit=95,
+    max_rounds=5,
+    controller_state=None,
+    query_hints=None,
+    client=None,
 ):
     from .inventory import area
     from .selection import select
@@ -273,26 +275,49 @@ async def refine(
         policy.get("max_increase_cents", 0) if policy.get("allow_higher_budget") else 0
     )
     caps = residual_caps(groups, ceiling, intent, policy)
-    plan, status = await plan_queries(
-        targets,
-        occasion,
-        intent,
-        dict(original_budget_cents=budget, residual_component_caps=caps),
-    )
+    state = controller_state if controller_state is not None else {}
+    planning_groups = state.get("planning_groups", targets)
+    planning_key = tuple(g["id"] for g in planning_groups)
+    if planning_key in state.setdefault("plans", {}):
+        plan, status = state["plans"][planning_key]
+    else:
+        state["planner_invocations"] = state.get("planner_invocations", 0) + 1
+        plan, status = await plan_queries(
+            planning_groups,
+            occasion,
+            intent,
+            dict(original_budget_cents=budget, residual_component_caps=caps),
+        )
+        state["plans"][planning_key] = (plan, status)
     filters = [
         dict(
+            planner_cache_hit=planning_key in state.setdefault("planned_before", set()),
             refinement_model=status,
             planner_schema="component_queries_v2",
             budget_strategy="residual_with_remaining_minimum_reserves",
         )
     ]
+    state["planned_before"].add(planning_key)
     query_lists = {
         g["id"]: recovery_queries(
             g, [q.query for q in plan.queries if q.component_id == g["id"]], intent
         )
         for g in targets
     }
-    if plan.bundle_query and targets:
+    for g in targets:
+        hint = (query_hints or {}).get(g["id"])
+        if hint:
+            hint_queries = recovery_queries(g, [hint], intent)
+            anchored = next((q for q in hint_queries if hint in q), None)
+            if anchored:
+                query_lists[g["id"]].insert(0, anchored)
+    costume_targets = [
+        g
+        for g in targets
+        if g["category"]
+        in {"wig", "armor", "shoulder armor", "prop", "costume bundle", "helmet"}
+    ]
+    if plan.bundle_query and targets and (controller_state is None or costume_targets):
         # One bundle attempt shares the same global allowance; explicit coverage
         # still passes each component's eligibility checks below.
         target = next(
@@ -320,14 +345,15 @@ async def refine(
     attempts = {g["id"]: 0 for g in targets}
     errors = {}
     calls = 0
-    query_cache = {}
+    query_cache = state.setdefault("query_cache", {})
+    attempted_queries = state.setdefault("attempted_queries", set())
     start = time.monotonic()
-    c = McpClient()
+    c = client or McpClient()
     try:
         provider = AisumProvider(c, call)
         # Round-robin: every missing component gets a first attempt before any gets
         # its second. Missing requirements precede optional/evidence upgrades.
-        for round_index in range(5):
+        for round_index in range(max_rounds):
             for g in targets:
                 cid = g["id"]
                 if round_index >= len(query_lists[cid]):
@@ -382,7 +408,15 @@ async def refine(
                     )
                 ):
                     continue
-                query = query_lists[cid][round_index]
+                available = [
+                    q
+                    for q in dict.fromkeys(query_lists[cid])
+                    if (cid, " ".join(q.casefold().split())) not in attempted_queries
+                ]
+                if not available:
+                    g["recovery_stop_reason"] = "equivalent_queries_exhausted"
+                    continue
+                query = available[0]
                 cap = residual_caps(groups, ceiling, intent, policy).get(cid, ceiling)
                 quantity = g.get("quantity", 1)
                 if query == plan.bundle_query:
@@ -399,6 +433,7 @@ async def refine(
                 cache_key = (query.casefold().strip(), cap // quantity)
                 if cache_key not in query_cache:
                     calls += 1
+                attempted_queries.add((cid, " ".join(query.casefold().split())))
                 attempts[cid] += 1
                 t = time.monotonic()
                 try:
@@ -406,6 +441,7 @@ async def refine(
                     if cache_key in query_cache:
                         payload = deepcopy(query_cache[cache_key])
                     else:
+                        state["provider_calls"] = state.get("provider_calls", 0) + 1
                         payload = await asyncio.wait_for(
                             provider.search_text(
                                 query, max_price_cents=cap // quantity
@@ -470,7 +506,11 @@ async def refine(
                             p
                             for p in valid
                             if p["id"] == target["selected_id"]
-                            and (target["locked"] or target["owned"])
+                            and (
+                                target["locked"]
+                                or target["owned"]
+                                or controller_state is not None
+                            )
                         ]
 
                         def evidence_order(p):
@@ -530,6 +570,8 @@ async def refine(
         result = select(groups, budget, intent, policy)
         for g in included:
             cid = g["id"]
+            if controller_state is not None and cid not in query_lists:
+                continue
             g["recovery_attempts"] = g.get("recovery_attempts", 0) + attempts.get(
                 cid, 0
             )
@@ -579,4 +621,5 @@ async def refine(
             )
         return groups, filters
     finally:
-        await c.aclose()
+        if client is None:
+            await c.aclose()
