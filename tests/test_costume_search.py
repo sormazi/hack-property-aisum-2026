@@ -700,6 +700,9 @@ class ApiIntegration(unittest.TestCase):
                 visibility="visible_region_only",
             ),
         )
+        from test_precision_policy import evidence
+
+        evidence(legacy)
         with patch("src.search.image", new=AsyncMock(return_value=([legacy], {}))):
             r = self.client.post(
                 "/api/looks",

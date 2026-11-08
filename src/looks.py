@@ -798,3 +798,56 @@ def clone_snapshot(public, lid, uid, now):
         warnings=[],
         **select(groups, public["listed_total_cents"]),
     )
+
+
+def present_client_look(look):
+    """Normal UI projection; retained analysis stays in storage and diagnostics."""
+    shown = present_look(look)
+    shown["filters"] = [
+        {k: row[k] for k in ("provider", "status") if k in row}
+        for row in shown.get("filters", [])
+        if row.get("provider") or row.get("status") == "no_reference"
+    ]
+    for field in (
+        "uid",
+        "reference_inventory",
+        "quality_assessments",
+        "quality_controller",
+        "quality_progress",
+        "quality_scope",
+        "precision_quality",
+        "precision_shadow",
+        "precision_review_scope",
+        "precision_shadow_review_scope",
+        "rejected_candidates",
+        "search_bounds",
+    ):
+        shown.pop(field, None)
+    for group in shown["groups"]:
+        for field in (
+            "crop",
+            "independent_crop",
+            "reference_detection_ids",
+            "reference_provenance",
+            "reference_uncertainties",
+            "crop_recovery",
+        ):
+            group.pop(field, None)
+        for product in group["candidates"]:
+            product.pop("visual_unavailable", None)
+            for cid, judgment in list(product.get("visual", {}).items()):
+                product["visual"][cid] = {
+                    key: judgment[key]
+                    for key in (
+                        "status",
+                        "grade",
+                        "effective_grade",
+                        "reference_key",
+                        "image_url",
+                        "variant_id",
+                        "differences",
+                        "uncertain_details",
+                    )
+                    if key in judgment
+                }
+    return shown

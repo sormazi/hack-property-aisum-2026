@@ -21,7 +21,7 @@ from .components import (
     enrich_groups,
 )
 from .providers import provider_statuses
-from .looks import present_look, clone_snapshot
+from .looks import present_client_look, clone_snapshot
 from .looks import owned, apply_patch, public_snapshot
 from .store import Store
 from .uploads import Uploads, MAX_BYTES, BUCKET
@@ -400,7 +400,7 @@ def mine(uid: str = Depends(require_user)):
 
 @app.get("/api/looks/{lid}")
 def read(lid: str, uid: str = Depends(require_user)):
-    return present_look(store().get("looks", lid, uid))
+    return present_client_look(store().get("looks", lid, uid))
 
 
 @app.get("/api/looks/{lid}/garment/{product_id}")
@@ -432,7 +432,7 @@ def edit(lid: str, req: Edit, uid: str = Depends(require_user)):
         new["updated_at"] = time.time()
         return new
 
-    return present_look(store().mutate("looks", lid, update))
+    return present_client_look(store().mutate("looks", lid, update))
 
 
 @app.post("/api/looks/{lid}/feedback")
@@ -491,7 +491,7 @@ def fidelity_feedback(
         data["updated_at"] = time.time()
         return data
 
-    return present_look(store().mutate("looks", lid, update))
+    return present_client_look(store().mutate("looks", lid, update))
 
 
 @app.post("/api/looks/{lid}/basket-choice")
@@ -545,7 +545,7 @@ def basket_choice(lid: str, req: BasketChoice, uid: str = Depends(require_user))
         data["updated_at"] = time.time()
         return data
 
-    return present_look(store().mutate("looks", lid, update))
+    return present_client_look(store().mutate("looks", lid, update))
 
 
 @app.post("/api/looks/{lid}/assess")
@@ -607,7 +607,7 @@ async def reassess(lid: str, req: VisualRequest, uid: str = Depends(require_user
         result = await run_in_threadpool(store().mutate, "looks", lid, finish)
         if conflict:
             raise HTTPException(409, "Newer edits were preserved. Reopen the look.")
-        return present_look(result)
+        return present_client_look(result)
     finally:
 
         def release(current):
@@ -698,7 +698,7 @@ async def recover(lid: str, req: RecoveryRequest, uid: str = Depends(require_use
             409,
             "The look changed during recovery. Newer selections were preserved; reopen it.",
         )
-    return present_look(result)
+    return present_client_look(result)
 
 
 @app.post("/api/looks/{lid}/budget-consent")
@@ -738,7 +738,7 @@ def budget_consent(lid: str, req: BudgetConsent, uid: str = Depends(require_user
         new["accepted_proposal_id"] = req.proposal_id
         return new
 
-    return present_look(store().mutate("looks", lid, update))
+    return present_client_look(store().mutate("looks", lid, update))
 
 
 @app.post("/api/looks/{lid}/share")
@@ -749,7 +749,10 @@ def share(lid: str, uid: str = Depends(require_user)):
     # The share response is a snapshot of only the explicitly selected outfit.
     def update(old):
         look = owned(old, uid)
-        if not present_look(look)["feasible"] or not public_snapshot(look)["pieces"]:
+        if (
+            not present_client_look(look)["feasible"]
+            or not public_snapshot(look)["pieces"]
+        ):
             raise HTTPException(409, "Complete a feasible look before sharing")
         look["share_hash"] = hashed
         return look
