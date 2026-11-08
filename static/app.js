@@ -148,6 +148,7 @@ function signed() {
   return true;
 }
 function panel(id) {
+  if (id !== "progress" && searchActive) stopSearchView();
   for (const n of [
     "input-panel",
     "progress",
@@ -184,6 +185,7 @@ async function patch(data, undo, label) {
     return;
   }
   const lookId = look.id;
+  const editGeneration = pollGeneration;
   setBusy(true);
   saveState("Saving…");
   try {
@@ -192,19 +194,40 @@ async function patch(data, undo, label) {
       { revision: look.revision, ...data },
       "PATCH",
     );
-    if (!look || look.id !== lookId || !window.__auth?.user) return;
+    if (
+      !look ||
+      look.id !== lookId ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     look = confirmed;
     render();
     saveState("All changes saved");
     if (label)
       message(label, false, undo && { text: "Undo", fn: () => patch(undo) });
+    return confirmed;
   } catch (e) {
-    if (!look || look.id !== lookId || !window.__auth?.user) return;
+    if (
+      !look ||
+      look.id !== lookId ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     // Failed controls must never look persisted. A conflict reloads the server's
     // newer revision; never replay an old draft over somebody else's changes.
     if (e.status === 409) {
       try {
-        look = await api("/api/looks/" + lookId);
+        const latest = await api("/api/looks/" + lookId);
+        if (
+          !look ||
+          look.id !== lookId ||
+          editGeneration !== pollGeneration ||
+          !window.__auth?.user
+        )
+          return;
+        look = latest;
         render();
         saveState("Latest saved version loaded");
         message(
@@ -214,6 +237,13 @@ async function patch(data, undo, label) {
           true,
         );
       } catch {
+        if (
+          !look ||
+          look.id !== lookId ||
+          editGeneration !== pollGeneration ||
+          !window.__auth?.user
+        )
+          return;
         render();
         saveState("Could not load latest version");
         message(
@@ -327,7 +357,8 @@ function renderHologram() {
     : slots.length;
   const list = $("hologram-pieces");
   list.replaceChildren();
-  if (!slots.length) list.append(node("li", "No selected pieces yet.", "muted"));
+  if (!slots.length)
+    list.append(node("li", "No selected pieces yet.", "muted"));
   for (const s of slots) {
     const item = node("li");
     item.append(
@@ -351,6 +382,8 @@ function render() {
   $("share-box").hidden = true;
   $("reference").hidden = true;
   const ref = localReference || look.reference_url;
+  $("result-breakdown").append(referenceBoard.root);
+  referenceBoard.result(look, ref);
   if (ref) {
     $("reference").src = ref;
     $("reference").hidden = false;
@@ -833,54 +866,285 @@ function render() {
 }
 async function openLook(id) {
   if (!signed()) return;
-  look = await api("/api/looks/" + id);
+  stopSearchView();
+  const generation = pollGeneration;
+  const saved = await api("/api/looks/" + id);
+  if (generation !== pollGeneration || !window.__auth?.user) return;
+  look = saved;
   localReference = null;
   sessionStorage.setItem("lastLook", id);
   render();
 }
-async function poll(id) {
-  const generation = ++pollGeneration;
-  panel("progress");
-  $("stage").textContent = "Finding visually similar fashion products…";
-  const ref = localReference || $("image-url").value.trim();
-  $("progress-ref").hidden = !ref;
-  $("progress-ref").parentElement.hidden = !ref; // no photo: no thumbnail box
-  if (ref) $("progress-ref").src = ref;
-  sessionStorage.setItem("activeJob", id);
-  while (generation === pollGeneration && window.__auth?.user) {
-    const job = await api("/api/jobs/" + id);
-    const order = ["queued", "searching", "selecting", "refining"];
-    const at = order.indexOf(job.stage);
-    for (const li of $("steps").children) {
-      const i = order.indexOf(li.dataset.step);
-      li.className = at < 0 ? "" : i < at ? "done" : i === at ? "active" : "";
+let searchStartedAt = 0,
+  elapsedTimer = null,
+  searchActive = false;
+let runningPoll = null,
+  jobFlight = null;
+const referenceBoard = window.OutfitLoading.create({
+  edit: (id) => openEditor(id),
+  missing: () => {
+    const summary = [...$("result-state").querySelectorAll("summary")].find(
+      (n) => n.textContent === "Add a missing reference piece",
+    );
+    const details =
+      summary?.parentElement || $("result-state").querySelector("details");
+    if (details) {
+      details.open = true;
+      details.querySelector("summary")?.focus();
+      details.scrollIntoView({ block: "nearest" });
     }
-    $("stage").textContent =
+  },
+  priority: async (id, graphic) => {
+    const g = look?.groups.find((g) => g.id === id);
+    if (!g) return null;
+    return await patch(
       {
-        queued: "Waiting to search…",
-        searching: "Finding similar fashion products…",
-        selecting: "Comparing outfit details and checking your budget…",
-        refining: "Looking for closer matches within your budget…",
-      }[job.stage] || job.stage;
-    if (job.stage === "complete") {
-      sessionStorage.removeItem("activeJob");
-      look = await api("/api/looks/" + job.look_id);
-      sessionStorage.setItem("lastLook", look.id);
-      render();
-      message("Look created and saved. Review the detected categories.");
-      return;
-    }
-    if (job.stage === "failed") {
-      sessionStorage.removeItem("activeJob");
-      panel("input-panel");
-      throw new Error(job.error);
-    }
-    await new Promise((r) => setTimeout(r, 1500));
+        groups: [
+          {
+            id,
+            importance: 5,
+            automatic_importance: false,
+            ...(graphic
+              ? { attributes: { ...g.attributes, emblem: graphic } }
+              : {}),
+          },
+        ],
+      },
+      null,
+      "Reference priority saved.",
+    );
+  },
+});
+function updateSearchResume() {
+  const id = sessionStorage.getItem("activeJob");
+  $("resume-search").hidden = !id || !window.__auth?.user;
+  $("resume-search").onclick = () => poll(id);
+}
+function stopSearchView() {
+  pollGeneration++;
+  searchActive = false;
+  clearInterval(elapsedTimer);
+}
+function elapsedSearch() {
+  const seconds = Math.max(
+    0,
+    Math.floor((Date.now() - searchStartedAt) / 1000),
+  );
+  $("search-elapsed").textContent =
+    `Elapsed ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  if (seconds >= 45 && !$("search-problem").hidden) return;
+  if (seconds >= 45)
+    $("search-dependency").textContent =
+      "This is taking longer. The last confirmed stage is shown above; no completion estimate is available. Keep this page open to advance later stages. You may leave and resume the saved job.";
+}
+function startSearchView(context = {}) {
+  searchActive = true;
+  $("notice").hidden = true;
+  panel("progress");
+  if (!searchStartedAt || context.fresh) searchStartedAt = Date.now();
+  clearInterval(elapsedTimer);
+  elapsedTimer = setInterval(elapsedSearch, 1000);
+  elapsedSearch();
+  $("search-phase").textContent = "Provisional";
+  $("search-problem").hidden = true;
+  $("search-title").textContent = "Recreating your reference";
+  if (context.fresh) {
+    referenceBoard.reset();
+    $("progress-ref").removeAttribute("src");
+    $("progress-ref").hidden = true;
+    $("requested-pieces").replaceChildren();
+    $("search-dependency").textContent =
+      "Each stage advances when this page requests it. A request already sent may finish after you leave; later stages need you to return. Closing this tab is not a cancellation.";
+  }
+  $("loading-breakdown").append(referenceBoard.root);
+  const ref =
+    context.reference || localReference || $("image-url").value.trim();
+  if (ref) {
+    $("progress-ref").src = ref;
+    $("progress-ref").hidden = false;
+    $("progress-ref").onerror = () => {
+      $("progress-ref").hidden = true;
+      $("requested-pieces").textContent =
+        "Reference preview unavailable. Actual component regions will be shown only when available.";
+    };
+  }
+  if (context.budget != null)
+    $("progress-budget").textContent = money(context.budget);
+  else if (!$("progress-budget").textContent)
+    $("progress-budget").textContent = "Checking saved budget…";
+  if (!ref) {
+    $("requested-pieces").replaceChildren(node("h3", "Requested pieces"));
+    const ul = node("ul");
+    for (const c of context.components || [])
+      ul.append(node("li", c.label || c.category));
+    $("requested-pieces").append(
+      ul.childElementCount
+        ? ul
+        : node(
+            "p",
+            "Your saved request has no reference preview on this page.",
+          ),
+    );
+  }
+  if (context.fresh)
+    referenceBoard.update([], { reference: ref, photoFree: !ref });
+  $("stage").textContent =
+    context.stage ||
+    (!context.fresh
+      ? "Checking the saved job state."
+      : ref
+        ? "Identifying visible pieces."
+        : "Preparing your requested pieces.");
+}
+function showSearchProblem(title, text, retry, label = "Resume saved job") {
+  searchActive = false;
+  clearInterval(elapsedTimer);
+  $("search-problem").hidden = false;
+  $("search-phase").textContent = "Needs attention";
+  $("search-problem-title").textContent = title;
+  $("search-problem-text").textContent = text;
+  $("retry-search").textContent = label;
+  $("retry-search").onclick = () => Promise.resolve(retry()).catch(error);
+}
+function showJob(job) {
+  const qp = job.quality_progress || {};
+  const hasReference =
+    job.has_reference ?? !!$("progress-ref").getAttribute("src");
+  const stages = {
+    queued: hasReference
+      ? "Waiting to identify visible pieces."
+      : "Waiting to search requested pieces.",
+    searching: hasReference
+      ? "Identifying visible pieces and retrieving candidates."
+      : "Searching the pieces you requested.",
+    selecting:
+      "Inventory received. Comparing candidates and checking your budget.",
+    refining: "Comparing evidence and searching unresolved pieces.",
+    complete: "Search finished. Reviewing the saved result.",
+    failed: "Search stopped.",
+  };
+  const text = stages[job.stage] || "Waiting for the next confirmed stage.";
+  if ($("stage").textContent !== text) $("stage").textContent = text;
+  if (job.budget_cents != null)
+    $("progress-budget").textContent = money(job.budget_cents);
+  if (
+    !$("progress-ref").getAttribute("src") &&
+    job.requested_components?.length
+  ) {
+    const ul = node("ul");
+    for (const c of job.requested_components)
+      ul.append(node("li", c.label || c.category));
+    $("requested-pieces").replaceChildren(node("h3", "Requested pieces"), ul);
+  }
+  if (Array.isArray(job.reference_components))
+    referenceBoard.update(job.reference_components, {
+      reference: $("progress-ref").getAttribute("src"),
+      photoFree: !hasReference,
+      activeId: qp.current_component_id,
+      action: qp.current_action,
+      relationships: job.reference_relationships,
+    });
+  const order = ["queued", "searching", "selecting", "refining"];
+  for (const li of $("steps").children) {
+    const i = order.indexOf(li.dataset.step),
+      at = order.indexOf(job.stage);
+    li.className = at < 0 ? "" : i < at ? "done" : i === at ? "active" : "";
+    if (i === at) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
   }
 }
+function poll(id) {
+  if (runningPoll?.id === id && runningPoll.generation === pollGeneration)
+    return runningPoll.promise;
+  const generation = ++pollGeneration;
+  if (!searchActive) startSearchView();
+  sessionStorage.setItem("activeJob", id);
+  const current = () => generation === pollGeneration && !!window.__auth?.user;
+  const drive = async () => {
+    while (current()) {
+      let job;
+      try {
+        // A navigation/retry cannot overlap the prior advancing GET. Let any
+        // already-sent request settle; discarding UI work does not cancel it.
+        if (jobFlight) await jobFlight.catch(() => {});
+        if (!current()) return;
+        const flight = api("/api/jobs/" + id);
+        jobFlight = flight;
+        try {
+          job = await flight;
+        } finally {
+          if (jobFlight === flight) jobFlight = null;
+        }
+        if (!current()) return;
+        showJob(job);
+        if (job.stage === "failed") {
+          sessionStorage.removeItem("activeJob");
+          updateSearchResume();
+          showSearchProblem(
+            "Search could not finish",
+            job.error ||
+              "The provider could not complete this request. Reference details are retained above.",
+            () => {
+              stopSearchView();
+              panel("input-panel");
+            },
+            "Use this request to retry",
+          );
+          return;
+        }
+        if (job.stage === "complete") {
+          const saved = await api("/api/looks/" + job.look_id);
+          if (!current()) return;
+          sessionStorage.removeItem("activeJob");
+          updateSearchResume();
+          look = saved;
+          searchActive = false;
+          clearInterval(elapsedTimer);
+          sessionStorage.setItem("lastLook", look.id);
+          render();
+          referenceBoard.reflow();
+          message("Search saved. Review uncertainty and missing pieces.");
+          return;
+        }
+      } catch (e) {
+        if (!current()) return;
+        showSearchProblem(
+          "Connection interrupted",
+          (e.message || "Could not reach the saved job.") +
+            " The last confirmed inventory remains visible. Resume to check its actual state.",
+          () => poll(id),
+        );
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  };
+  const entry = { id, generation, promise: null };
+  entry.promise = drive().finally(() => {
+    if (runningPoll === entry) runningPoll = null;
+  });
+  runningPoll = entry;
+  return entry.promise;
+}
+$("leave-search").onclick = () => {
+  stopSearchView();
+  panel("input-panel");
+  setBusy(false);
+  updateSearchResume();
+  const id = sessionStorage.getItem("activeJob");
+  message(
+    "Left the search view. An already-sent request may finish; later stages wait for you to resume. This did not cancel the server request.",
+    false,
+    id && { text: "Resume saved job", fn: () => poll(id) },
+  );
+};
+let createOwner = null;
 $("create-form").onsubmit = async (e) => {
   e.preventDefault();
   if (!signed() || busy) return;
+  const owner = Symbol("create");
+  createOwner = owner;
+  const requestGeneration = pollGeneration;
   setBusy(true);
   try {
     let url = $("image-url").value.trim();
@@ -895,6 +1159,16 @@ $("create-form").onsubmit = async (e) => {
       details: requestDetails(),
       focus,
     });
+    const viewGeneration = pollGeneration;
+    startSearchView({
+      fresh: true,
+      reference: localReference || url,
+      budget: Math.round(Number($("budget").value) * 100),
+      components: requestDetails().components,
+      stage: file
+        ? "Uploading your reference photo."
+        : "Preparing your requested pieces.",
+    });
     let pending;
     try {
       pending = JSON.parse(sessionStorage.getItem("pendingCreate"));
@@ -905,7 +1179,7 @@ $("create-form").onsubmit = async (e) => {
           throw new Error("Choose a JPEG or PNG under 5 MB.");
         const data = new FormData();
         data.append("file", file);
-        message("Uploading photo with temporary access…");
+        $("stage").textContent = "Uploading your reference photo.";
         url = (await api("/api/uploads", data)).image_url;
       }
       if (
@@ -933,14 +1207,34 @@ $("create-form").onsubmit = async (e) => {
       };
       sessionStorage.setItem("pendingCreate", JSON.stringify(pending));
     }
+    if (viewGeneration !== pollGeneration || !window.__auth?.user) return;
     const job = await api("/api/looks", pending.body);
+    if (!window.__auth?.user) return;
     sessionStorage.setItem("activeJob", job.id);
+    updateSearchResume();
     sessionStorage.removeItem("pendingCreate");
+    if (viewGeneration !== pollGeneration || !window.__auth?.user) return;
     await poll(job.id);
   } catch (e) {
-    error(e);
+    if (
+      createOwner !== owner ||
+      requestGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
+    if (searchActive)
+      showSearchProblem(
+        "Could not start this search",
+        e.message,
+        () => {
+          stopSearchView();
+          panel("input-panel");
+        },
+        "Review request and retry",
+      );
+    else error(e);
   } finally {
-    setBusy(false);
+    if (createOwner === owner) setBusy(false);
   }
 };
 let focusRegion = null;
@@ -1132,7 +1426,8 @@ async function shrink(file) {
 let cameraStream = null;
 $("take-photo").onclick = async () => {
   const phone = matchMedia("(pointer: coarse)").matches;
-  if (phone || !navigator.mediaDevices?.getUserMedia) return $("camera").click();
+  if (phone || !navigator.mediaDevices?.getUserMedia)
+    return $("camera").click();
   try {
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 1280 }, height: { ideal: 1280 } },
@@ -1149,7 +1444,10 @@ $("take-photo").onclick = async () => {
 $("camera").onchange = () => {
   const file = $("camera").files[0];
   $("camera").value = "";
-  if (file) (file.size > 5 * 1024 * 1024 ? shrink(file) : Promise.resolve(file)).then(usePhoto);
+  if (file)
+    (file.size > 5 * 1024 * 1024 ? shrink(file) : Promise.resolve(file)).then(
+      usePhoto,
+    );
 };
 $("camera-snap").onclick = () => {
   const v = $("camera-video");
@@ -1338,7 +1636,8 @@ $("body-male").onclick = () => setMannequinBody("male");
 $("body-female").onclick = () => setMannequinBody("female");
 setMannequinBody(readMannequinBody());
 $("new-look").onclick = () => {
-  pollGeneration++;
+  stopSearchView();
+  updateSearchResume();
   seed = null;
   $("seed-label").hidden = true;
   panel("input-panel");
@@ -1346,10 +1645,13 @@ $("new-look").onclick = () => {
 };
 $("library").onclick = async () => {
   if (!signed()) return;
+  stopSearchView();
+  const generation = pollGeneration;
   try {
     panel("library-panel");
     $("saved-list").replaceChildren(node("p", "Loading saved looks…"));
     const list = await api("/api/me/looks");
+    if (generation !== pollGeneration || !window.__auth?.user) return;
     $("saved-list").replaceChildren();
     for (const l of list) {
       const card = node("article", null, "saved");
@@ -1385,7 +1687,21 @@ $("make-version").onclick = async () => {
 window.addEventListener("authchange", async ({ detail }) => {
   $("gate-signin").hidden = !!detail.user;
   if (!detail.user) {
-    pollGeneration++;
+    stopSearchView();
+    referenceBoard.reset();
+    if (localReference?.startsWith("blob:"))
+      URL.revokeObjectURL?.(localReference);
+    localReference = null;
+    $("reference").removeAttribute("src");
+    $("photo").value = "";
+    $("image-url").value = "";
+    showPreview(null);
+    $("progress-ref").removeAttribute("src");
+    $("requested-pieces").replaceChildren();
+    sessionStorage.removeItem("activeJob");
+    sessionStorage.removeItem("pendingCreate");
+    sessionStorage.removeItem("lastLook");
+    updateSearchResume();
     look = null;
     $("groups").replaceChildren();
     $("saved-list").replaceChildren();
@@ -1596,6 +1912,7 @@ async function acceptBudget(proposal) {
 async function fidelityAction(route, body) {
   if (!signed() || busy) return;
   const id = look.id;
+  const editGeneration = pollGeneration;
   setBusy(true);
   saveState("Updating outfit…");
   try {
@@ -1603,7 +1920,12 @@ async function fidelityAction(route, body) {
       revision: look.revision,
       ...body,
     });
-    if (look?.id !== id || !window.__auth?.user) return;
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     look = result;
     render();
     saveState("All changes saved");
@@ -1615,10 +1937,28 @@ async function fidelityAction(route, body) {
         : "Basket choice saved.",
     );
   } catch (e) {
-    if (look?.id !== id || !window.__auth?.user) return;
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     try {
-      look = await api("/api/looks/" + id);
+      const latest = await api("/api/looks/" + id);
+      if (
+        look?.id !== id ||
+        editGeneration !== pollGeneration ||
+        !window.__auth?.user
+      )
+        return;
+      look = latest;
     } catch {}
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     render();
     saveState("Update unavailable");
     message(e.message, true);
@@ -1707,17 +2047,29 @@ async function compareSavedPhoto(file) {
   if (file.size > 5 * 1024 * 1024)
     return message("Choose a photo under 5 MB.", true);
   const id = look.id;
+  const editGeneration = pollGeneration;
   setBusy(true);
   saveState("Comparing component images…");
   try {
     const form = new FormData();
     form.append("file", file);
     const upload = await api("/api/uploads", form);
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     const result = await api("/api/looks/" + id + "/assess", {
       revision: look.revision,
       image_url: upload.image_url,
     });
-    if (look?.id !== id || !window.__auth?.user) return;
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     look = result;
     render();
     saveState("Comparison finished");
@@ -1725,10 +2077,28 @@ async function compareSavedPhoto(file) {
       "Compared retained candidates. Review visible differences and uncertain details.",
     );
   } catch (e) {
-    if (look?.id !== id || !window.__auth?.user) return;
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     try {
-      look = await api("/api/looks/" + id);
+      const latest = await api("/api/looks/" + id);
+      if (
+        look?.id !== id ||
+        editGeneration !== pollGeneration ||
+        !window.__auth?.user
+      )
+        return;
+      look = latest;
     } catch {}
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     render();
     saveState("Comparison unavailable");
     message(e.message, true);
@@ -1740,6 +2110,7 @@ async function compareSavedPhoto(file) {
 async function recoverComponent(componentId) {
   if (!signed() || busy) return;
   const id = look.id;
+  const editGeneration = pollGeneration;
   setBusy(true);
   saveState("Searching for missing pieces…");
   try {
@@ -1747,7 +2118,12 @@ async function recoverComponent(componentId) {
       revision: look.revision,
       component_id: componentId,
     });
-    if (look?.id !== id || !window.__auth?.user) return;
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     look = result;
     render();
     saveState("Search finished");
@@ -1755,13 +2131,31 @@ async function recoverComponent(componentId) {
       "Search finished. Review remaining missing pieces and listing details.",
     );
   } catch (e) {
-    if (look?.id !== id || !window.__auth?.user) return;
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     // The search reserves a revision even when the provider fails.
     try {
-      look = await api("/api/looks/" + id);
+      const latest = await api("/api/looks/" + id);
+      if (
+        look?.id !== id ||
+        editGeneration !== pollGeneration ||
+        !window.__auth?.user
+      )
+        return;
+      look = latest;
     } catch {
       /* Reopen to refresh. */
     }
+    if (
+      look?.id !== id ||
+      editGeneration !== pollGeneration ||
+      !window.__auth?.user
+    )
+      return;
     render();
     saveState("Search unavailable");
     message(

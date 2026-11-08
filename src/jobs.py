@@ -206,19 +206,47 @@ def view(job):
             stopping_reason=job.get("code", "processing_interrupted"),
             message="Processing stopped; no further work is running.",
         )
-    return {
-        k: job[k]
-        for k in [
-            "id",
-            "stage",
-            "look_id",
-            "error",
-            "code",
-            "retry_after_s",
-            "quality_progress",
-        ]
-        if k in job
+    # Read-only inventory snapshot: never expose candidate pools, signed reference
+    # URLs, account identifiers or provider/model payloads while a job advances.
+    from .inventory import report
+
+    groups = job.get("groups", [])[:16]
+    inventory = report(groups)
+    for component, group in zip(inventory["components"], groups):
+        component.update(
+            label=group.get("label", group["category"]),
+            required=group.get("required", True),
+        )
+    result = {
+        "progress_contract": "loading-v1",
+        "has_reference": bool(job.get("request", {}).get("image_url")),
+        "progress_revision": job.get("updated_at"),
+        "budget_cents": job.get("request", {}).get("budget_cents"),
+        "reference_components": inventory["components"],
+        "reference_relationships": inventory["relationships"],
+        "requested_components": [
+            {k: c[k] for k in ("id", "category", "label", "quantity") if k in c}
+            for c in job.get("request", {}).get("components", []) or []
+        ],
+        "live_corrections_supported": False,
+        "provisional_candidates_available": False,
     }
+    result.update(
+        {
+            k: job[k]
+            for k in [
+                "id",
+                "stage",
+                "look_id",
+                "error",
+                "code",
+                "retry_after_s",
+                "quality_progress",
+            ]
+            if k in job
+        }
+    )
+    return result
 
 
 async def quality_result(job, *, emit=None, is_current=None):
