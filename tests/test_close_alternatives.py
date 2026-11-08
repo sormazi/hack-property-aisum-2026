@@ -434,3 +434,34 @@ class WallAllowance(unittest.IsolatedAsyncioTestCase):
         row = next(r for r in result["groups"] if r["id"] == "c")
         self.assertIsNone(row.get("selected_id"))
         self.assertEqual(row.get("recovery_stop_reason"), "search_time_allowance_reached")
+
+
+class ColorLightness(unittest.TestCase):
+    """Fresh run selected a navy half-zip for a pale baby-blue sweater; never again."""
+
+    def test_pale_blue_against_navy_is_a_conflict_even_if_model_says_match(self):
+        g = evidence(
+            piece("top"),
+            reference={"color": "Pale light blue"},
+            candidate={"color": "navy blue"},
+            differences=[minor("front closure", "full zip", "half zip")],
+        )
+        verdict = component(g["candidates"][0], g)
+        self.assertEqual(verdict["status"], "CONTRADICTION")
+        self.assertIn(
+            "color_lightness", [c["attribute"] for c in verdict["critical_conflicts"]]
+        )
+
+    def test_same_lightness_shade_and_multicolor_are_not_flagged(self):
+        g = evidence(
+            piece("top"),
+            reference={"color": "baby blue"},
+            candidate={"color": "light blue"},
+        )
+        self.assertEqual(component(g["candidates"][0], g)["status"], "MATCH")
+        g = evidence(
+            piece("skirt"),
+            reference={"color": "Pink, blue, purple, and black plaid"},
+            candidate={"color": "pale pink plaid"},
+        )
+        self.assertEqual(component(g["candidates"][0], g)["status"], "MATCH")

@@ -25,7 +25,7 @@ from .eligibility import assess, title_conflicts_with_type, reference_title_supp
 from .llm_client import chat
 from .precision import PrecisionEvidence, OutfitEvidence
 
-VERSION = "region-comparison-v4-close-alternative-scope"
+VERSION = "region-comparison-v5-close-alternative-lightness"
 GRADES = {"close": 3, "partial": 2, "poor": 1}
 AXES = [
     "type_structure",
@@ -125,12 +125,14 @@ CALIBRATION = (
     " open-front cardigan, tall boot versus low shoe), a clearly visible different"
     " neckline family on a top (high/mock/turtle versus crew/V/scoop), a plain exposed"
     " front versus a prominent graphic or slogan, a clearly different dominant color"
-    " family or pattern scheme (blue/pink plaid versus red/black plaid), fitted or"
+    " family or pattern scheme (blue/pink plaid versus red/black plaid), a large"
+    " lightness change within one hue (pale or baby blue versus navy, cream versus"
+    " brown, light gray versus charcoal), fitted or"
     " regular visible fit versus extreme bagginess, ordinary versus tactical belt, a"
     " different watch case shape. minor means the same kind of item with a detail a"
     " shopper would accept once told: a closure variant in the same position (full"
     " zip, half zip, placket), a moderate length or crop difference, rib width or knit"
-    " texture, a shade within the same color family, sole, heel, strap or lace details"
+    " texture, a slightly different shade at similar lightness, sole, heel, strap or lace details"
     " on the same boot style, neckline height within the same neckline family. Report"
     " every minor difference attributably and never escalate a minor difference to"
     " critical. When garment class, color family and defining structure correspond and"
@@ -442,6 +444,7 @@ class VisualSession:
             "region-comparison-v1",
             "region-comparison-v2-surface",
             "region-comparison-v3-precision-visible-scope",
+            "region-comparison-v4-close-alternative-scope",
         ):
             legacy_parts = deepcopy(key_parts)
             legacy_parts[2] = version

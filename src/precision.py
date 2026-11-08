@@ -125,6 +125,19 @@ def canonical_checks(attributes):
     return checked
 
 
+_LIGHT = re.compile(r"\b(pale|light|baby|pastel|ice|icy|powder|sky|cream|ivory|white)\b")
+_DARK = re.compile(r"\b(navy|dark|deep|charcoal|black|midnight|brown|chocolate|burgundy)\b")
+
+
+def lightness(color):
+    """light/dark for a single observed color; None when mixed or multicolor."""
+    text = (color or "").lower()
+    if not text or "," in text or " and " in text or "/" in text or "multi" in text:
+        return None
+    light, dark = bool(_LIGHT.search(text)), bool(_DARK.search(text))
+    return "light" if light and not dark else "dark" if dark and not light else None
+
+
 def policy_mode(override=None):
     from . import config
 
@@ -246,6 +259,10 @@ def component(product, group):
             pairs.append(("visible_graphics", ref["graphics"], cand["graphics"]))
         if ref["fit"] in {"fitted", "regular"} and cand["fit"] == "extreme_baggy":
             pairs.append(("visible_fit", ref["fit"], cand["fit"]))
+        ref_tone, cand_tone = lightness(ref.get("color")), lightness(cand.get("color"))
+        if ref_tone and cand_tone and ref_tone != cand_tone:
+            # Pale blue versus navy is a different visible color, not a shade.
+            pairs.append(("color_lightness", ref.get("color"), cand.get("color")))
         if ref["belt_style"] == "ordinary" and cand["belt_style"] == "tactical":
             pairs.append(("belt_hardware", ref["belt_style"], cand["belt_style"]))
         if (
