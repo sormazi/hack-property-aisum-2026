@@ -1,15 +1,20 @@
-/* 360° solid-mannequin outfit preview.
+/* 360° hologram mannequin with parametric garments.
  *
  * app.js calls window.__hologram.update(slots, lookId) after a look is rendered.
- * Everything WebGL lives here: one renderer, one scene, procedural bodies, garment
- * shells textured from the authenticated /api/looks/{lid}/garment/{pid} endpoint.
- * If Three.js or WebGL is unavailable the same panel shows a static DOM fallback.
+ * The body is one merged, smoothed surface built from a shared landmark skeleton;
+ * garments are template shells fitted to the same landmarks. Colour comes from the
+ * detection label first, then a k-means dominant colour of the sanitized product
+ * image, then neutral grey. No MCP or LLM call is made here.
  */
+
+import { colorFromLabel, templateForCategory } from "./garment-templates.js";
 
 const SPIN_SECONDS = 12;
 const RESUME_MS = 3000;
 const BODY_KEY = "outfitMannequinBody";
 const FALLBACK_NOTE = "3D preview is unavailable here. Showing the selected pieces.";
+const NEUTRAL = 0x8a8a86;
+const BODY_COLOR = 0x3fe7dc;
 
 const SLOT_LABELS = {
   head: "Hat",
@@ -30,81 +35,97 @@ const FALLBACK_RANK = {
   feet: 6,
 };
 
-/* Body proportions. Both forms share the same joint heights so a garment shell can
- * be rebuilt from either without re-authoring the profile. */
-const HIP_Y = 1.02;
-const WAIST_Y = 1.36;
-const CHEST_Y = 1.66;
-const SHOULDER_Y = 1.92;
-const NECK_Y = 2.0;
-const HEAD_Y = 2.24;
-const ANKLE_Y = 0.1;
+/* One shared skeleton for both bodies. Garment templates read these same heights
+ * and radii, so every crafted layer fits either mannequin. */
+const SKELETON = {
+  baseTop: 0.1,
+  ankleY: 0.2,
+  kneeY: 0.74,
+  hipY: 1.3,
+  waistY: 1.58,
+  chestY: 1.9,
+  shoulderY: 2.16,
+  neckY: 2.25,
+  headCenterY: 2.44,
+  headTopY: 2.61,
+};
 
 const BODY_SPECS = {
   male: {
-    hipR: 0.25,
-    waistR: 0.215,
+    shoulderR: 0.36,
     chestR: 0.3,
-    shoulderR: 0.335,
-    neckR: 0.082,
-    depth: 0.7,
-    legOffset: 0.125,
-    legTopR: 0.112,
-    kneeR: 0.075,
+    waistR: 0.25,
+    hipR: 0.27,
+    neckR: 0.078,
+    depth: 0.72,
+    shoulderX: 0.375,
+    shoulderCapR: 0.09,
+    armTopR: 0.082,
+    wristR: 0.047,
+    armLen: 0.8,
+    armOut: 0.17,
+    legTopR: 0.12,
+    kneeR: 0.082,
     ankleR: 0.06,
-    armR: 0.077,
-    armLen: 0.71,
-    shoulderX: 0.3,
-    armOut: 0.1,
-    footR: 0.056,
-    footLen: 0.235,
-    headR: 0.185,
-    headScale: [0.88, 1.08, 0.92],
+    legOffset: 0.15,
+    headR: 0.152,
+    headScale: [1.0, 1.1, 0.94],
+    footW: 0.115,
+    footL: 0.27,
   },
   female: {
-    hipR: 0.288,
-    waistR: 0.184,
-    chestR: 0.252,
-    shoulderR: 0.255,
-    neckR: 0.07,
+    shoulderR: 0.28,
+    chestR: 0.27,
+    waistR: 0.185,
+    hipR: 0.315,
+    neckR: 0.068,
     depth: 0.66,
-    legOffset: 0.108,
-    legTopR: 0.1,
-    kneeR: 0.066,
-    ankleR: 0.051,
-    armR: 0.062,
-    armLen: 0.69,
-    shoulderX: 0.225,
-    armOut: 0.115,
-    footR: 0.049,
-    footLen: 0.215,
-    headR: 0.176,
-    headScale: [0.88, 1.1, 0.92],
+    shoulderX: 0.3,
+    shoulderCapR: 0.075,
+    armTopR: 0.066,
+    wristR: 0.04,
+    armLen: 0.78,
+    armOut: 0.19,
+    legTopR: 0.11,
+    kneeR: 0.073,
+    ankleR: 0.052,
+    legOffset: 0.135,
+    headR: 0.148,
+    headScale: [1.0, 1.1, 0.94],
+    footW: 0.105,
+    footL: 0.25,
   },
 };
 
-/* Three.js is loaded through the import map, but asynchronously and without a
- * top-level await, so a slow CDN never delays auth.js or app.js. A blocked CDN
- * ends in the same static fallback as a browser without WebGL. */
 let THREE = null;
+let mergeGeometries = null;
 let threeState = "idle";
 let threeRequest = null;
+let sceneRequested = false;
 
 function loadThree() {
   if (threeRequest) return threeRequest;
   threeState = "loading";
   threeRequest = import("three")
-    .then((module) => {
-      THREE = module;
+    .then(async (three) => {
+      THREE = three;
+      try {
+        const utils = await import(
+          "three/addons/utils/BufferGeometryUtils.js"
+        );
+        mergeGeometries = utils.mergeGeometries;
+      } catch (error) {
+        console.warn(
+          "[hologram] geometry merge helper unavailable; drawing parts",
+          error,
+        );
+      }
       threeState = "ready";
       if (sceneRequested) applyScene();
     })
     .catch((error) => {
       threeState = "failed";
-      console.warn(
-        "[hologram] Three.js unavailable; using the static preview",
-        error,
-      );
+      console.warn("[hologram] Three.js unavailable; using the static preview", error);
       showFallback();
     });
   return threeRequest;
@@ -123,31 +144,69 @@ const BODY_VERT = `
   }
 `;
 
-const GARMENT_FRAG = `
-  uniform sampler2D uMap;
-  uniform vec2 uRegion;
+const BODY_FRAG = `
+  uniform vec3 uColor;
+  uniform float uTime;
+  uniform float uFlicker;
+  uniform float uOpacity;
   varying vec3 vLocal;
   varying vec3 vWorld;
   varying vec3 vNormalW;
   void main() {
-    float angle = atan(vLocal.x, vLocal.z);
-    float front = step(abs(angle), 1.5707963);
-    float frontU = clamp(angle / 3.14159265 + 0.5, 0.0, 1.0);
-    // The back half mirrors the same image around its own centre, so a 360°
-    // spin never lands on an empty side.
-    float shifted = angle > 0.0 ? angle - 3.14159265 : angle + 3.14159265;
-    float backU = clamp(shifted / 3.14159265 + 0.5, 0.0, 1.0);
-    float u = mix(backU, frontU, front);
-    float span = max(uRegion.y - uRegion.x, 0.0001);
-    float yN = clamp((vLocal.y - uRegion.x) / span, 0.0, 1.0);
-    vec4 tex = texture2D(uMap, vec2(u, yN));
-    if (tex.a < 0.06) discard;
-    float diff = 0.66 + 0.34 * max(
-      dot(normalize(vNormalW), normalize(vec3(0.35, 0.85, 0.55))), 0.0);
-    float dim = mix(0.76, 1.0, front);
-    gl_FragColor = vec4(tex.rgb * diff * dim, tex.a);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
+    vec3 viewDir = normalize(cameraPosition - vWorld);
+    float facing = abs(dot(normalize(vNormalW), viewDir));
+    float fres = pow(1.0 - clamp(facing, 0.0, 1.0), 2.2);
+    float scan = 0.84 + 0.16 * sin(vLocal.y * 110.0 - uTime * 4.0);
+    float flick = mix(
+      1.0,
+      0.94 + 0.04 * sin(uTime * 17.0) + 0.02 * sin(uTime * 7.0),
+      uFlicker
+    );
+    vec3 col = uColor * (0.20 + 1.5 * fres) * scan * flick;
+    float alpha = (0.07 + 0.50 * fres) * uOpacity;
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
+const GARMENT_FRAG = `
+  uniform vec3 uColor;
+  uniform float uTime;
+  uniform float uFlicker;
+  uniform float uOpacity;
+  uniform float uTint;
+  varying vec3 vLocal;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  void main() {
+    vec3 viewDir = normalize(cameraPosition - vWorld);
+    float facing = abs(dot(normalize(vNormalW), viewDir));
+    float fres = pow(1.0 - clamp(facing, 0.0, 1.0), 2.0);
+    float scan = 0.975 + 0.025 * sin(vLocal.y * 150.0 - uTime * 3.5);
+    float flick = mix(1.0, 0.98 + 0.02 * sin(uTime * 13.0), uFlicker);
+    vec3 tinted = mix(uColor, vec3(0.55, 0.95, 0.92), uTint);
+    vec3 col = tinted * (0.72 + 0.35 * fres) * scan * flick;
+    gl_FragColor = vec4(col, uOpacity);
+  }
+`;
+
+const BASE_VERT = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const BASE_FRAG = `
+  varying vec2 vUv;
+  uniform float uTime;
+  void main() {
+    float d = length(vUv - vec2(0.5)) * 2.0;
+    float glow = smoothstep(1.0, 0.15, d) * 0.32;
+    float ring = smoothstep(0.55, 0.66, d) * (1.0 - smoothstep(0.74, 0.88, d));
+    float pulse = 0.8 + 0.2 * sin(uTime * 2.0);
+    vec3 col = vec3(0.18, 0.95, 0.90) * (glow + ring * 1.5) * pulse;
+    gl_FragColor = vec4(col, (glow + ring) * pulse);
   }
 `;
 
@@ -174,17 +233,19 @@ let renderer = null;
 let scene = null;
 let camera = null;
 let mannequin = null;
+let baseGroup = null;
 let bodyGroup = null;
 let bodyGeometries = [];
-let baseGroup = null;
-let bodyMaterial = null;
+let bodySolidMaterial = null;
+let bodyGlowMaterial = null;
+let sharedTime = null;
+let sharedFlicker = null;
 
 let currentSlots = [];
 let lookId = null;
-let sceneRequested = false;
-let garmentCache = new Map();
 let garmentMeshes = [];
 let garmentMaterials = [];
+const colorCache = new Map();
 
 let raf = 0;
 let lastFrame = 0;
@@ -205,252 +266,633 @@ function writeBody(value) {
   try {
     localStorage.setItem(BODY_KEY, value);
   } catch {
-    /* Storage can be unavailable in private windows; the default still works. */
+    /* Private windows can disable storage; the default still works. */
   }
 }
 
-function buildBody(group) {
-  const spec = BODY_SPECS[bodyChoice];
-  const geometries = [];
+/* ---------- geometry helpers ---------- */
 
-  function add(geometry) {
-    group.add(new THREE.Mesh(geometry, bodyMaterial));
-    geometries.push(geometry);
-  }
-
-  const torsoPoints = [
-    new THREE.Vector2(spec.hipR * 0.84, HIP_Y - 0.06),
-    new THREE.Vector2(spec.hipR, HIP_Y + 0.02),
-    new THREE.Vector2(spec.waistR, WAIST_Y),
-    new THREE.Vector2(spec.chestR, CHEST_Y),
-    new THREE.Vector2(spec.shoulderR, SHOULDER_Y - 0.04),
-    new THREE.Vector2(spec.neckR * 1.7, SHOULDER_Y + 0.01),
-  ];
-  const torso = new THREE.LatheGeometry(torsoPoints, 40);
-  torso.scale(1, 1, spec.depth);
-  add(torso);
-
-  const neck = new THREE.CylinderGeometry(
-    spec.neckR,
-    spec.neckR * 1.15,
-    NECK_Y - (SHOULDER_Y - 0.03),
-    16,
+function smoothProfile(points, samples = 36) {
+  const curve = new THREE.CatmullRomCurve3(
+    points.map(
+      ([radius, y]) =>
+        new THREE.Vector3(Math.max(0.002, radius), y, 0),
+    ),
   );
-  neck.translate(0, (SHOULDER_Y - 0.03 + NECK_Y) / 2, 0);
-  add(neck);
+  const out = [];
+  for (let i = 0; i <= samples; i += 1) {
+    const p = curve.getPoint(i / samples);
+    out.push(new THREE.Vector2(Math.max(0.002, p.x), p.y));
+  }
+  return out;
+}
 
-  const head = new THREE.SphereGeometry(spec.headR, 28, 20);
+function lathe(points, segments = 48, phiStart = 0, phiLength = Math.PI * 2) {
+  const geometry = new THREE.LatheGeometry(
+    smoothProfile(points),
+    segments,
+    phiStart,
+    phiLength,
+  );
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function legProfile(spec, bottomY, inflation) {
+  if (bottomY <= SKELETON.kneeY + 0.02) {
+    return [
+      [spec.ankleR * inflation, bottomY],
+      [spec.ankleR * inflation * 1.5, SKELETON.ankleY + 0.08],
+      [spec.kneeR * inflation * 1.12, SKELETON.kneeY - 0.12],
+      [spec.kneeR * inflation, SKELETON.kneeY],
+      [spec.legTopR * inflation * 0.9, SKELETON.hipY - 0.22],
+      [spec.legTopR * inflation, SKELETON.hipY - 0.01],
+      [spec.legTopR * inflation * 0.94, SKELETON.hipY + 0.08],
+    ];
+  }
+  return [
+    [spec.legTopR * inflation * 1.12, bottomY],
+    [spec.legTopR * inflation * 1.05, bottomY + 0.06],
+    [spec.legTopR * inflation, SKELETON.hipY - 0.01],
+    [spec.legTopR * inflation * 0.94, SKELETON.hipY + 0.08],
+  ];
+}
+
+/* ---------- body ---------- */
+
+function buildBodyParts(spec) {
+  const parts = [];
+  const push = (geometry) => {
+    geometry.computeVertexNormals();
+    parts.push(geometry);
+  };
+
+  const torso = lathe(
+    [
+      [spec.hipR * 0.9, SKELETON.hipY - 0.08],
+      [spec.hipR, SKELETON.hipY + 0.04],
+      [spec.waistR, SKELETON.waistY],
+      [spec.chestR, SKELETON.chestY],
+      [spec.shoulderR, SKELETON.shoulderY - 0.04],
+      [spec.shoulderR * 0.93, SKELETON.shoulderY],
+      [spec.neckR * 1.8, SKELETON.shoulderY + 0.03],
+    ],
+    56,
+  );
+  torso.scale(1, 1, spec.depth);
+  push(torso);
+
+  const neck = lathe(
+    [
+      [spec.neckR * 1.15, SKELETON.shoulderY - 0.02],
+      [spec.neckR, SKELETON.neckY],
+      [spec.neckR * 0.95, SKELETON.headCenterY - spec.headR * 0.45],
+    ],
+    24,
+  );
+  push(neck);
+
+  const head = new THREE.SphereGeometry(spec.headR, 32, 24);
   head.scale(spec.headScale[0], spec.headScale[1], spec.headScale[2]);
-  head.translate(0, HEAD_Y, 0);
-  add(head);
+  head.translate(0, SKELETON.headCenterY, 0);
+  push(head);
 
   for (const side of [-1, 1]) {
-    const legLen = HIP_Y - ANKLE_Y;
-    const leg = new THREE.CylinderGeometry(
-      spec.legTopR,
-      spec.ankleR,
-      legLen,
-      20,
-    );
-    leg.scale(1, 1, 0.92);
-    leg.translate(side * spec.legOffset, ANKLE_Y + legLen / 2, 0);
-    add(leg);
+    const leg = lathe(legProfile(spec, SKELETON.ankleY, 1), 36);
+    leg.scale(1, 1, 0.94);
+    leg.translate(side * spec.legOffset, 0, 0);
+    push(leg);
 
     const foot = new THREE.CapsuleGeometry(
-      spec.footR,
-      Math.max(0.01, spec.footLen - spec.footR * 2),
-      4,
-      10,
+      spec.footW * 0.5,
+      Math.max(0.01, spec.footL - spec.footW),
+      6,
+      12,
     );
     foot.rotateX(Math.PI / 2);
-    foot.scale(1, 0.82, 1);
-    foot.translate(side * spec.legOffset, 0.076, 0.052);
-    add(foot);
-
-    const angle = side * spec.armOut;
-    const arm = new THREE.CapsuleGeometry(
-      spec.armR,
-      Math.max(0.01, spec.armLen - spec.armR * 2),
-      4,
-      10,
+    foot.scale(1, 0.62, 1);
+    foot.translate(
+      side * spec.legOffset,
+      SKELETON.baseTop + spec.footW * 0.55,
+      0.055,
     );
-    arm.rotateZ(angle);
-    arm.translate(
-      side * spec.shoulderX + Math.sin(angle) * spec.armLen * 0.5,
-      SHOULDER_Y - Math.cos(angle) * spec.armLen * 0.5,
-      0,
-    );
-    add(arm);
+    push(foot);
 
-    const hand = new THREE.SphereGeometry(spec.armR * 1.15, 14, 10);
-    hand.scale(0.9, 1.3, 0.85);
+    const sole = new THREE.BoxGeometry(spec.footW * 0.95, 0.035, spec.footL * 0.92);
+    sole.translate(side * spec.legOffset, SKELETON.baseTop + 0.0175, 0.055);
+    push(sole);
+
+    const arm = lathe(
+      [
+        [spec.wristR, -spec.armLen],
+        [spec.wristR * 1.2, -spec.armLen + 0.06],
+        [spec.armTopR * 0.92, -spec.armLen * 0.55],
+        [spec.armTopR, -0.03],
+        [spec.armTopR * 0.96, 0],
+      ],
+      28,
+    );
+    arm.rotateZ(side * spec.armOut);
+    arm.translate(side * spec.shoulderX, SKELETON.shoulderY, 0);
+    push(arm);
+
+    const hand = new THREE.SphereGeometry(spec.wristR * 1.35, 16, 12);
+    hand.scale(0.9, 1.35, 0.85);
     hand.translate(
-      side * spec.shoulderX + Math.sin(angle) * spec.armLen,
-      SHOULDER_Y - Math.cos(angle) * spec.armLen,
+      side * spec.shoulderX + side * Math.sin(spec.armOut) * spec.armLen,
+      SKELETON.shoulderY - Math.cos(spec.armOut) * spec.armLen,
       0,
     );
-    add(hand);
+    push(hand);
 
-    const shoulder = new THREE.SphereGeometry(spec.armR * 1.12, 16, 12);
-    shoulder.translate(
-      side * (spec.shoulderX - 0.012),
-      SHOULDER_Y - 0.02,
-      0,
-    );
-    add(shoulder);
+    const shoulder = new THREE.SphereGeometry(spec.shoulderCapR, 20, 14);
+    shoulder.scale(1.1, 0.9, 1);
+    shoulder.translate(side * spec.shoulderX, SKELETON.shoulderY - 0.03, 0);
+    push(shoulder);
   }
-
-  return geometries;
+  return parts;
 }
 
-function torsoShell(spec, inflation, extraDown) {
-  const bottom = HIP_Y - extraDown;
-  const points = [
-    new THREE.Vector2(spec.hipR * inflation * 0.96, bottom),
-    new THREE.Vector2(spec.hipR * inflation, HIP_Y + 0.02),
-    new THREE.Vector2(spec.waistR * inflation, WAIST_Y),
-    new THREE.Vector2(spec.chestR * inflation, CHEST_Y),
-    new THREE.Vector2(spec.shoulderR * inflation, SHOULDER_Y - 0.05),
-    new THREE.Vector2(spec.neckR * 1.9, SHOULDER_Y - 0.01),
-  ];
-  const geometry = new THREE.LatheGeometry(points, 44);
-  geometry.scale(1, 1, spec.depth);
-  return { geometries: [geometry], region: [bottom, SHOULDER_Y - 0.01] };
+function rebuildBody() {
+  if (!mannequin) return;
+  if (bodyGroup) {
+    mannequin.remove(bodyGroup);
+    for (const geometry of bodyGeometries) geometry.dispose();
+  }
+  bodyGroup = new THREE.Group();
+  bodyGeometries = [];
+  const parts = buildBodyParts(BODY_SPECS[bodyChoice]);
+  let merged = null;
+  if (mergeGeometries) {
+    try {
+      merged = mergeGeometries(parts, false);
+    } catch (error) {
+      console.warn("[hologram] body merge failed; drawing parts", error);
+    }
+  }
+  if (merged) {
+    for (const geometry of parts) geometry.dispose();
+    bodyGeometries.push(merged);
+    addBodyMesh(merged);
+  } else {
+    for (const geometry of parts) {
+      bodyGeometries.push(geometry);
+      addBodyMesh(geometry);
+    }
+  }
+  mannequin.add(bodyGroup);
 }
 
-/* A cropped outer layer: it covers the chest and shoulders but leaves the
- * lower shirt visible, so both selected pieces read on the mannequin. */
-function outerShell(spec) {
-  const bottom = WAIST_Y - 0.04;
-  const points = [
-    new THREE.Vector2(spec.waistR * 1.17, bottom),
-    new THREE.Vector2(spec.waistR * 1.18, WAIST_Y),
-    new THREE.Vector2(spec.chestR * 1.17, CHEST_Y),
-    new THREE.Vector2(spec.shoulderR * 1.14, SHOULDER_Y - 0.05),
-    new THREE.Vector2(spec.neckR * 2.0, SHOULDER_Y - 0.01),
-  ];
-  const geometry = new THREE.LatheGeometry(points, 44);
-  geometry.scale(1, 1, spec.depth);
-  return { geometries: [geometry], region: [bottom, SHOULDER_Y - 0.01] };
+function addBodyMesh(geometry) {
+  const solid = new THREE.Mesh(geometry, bodySolidMaterial);
+  solid.renderOrder = 0;
+  const glow = new THREE.Mesh(geometry, bodyGlowMaterial);
+  glow.renderOrder = 1;
+  bodyGroup.add(solid, glow);
 }
 
-function legsShell(spec, inflation) {
-  const top = HIP_Y + 0.02;
-  const bottom = ANKLE_Y;
-  const length = top - bottom;
-  const geometry = new THREE.CylinderGeometry(
-    spec.legTopR * inflation,
-    spec.ankleR * inflation * 1.05,
-    length,
-    22,
+/* ---------- parametric garments ---------- */
+
+function torsoShell(spec, inflation, bottomY, openFront) {
+  const points =
+    bottomY < SKELETON.hipY - 0.02
+      ? [
+          [spec.hipR * inflation * 0.95, bottomY],
+          [spec.hipR * inflation, SKELETON.hipY + 0.03],
+          [spec.waistR * inflation, SKELETON.waistY],
+          [spec.chestR * inflation, SKELETON.chestY],
+          [spec.shoulderR * inflation, SKELETON.shoulderY - 0.05],
+          [spec.shoulderR * inflation * 0.94, SKELETON.shoulderY],
+          [spec.neckR * 1.9, SKELETON.shoulderY + 0.02],
+        ]
+      : [
+          [spec.waistR * inflation * 1.02, bottomY],
+          [spec.waistR * inflation, SKELETON.waistY],
+          [spec.chestR * inflation, SKELETON.chestY],
+          [spec.shoulderR * inflation, SKELETON.shoulderY - 0.05],
+          [spec.shoulderR * inflation * 0.94, SKELETON.shoulderY],
+          [spec.neckR * 1.9, SKELETON.shoulderY + 0.02],
+        ];
+  const geometry = lathe(
+    points,
+    52,
+    openFront ? 0.25 : 0,
+    openFront ? Math.PI * 2 - 0.5 : Math.PI * 2,
   );
-  geometry.scale(1, 1, 0.93);
-  geometry.translate(spec.legOffset, bottom + length / 2, 0);
-  const other = geometry.clone();
-  other.translate(-2 * spec.legOffset, 0, 0);
-  return { geometries: [geometry, other], region: [bottom, top] };
+  geometry.scale(1, 1, spec.depth);
+  return geometry;
 }
 
-function feetShell(spec, inflation) {
-  const radius = spec.footR * inflation;
-  const length = spec.footLen * inflation;
-  const geometry = new THREE.CapsuleGeometry(
-    radius,
-    Math.max(0.01, length - radius * 2),
-    4,
-    12,
+function coatShell(spec, openFront = true) {
+  const geometry = lathe(
+    [
+      [spec.hipR * 1.28, SKELETON.kneeY + 0.02],
+      [spec.hipR * 1.18, SKELETON.hipY],
+      [spec.waistR * 1.12, SKELETON.waistY],
+      [spec.chestR * 1.08, SKELETON.chestY],
+      [spec.shoulderR * 1.05, SKELETON.shoulderY - 0.05],
+      [spec.shoulderR * 1.05 * 0.94, SKELETON.shoulderY],
+      [spec.neckR * 1.9, SKELETON.shoulderY + 0.02],
+    ],
+    56,
+    openFront ? 0.25 : 0,
+    openFront ? Math.PI * 2 - 0.5 : Math.PI * 2,
+  );
+  geometry.scale(1, 1, spec.depth);
+  return geometry;
+}
+
+function sleeve(spec, side, length, inflation = 1.12) {
+  const geometry = lathe(
+    [
+      [spec.wristR * inflation, -length],
+      [spec.wristR * inflation * 1.18, -length + 0.05],
+      [spec.armTopR * inflation * 1.02, -length * 0.55],
+      [spec.armTopR * inflation, -0.02],
+      [spec.armTopR * inflation * 0.97, 0],
+    ],
+    24,
+  );
+  geometry.rotateZ(side * spec.armOut);
+  geometry.translate(side * spec.shoulderX, SKELETON.shoulderY, 0);
+  return geometry;
+}
+
+function cuff(spec, side, length, inflation = 1.12) {
+  const radius = spec.wristR * inflation * 1.1;
+  const geometry = new THREE.CylinderGeometry(radius, radius, 0.045, 18, 1, true);
+  geometry.translate(0, -length, 0);
+  geometry.rotateZ(side * spec.armOut);
+  geometry.translate(side * spec.shoulderX, SKELETON.shoulderY, 0);
+  return geometry;
+}
+
+function collar(spec) {
+  const geometry = new THREE.TorusGeometry(
+    spec.neckR * 1.55,
+    spec.neckR * 0.28,
+    8,
+    24,
   );
   geometry.rotateX(Math.PI / 2);
-  geometry.scale(1, 0.95, 1);
-  geometry.translate(spec.legOffset, 0.078, 0.052);
-  const other = geometry.clone();
-  other.translate(-2 * spec.legOffset, 0, 0);
-  return {
-    geometries: [geometry, other],
-    region: [0.078 - radius * 0.95, 0.078 + radius * 0.95],
-  };
+  geometry.translate(0, SKELETON.shoulderY + 0.01, 0);
+  return geometry;
 }
 
-function headShell(spec) {
-  const radius = spec.headR * 1.1;
-  const geometry = new THREE.SphereGeometry(
-    radius,
-    26,
-    14,
-    0,
-    Math.PI * 2,
-    0,
-    Math.PI * 0.46,
-  );
-  geometry.scale(spec.headScale[0], spec.headScale[1], spec.headScale[2]);
-  geometry.translate(0, HEAD_Y, 0);
-  const top = HEAD_Y + radius * spec.headScale[1];
-  const bottom =
-    HEAD_Y + radius * spec.headScale[1] * Math.cos(Math.PI * 0.46);
-  return { geometries: [geometry], region: [bottom, top] };
+function lapels(spec) {
+  const parts = [];
+  for (const side of [-1, 1]) {
+    const geometry = new THREE.BoxGeometry(0.06, 0.3, 0.025);
+    geometry.rotateZ(side * 0.22);
+    geometry.translate(
+      side * spec.chestR * 0.55,
+      SKELETON.chestY + 0.05,
+      spec.depth * spec.chestR * 0.92,
+    );
+    parts.push(geometry);
+  }
+  return parts;
 }
 
-function glassesShell(spec) {
-  const radius = spec.headR * 1.18;
-  const geometry = new THREE.CylinderGeometry(
-    radius,
-    radius,
-    0.065,
+function legGarment(spec, side, inflation, bottomY) {
+  const geometry = lathe(legProfile(spec, bottomY, inflation), 28);
+  geometry.scale(1, 1, 0.94);
+  geometry.translate(side * spec.legOffset, 0, 0);
+  return geometry;
+}
+
+function hipShell(spec, inflation, topY = SKELETON.waistY + 0.02) {
+  const geometry = lathe(
+    [
+      [spec.hipR * inflation * 0.95, SKELETON.hipY - 0.04],
+      [spec.hipR * inflation, SKELETON.hipY + 0.04],
+      [spec.waistR * inflation, topY],
+    ],
     32,
-    1,
-    true,
-    -Math.PI * 0.42,
-    Math.PI * 0.84,
   );
-  geometry.scale(spec.headScale[0], 1, spec.headScale[2]);
-  geometry.translate(0, HEAD_Y + 0.02, 0);
-  return {
-    geometries: [geometry],
-    region: [HEAD_Y - 0.012, HEAD_Y + 0.053],
+  geometry.scale(1, 1, spec.depth);
+  return geometry;
+}
+
+function skirtShell(spec, inflation, topY, bottomY) {
+  const geometry = lathe(
+    [
+      [spec.hipR * 1.55 * inflation, bottomY],
+      [spec.hipR * 1.25 * inflation, SKELETON.hipY],
+      [spec.waistR * 1.1 * inflation, topY],
+    ],
+    48,
+  );
+  geometry.scale(1, 1, spec.depth * 1.05);
+  return geometry;
+}
+
+function shoeParts(spec, side) {
+  const parts = [];
+  const foot = new THREE.CapsuleGeometry(
+    spec.footW * 0.55,
+    Math.max(0.01, spec.footL * 0.8 - spec.footW * 1.1),
+    6,
+    12,
+  );
+  foot.rotateX(Math.PI / 2);
+  foot.scale(1, 0.9, 1);
+  foot.translate(
+    side * spec.legOffset,
+    SKELETON.baseTop + spec.footW * 0.62,
+    0.065,
+  );
+  parts.push(foot);
+  const sole = new THREE.BoxGeometry(spec.footW * 1.05, 0.04, spec.footL * 0.95);
+  sole.translate(side * spec.legOffset, SKELETON.baseTop + 0.02, 0.06);
+  parts.push(sole);
+  return parts;
+}
+
+function hatParts(spec) {
+  const parts = [];
+  const brimY = SKELETON.headCenterY + spec.headR * spec.headScale[1] * 0.55;
+  const brim = new THREE.CylinderGeometry(
+    spec.headR * 1.55,
+    spec.headR * 1.55,
+    0.02,
+    32,
+  );
+  brim.translate(0, brimY, 0);
+  parts.push(brim);
+  const crownH = spec.headR * 0.85;
+  const crown = new THREE.CylinderGeometry(
+    spec.headR * 0.88,
+    spec.headR * 1.02,
+    crownH,
+    28,
+  );
+  crown.translate(0, brimY + crownH / 2, 0);
+  parts.push(crown);
+  return parts;
+}
+
+function glassesParts(spec) {
+  const parts = [];
+  const radius = spec.headR * 0.26;
+  const y = SKELETON.headCenterY + spec.headR * 0.08;
+  const z = spec.headR * spec.headScale[2] * 0.92;
+  for (const side of [-1, 1]) {
+    const lens = new THREE.TorusGeometry(radius, 0.009, 8, 20);
+    lens.translate(side * spec.headR * 0.38, y, z);
+    parts.push(lens);
+  }
+  const bridge = new THREE.CylinderGeometry(0.008, 0.008, spec.headR * 0.34, 8);
+  bridge.rotateZ(Math.PI / 2);
+  bridge.translate(0, y, z);
+  parts.push(bridge);
+  for (const side of [-1, 1]) {
+    const temple = new THREE.CylinderGeometry(0.007, 0.007, spec.headR * 0.55, 8);
+    temple.rotateX(Math.PI / 2);
+    temple.translate(side * spec.headR * 0.62, y, z - spec.headR * 0.25);
+    parts.push(temple);
+  }
+  return parts;
+}
+
+function buildTemplate(template, spec) {
+  const parts = [];
+  const addSleeves = (ratio, inflation = 1.12, withCuff = false) => {
+    for (const side of [-1, 1]) {
+      parts.push(sleeve(spec, side, spec.armLen * ratio, inflation));
+      if (withCuff) parts.push(cuff(spec, side, spec.armLen * ratio, inflation));
+    }
   };
+  switch (template) {
+    case "tshirt":
+      parts.push(torsoShell(spec, 1.06, SKELETON.hipY - 0.02, false));
+      addSleeves(0.3);
+      parts.push(collar(spec));
+      break;
+    case "shirt":
+      parts.push(torsoShell(spec, 1.06, SKELETON.hipY - 0.02, false));
+      addSleeves(0.98);
+      parts.push(collar(spec));
+      break;
+    case "sweater":
+      parts.push(torsoShell(spec, 1.07, SKELETON.hipY - 0.02, false));
+      addSleeves(0.98, 1.13, true);
+      parts.push(collar(spec));
+      break;
+    case "cardigan":
+      parts.push(torsoShell(spec, 1.07, SKELETON.waistY - 0.04, true));
+      addSleeves(0.98, 1.13);
+      break;
+    case "jacket":
+      parts.push(torsoShell(spec, 1.09, SKELETON.waistY - 0.05, true));
+      addSleeves(0.98, 1.14);
+      parts.push(...lapels(spec));
+      break;
+    case "coat":
+      parts.push(coatShell(spec, true));
+      addSleeves(0.98, 1.14);
+      parts.push(...lapels(spec));
+      break;
+    case "vest":
+      parts.push(torsoShell(spec, 1.07, SKELETON.hipY - 0.02, false));
+      parts.push(collar(spec));
+      break;
+    case "tank":
+      parts.push(torsoShell(spec, 1.06, SKELETON.hipY - 0.02, false));
+      break;
+    case "dress":
+      parts.push(torsoShell(spec, 1.06, SKELETON.hipY - 0.02, false));
+      parts.push(skirtShell(spec, 1.06, SKELETON.waistY, SKELETON.kneeY));
+      break;
+    case "jumpsuit":
+      parts.push(torsoShell(spec, 1.06, SKELETON.hipY - 0.02, false));
+      addSleeves(0.98, 1.12);
+      for (const side of [-1, 1]) {
+        parts.push(legGarment(spec, side, 1.08, SKELETON.ankleY));
+      }
+      break;
+    case "pants":
+      parts.push(hipShell(spec, 1.07));
+      for (const side of [-1, 1]) {
+        parts.push(legGarment(spec, side, 1.08, SKELETON.ankleY));
+      }
+      break;
+    case "shorts":
+      parts.push(hipShell(spec, 1.07));
+      for (const side of [-1, 1]) {
+        parts.push(legGarment(spec, side, 1.1, SKELETON.hipY - 0.3));
+      }
+      break;
+    case "skirt":
+      parts.push(skirtShell(spec, 1.08, SKELETON.waistY, SKELETON.kneeY));
+      break;
+    case "leggings":
+      parts.push(hipShell(spec, 1.03));
+      for (const side of [-1, 1]) {
+        parts.push(legGarment(spec, side, 1.03, SKELETON.ankleY));
+      }
+      break;
+    case "shoe":
+      for (const side of [-1, 1]) parts.push(...shoeParts(spec, side));
+      break;
+    case "hat":
+      parts.push(...hatParts(spec));
+      break;
+    case "glasses":
+      parts.push(...glassesParts(spec));
+      break;
+    default:
+      return [];
+  }
+  for (const geometry of parts) geometry.computeVertexNormals();
+  return parts;
 }
 
-function fullShell(spec) {
-  const hem = HIP_Y - 0.52;
-  const points = [
-    new THREE.Vector2(spec.hipR * 1.36, hem),
-    new THREE.Vector2(spec.hipR * 1.2, HIP_Y - 0.12),
-    new THREE.Vector2(spec.hipR * 1.12, HIP_Y + 0.02),
-    new THREE.Vector2(spec.waistR * 1.14, WAIST_Y),
-    new THREE.Vector2(spec.chestR * 1.1, CHEST_Y),
-    new THREE.Vector2(spec.shoulderR * 1.06, SHOULDER_Y - 0.05),
-    new THREE.Vector2(spec.neckR * 1.9, SHOULDER_Y - 0.01),
-  ];
-  const geometry = new THREE.LatheGeometry(points, 48);
-  geometry.scale(1, 1, spec.depth * 1.02);
-  return { geometries: [geometry], region: [hem, SHOULDER_Y - 0.01] };
-}
+/* ---------- colour ---------- */
 
-function shellFor(slot) {
-  const spec = BODY_SPECS[bodyChoice];
-  if (slot === "torso") return torsoShell(spec, 1.075, 0.02);
-  if (slot === "outer") return outerShell(spec);
-  if (slot === "legs") return legsShell(spec, 1.14);
-  if (slot === "feet") return feetShell(spec, 1.16);
-  if (slot === "head") return headShell(spec);
-  if (slot === "face") return glassesShell(spec);
-  if (slot === "full") return fullShell(spec);
-  return null;
-}
-
-function makeGarmentMaterial(texture, region) {
+function makeGarmentMaterial(color) {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uMap: { value: texture },
-      uRegion: { value: new THREE.Vector2(region[0], region[1]) },
+      uColor: { value: new THREE.Color(color) },
+      uTime: sharedTime,
+      uFlicker: sharedFlicker,
+      uOpacity: { value: 0.94 },
+      uTint: { value: 0.12 },
     },
     vertexShader: BODY_VERT,
     fragmentShader: GARMENT_FRAG,
-    transparent: false,
+    transparent: true,
     depthWrite: true,
-    side: THREE.FrontSide,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 }
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Product image failed to load"));
+    image.src = url;
+  });
+}
+
+function dominantColor(image) {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(image, 0, 0, size, size);
+  const data = ctx.getImageData(0, 0, size, size).data;
+  const pixels = [];
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (data[i + 3] < 128) continue; // transparent background
+    const max = Math.max(r, g, b);
+    if (max >= 225 && max - Math.min(r, g, b) <= 28) continue; // near-white
+    pixels.push([r, g, b]);
+  }
+  if (pixels.length < 8) return NEUTRAL;
+
+  // k-means, k=3; the largest cluster is the garment's dominant colour.
+  const k = 3;
+  const centers = [];
+  for (let c = 0; c < k; c += 1) {
+    const pick = pixels[Math.floor((c * pixels.length) / k)];
+    centers.push([pick[0], pick[1], pick[2]]);
+  }
+  const counts = new Array(k).fill(0);
+  const sums = Array.from({ length: k }, () => [0, 0, 0]);
+  for (let round = 0; round < 8; round += 1) {
+    counts.fill(0);
+    for (const s of sums) {
+      s[0] = 0;
+      s[1] = 0;
+      s[2] = 0;
+    }
+    for (const [r, g, b] of pixels) {
+      let best = 0;
+      let bestDistance = Infinity;
+      for (let c = 0; c < k; c += 1) {
+        const dr = r - centers[c][0];
+        const dg = g - centers[c][1];
+        const db = b - centers[c][2];
+        const distance = dr * dr + dg * dg + db * db;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = c;
+        }
+      }
+      counts[best] += 1;
+      sums[best][0] += r;
+      sums[best][1] += g;
+      sums[best][2] += b;
+    }
+    for (let c = 0; c < k; c += 1) {
+      if (counts[c]) {
+        centers[c] = [
+          sums[c][0] / counts[c],
+          sums[c][1] / counts[c],
+          sums[c][2] / counts[c],
+        ];
+      }
+    }
+  }
+  let best = 0;
+  for (let c = 1; c < k; c += 1) {
+    if (counts[c] > counts[best]) best = c;
+  }
+  const [r, g, b] = centers[best].map((v) =>
+    Math.max(0, Math.min(255, Math.round(v))),
+  );
+  return (r << 16) | (g << 8) | b;
+}
+
+async function loadDominantColor(productId, entry) {
+  let blobUrl = null;
+  try {
+    const token = await window.__auth?.token?.();
+    if (!token || !lookId) throw new Error("No look");
+    const response = await fetch(
+      `/api/looks/${encodeURIComponent(lookId)}/garment/${encodeURIComponent(productId)}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    blobUrl = URL.createObjectURL(blob);
+    const image = await loadImage(blobUrl);
+    entry.hex = dominantColor(image);
+    entry.loading = false;
+    if (currentSlots.some((s) => s.productId === productId)) {
+      rebuildGarments();
+      renderOnce();
+    }
+  } catch {
+    entry.failed = true;
+    entry.loading = false;
+  } finally {
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+  }
+}
+
+function resolvedColor(piece) {
+  const labelColor = colorFromLabel(piece.label);
+  if (labelColor != null) return labelColor;
+  let entry = colorCache.get(piece.productId);
+  if (!entry) {
+    entry = { hex: null, loading: true, failed: false };
+    colorCache.set(piece.productId, entry);
+    loadDominantColor(piece.productId, entry);
+  }
+  return entry.hex == null ? NEUTRAL : entry.hex;
+}
+
+/* ---------- scene and garments ---------- */
 
 function clearGarments() {
   for (const mesh of garmentMeshes) {
@@ -465,14 +907,17 @@ function clearGarments() {
 function rebuildGarments() {
   if (!mannequin) return;
   clearGarments();
-  for (const slot of currentSlots) {
-    const entry = garmentCache.get(slot.productId);
-    if (!entry || entry.status !== "ready" || !entry.texture) continue;
-    const shell = shellFor(slot.slot);
-    if (!shell) continue;
-    const material = makeGarmentMaterial(entry.texture, shell.region);
-    for (const geometry of shell.geometries) {
+  const spec = BODY_SPECS[bodyChoice];
+  for (const piece of currentSlots) {
+    const template = templateForCategory(piece.category);
+    if (!template) continue;
+    const color = resolvedColor(piece);
+    const geometries = buildTemplate(template, spec);
+    if (!geometries.length) continue;
+    const material = makeGarmentMaterial(color);
+    for (const geometry of geometries) {
       const mesh = new THREE.Mesh(geometry, material);
+      mesh.renderOrder = 2;
       mannequin.add(mesh);
       garmentMeshes.push(mesh);
     }
@@ -480,292 +925,70 @@ function rebuildGarments() {
   }
 }
 
-function rebuildBody() {
-  if (!mannequin || !bodyMaterial) return;
-  if (bodyGroup) {
-    mannequin.remove(bodyGroup);
-    for (const geometry of bodyGeometries) geometry.dispose();
-  }
-  bodyGroup = new THREE.Group();
-  bodyGeometries = buildBody(bodyGroup);
-  mannequin.add(bodyGroup);
-}
-
-function clearGarmentCache() {
-  for (const entry of garmentCache.values()) {
-    if (entry.texture) entry.texture.dispose();
-  }
-  garmentCache.clear();
-}
-
-function loadImage(url) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Product image failed to load"));
-    image.src = url;
-  });
-}
-
-/* When a retailer only provides a model shot, crop to the body region and drop
- * skin-coloured pixels (face, hands, legs) after the background flood-fill. The
- * mannequin then shows the garment itself instead of a photo of a person. */
-const SLOT_CROPS = {
-  torso: [0.08, 0.12, 0.92, 0.82],
-  outer: [0.05, 0.1, 0.95, 0.82],
-  legs: [0.1, 0.38, 0.9, 0.98],
-  feet: [0.05, 0.62, 0.95, 1],
-  head: [0.1, 0, 0.9, 0.48],
-  face: [0.05, 0.12, 0.95, 0.55],
-  full: [0.05, 0.03, 0.95, 0.99],
-};
-
-function skinLike(r, g, b) {
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const delta = max - min;
-  if (delta === 0 || max === 0) return false;
-  let hue;
-  if (max === r) hue = ((g - b) / delta) % 6;
-  else if (max === g) hue = (b - r) / delta + 2;
-  else hue = (r - g) / delta + 4;
-  hue *= 60;
-  if (hue < 0) hue += 360;
-  const saturation = delta / max;
-  const value = max / 255;
-  return (
-    (hue <= 50 || hue >= 335) &&
-    saturation >= 0.1 &&
-    saturation <= 0.72 &&
-    value >= 0.14
-  );
-}
-
-function borderColour(data, width, height) {
-  const points = [
-    [0, 0],
-    [width - 1, 0],
-    [0, height - 1],
-    [width - 1, height - 1],
-    [width >> 1, 0],
-    [width >> 1, height - 1],
-    [0, height >> 1],
-    [width - 1, height >> 1],
-  ];
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  let n = 0;
-  for (const [x, y] of points) {
-    const o = (y * width + x) * 4;
-    if (data[o + 3] < 8) continue;
-    r += data[o];
-    g += data[o + 1];
-    b += data[o + 2];
-    n += 1;
-  }
-  return n ? [r / n, g / n, b / n] : null;
-}
-
-function keyedTexture(image, slot) {
-  const sourceWidth = image.naturalWidth;
-  const sourceHeight = image.naturalHeight;
-
-  // Model/lifestyle shots contain visible skin; flat product shots do not.
-  const sample = document.createElement("canvas");
-  sample.width = 64;
-  sample.height = 64;
-  const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
-  sampleCtx.drawImage(image, 0, 0, 64, 64);
-  const sampleData = sampleCtx.getImageData(0, 0, 64, 64).data;
-  let sampleFg = 0;
-  let sampleSkin = 0;
-  for (let i = 0; i < sampleData.length; i += 4) {
-    if (sampleData[i + 3] < 8) continue;
-    sampleFg += 1;
-    if (skinLike(sampleData[i], sampleData[i + 1], sampleData[i + 2])) {
-      sampleSkin += 1;
-    }
-  }
-  const modelShot = sampleFg > 0 && sampleSkin / sampleFg > 0.06;
-  const crop = modelShot ? SLOT_CROPS[slot] : null;
-
-  const width = crop
-    ? Math.max(1, Math.round(sourceWidth * (crop[2] - crop[0])))
-    : sourceWidth;
-  const height = crop
-    ? Math.max(1, Math.round(sourceHeight * (crop[3] - crop[1])))
-    : sourceHeight;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (crop) {
-    ctx.drawImage(
-      image,
-      sourceWidth * crop[0],
-      sourceHeight * crop[1],
-      sourceWidth * (crop[2] - crop[0]),
-      sourceHeight * (crop[3] - crop[1]),
-      0,
-      0,
-      width,
-      height,
-    );
-  } else {
-    ctx.drawImage(image, 0, 0);
-  }
-
-  const pixels = ctx.getImageData(0, 0, width, height);
-  const data = pixels.data;
-  const background = borderColour(data, width, height);
-  const seen = new Uint8Array(width * height);
-  const stack = new Int32Array(width * height);
-  let top = 0;
-
-  const keyable = (i) => {
-    const o = i * 4;
-    if (data[o + 3] < 8) return true;
-    const r = data[o];
-    const g = data[o + 1];
-    const b = data[o + 2];
-    const max = Math.max(r, g, b);
-    if (max >= 215 && max - Math.min(r, g, b) <= 30) return true;
-    if (background) {
-      const dr = r - background[0];
-      const dg = g - background[1];
-      const db = b - background[2];
-      if (dr * dr + dg * dg + db * db <= 42 * 42) return true;
-    }
-    return false;
-  };
-  const push = (x, y) => {
-    const i = y * width + x;
-    if (!seen[i] && keyable(i)) {
-      seen[i] = 1;
-      stack[top++] = i;
-    }
-  };
-
-  for (let x = 0; x < width; x += 1) {
-    push(x, 0);
-    push(x, height - 1);
-  }
-  for (let y = 0; y < height; y += 1) {
-    push(0, y);
-    push(width - 1, y);
-  }
-  while (top > 0) {
-    const i = stack[--top];
-    data[i * 4 + 3] = 0;
-    const x = i % width;
-    const y = (i / width) | 0;
-    if (x > 0) push(x - 1, y);
-    if (x + 1 < width) push(x + 1, y);
-    if (y > 0) push(x, y - 1);
-    if (y + 1 < height) push(x, y + 1);
-  }
-
-  // Remove visible skin only when it is a minority of the foreground, so a
-  // skin-toned garment is not erased with the model.
-  let foreground = 0;
-  let skin = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 8) continue;
-    foreground += 1;
-    if (skinLike(data[i], data[i + 1], data[i + 2])) skin += 1;
-  }
-  if (
-    foreground > 0 &&
-    skin / foreground >= 0.08 &&
-    skin / foreground <= 0.58
-  ) {
-    for (let i = 0; i < data.length; i += 4) {
-      if (
-        data[i + 3] >= 8 &&
-        skinLike(data[i], data[i + 1], data[i + 2])
-      ) {
-        data[i + 3] = 0;
-      }
-    }
-  }
-  ctx.putImageData(pixels, 0, 0);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = false;
-  texture.minFilter = THREE.LinearFilter;
-  return texture;
-}
-
-async function loadTexture(slot, entry) {
-  let blobUrl = null;
-  try {
-    const token = await window.__auth?.token?.();
-    if (!token) throw new Error("No signed-in user");
-    if (!lookId) throw new Error("No look loaded");
-    const response = await fetch(
-      `/api/looks/${encodeURIComponent(lookId)}/garment/${encodeURIComponent(slot.productId)}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const blob = await response.blob();
-    blobUrl = URL.createObjectURL(blob);
-    const image = await loadImage(blobUrl);
-    if (garmentCache.get(slot.productId) !== entry) return;
-    const texture = keyedTexture(image, slot.slot);
-    texture.anisotropy = Math.min(
-      4,
-      renderer?.capabilities?.getMaxAnisotropy?.() || 1,
-    );
-    entry.texture = texture;
-    entry.status = "ready";
-    if (currentSlots.some((s) => s.productId === slot.productId)) {
-      rebuildGarments();
-    }
-  } catch {
-    /* A broken product photo leaves the bare mannequin in place. */
-    if (garmentCache.get(slot.productId) === entry) entry.status = "failed";
-  } finally {
-    if (blobUrl) URL.revokeObjectURL(blobUrl);
-    renderOnce();
-  }
-}
-
-function ensureTexture(slot) {
-  const existing = garmentCache.get(slot.productId);
-  if (existing) return existing;
-  const entry = { status: "loading", texture: null };
-  garmentCache.set(slot.productId, entry);
-  loadTexture(slot, entry);
-  return entry;
-}
-
 function buildBase() {
   const group = new THREE.Group();
-  const pedestal = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.56, 0.62, 0.06, 48),
+  const plinth = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 0.1, 1.15),
     new THREE.MeshStandardMaterial({
-      color: 0x3c4247,
+      color: 0x20262a,
       roughness: 0.78,
       metalness: 0.12,
     }),
   );
-  pedestal.position.y = 0;
-  group.add(pedestal);
+  plinth.position.y = 0.05;
+  group.add(plinth);
 
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.5, 48),
-    new THREE.MeshBasicMaterial({
-      color: 0x000000,
+  const glow = new THREE.Mesh(
+    new THREE.CircleGeometry(0.52, 64),
+    new THREE.ShaderMaterial({
+      uniforms: { uTime: sharedTime },
+      vertexShader: BASE_VERT,
+      fragmentShader: BASE_FRAG,
       transparent: true,
-      opacity: 0.22,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
     }),
   );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.031;
-  group.add(shadow);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.102;
+  glow.renderOrder = 0;
+  group.add(glow);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.43, 0.47, 64),
+    new THREE.MeshBasicMaterial({
+      color: 0x58f5e8,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.104;
+  ring.renderOrder = 1;
+  group.add(ring);
   return group;
+}
+
+function frameCamera() {
+  if (!renderer || !camera || !mountElement) return;
+  const width = mountElement.clientWidth || stageElement?.clientWidth || 1;
+  const height = mountElement.clientHeight || stageElement?.clientHeight || 1;
+  camera.aspect = width / Math.max(1, height);
+  const halfHeight = SKELETON.headTopY / 2;
+  const centerY = halfHeight;
+  const halfWidth = 0.66; // square base half-width plus a little air
+  const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+  const padding = 1.16; // about 8% clear on each side of the figure and base
+  const distanceV = (halfHeight * padding) / Math.tan(verticalFov / 2);
+  const distanceH =
+    (halfWidth * padding) / (Math.tan(verticalFov / 2) * camera.aspect);
+  const distance = Math.max(distanceV, distanceH);
+  camera.position.set(0, centerY, distance);
+  camera.lookAt(0, centerY, 0);
+  camera.updateProjectionMatrix();
 }
 
 function resize() {
@@ -773,8 +996,7 @@ function resize() {
   const width = mountElement.clientWidth || stageElement?.clientWidth || 1;
   const height = mountElement.clientHeight || stageElement?.clientHeight || 1;
   renderer.setSize(width, height, false);
-  camera.aspect = width / Math.max(1, height);
-  camera.updateProjectionMatrix();
+  frameCamera();
   renderOnce();
 }
 
@@ -801,15 +1023,13 @@ function ensureScene() {
       powerPreference: "low-power",
     });
   } catch (error) {
-    console.warn("[hologram] WebGL is unavailable; using the static preview", error);
+    console.warn("[hologram] WebGL unavailable; using the static preview", error);
     showFallback();
     return false;
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
   renderer.domElement.className = "hologram-canvas";
   renderer.domElement.setAttribute("role", "img");
   renderer.domElement.addEventListener("webglcontextlost", (event) => {
@@ -821,24 +1041,36 @@ function ensureScene() {
 
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(34, 1, 0.1, 20);
-  camera.position.set(0, 1.26, 4.65);
-  camera.lookAt(0, 1.24, 0);
+  scene.add(new THREE.HemisphereLight(0xf5f7ff, 0x2b2f33, 1.0));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8);
+  key.position.set(3, 6, 4);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.7);
+  fill.position.set(-4, 3, 2);
+  scene.add(fill);
 
-  scene.add(new THREE.HemisphereLight(0xf5f7ff, 0x2b2f33, 1.15));
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-  keyLight.position.set(3, 6, 4);
-  scene.add(keyLight);
-  const fillLight = new THREE.DirectionalLight(0xdfe8ff, 1.0);
-  fillLight.position.set(-4, 3, 2);
-  scene.add(fillLight);
-  const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
-  rimLight.position.set(0, 4, -5);
-  scene.add(rimLight);
-
-  bodyMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd8d4cc,
-    roughness: 0.86,
-    metalness: 0.0,
+  sharedTime = { value: 0 };
+  sharedFlicker = { value: prefersReduced() ? 0 : 1 };
+  bodySolidMaterial = new THREE.MeshBasicMaterial({
+    color: 0x0b3a3e,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  bodyGlowMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(BODY_COLOR) },
+      uTime: sharedTime,
+      uFlicker: sharedFlicker,
+      uOpacity: { value: 0.9 },
+    },
+    vertexShader: BODY_VERT,
+    fragmentShader: BODY_FRAG,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
   });
 
   mannequin = new THREE.Group();
@@ -846,6 +1078,7 @@ function ensureScene() {
   baseGroup = buildBase();
   scene.add(baseGroup);
   rebuildBody();
+  rebuildGarments();
   resize();
   updateAria();
   return true;
@@ -868,8 +1101,10 @@ function disposeScene() {
     });
   }
   baseGroup = null;
-  if (bodyMaterial) bodyMaterial.dispose();
-  bodyMaterial = null;
+  if (bodySolidMaterial) bodySolidMaterial.dispose();
+  bodySolidMaterial = null;
+  if (bodyGlowMaterial) bodyGlowMaterial.dispose();
+  bodyGlowMaterial = null;
   if (renderer) {
     renderer.dispose();
     renderer.domElement.remove();
@@ -880,6 +1115,8 @@ function disposeScene() {
   mannequin = null;
 }
 
+/* ---------- fallback and lifecycle ---------- */
+
 function renderFallbackStack() {
   const box = document.getElementById("hologram-fallback");
   if (!box) return;
@@ -888,11 +1125,9 @@ function renderFallbackStack() {
 
   const figure = document.createElement("div");
   figure.className = "hologram-figure " + bodyChoice;
-
   const silhouette = document.createElement("div");
   silhouette.className = "hologram-silhouette";
   silhouette.setAttribute("aria-hidden", "true");
-
   const stack = document.createElement("div");
   stack.className = "hologram-stack";
   const ordered = [...currentSlots].sort(
@@ -908,7 +1143,6 @@ function renderFallbackStack() {
     img.onerror = () => img.remove();
     stack.append(img);
   }
-
   figure.append(silhouette, stack);
   box.append(figure);
   const note = document.createElement("p");
@@ -920,7 +1154,6 @@ function renderFallbackStack() {
 function showFallback() {
   fallbackPermanent = true;
   disposeScene();
-  clearGarmentCache();
   if (mountElement) mountElement.replaceChildren();
   renderFallbackStack();
 }
@@ -945,15 +1178,6 @@ function applyScene() {
     if (fallbackPermanent) renderFallbackStack();
     return;
   }
-
-  const wanted = new Set(currentSlots.map((s) => s.productId));
-  for (const [productId, entry] of garmentCache) {
-    if (!wanted.has(productId)) {
-      if (entry.texture) entry.texture.dispose();
-      garmentCache.delete(productId);
-    }
-  }
-  for (const slot of currentSlots) ensureTexture(slot);
   rebuildGarments();
   renderOnce();
   updateLoop();
@@ -970,7 +1194,6 @@ function update(slots, id) {
   if (next && lookId !== next) {
     lookId = next;
     clearGarments();
-    clearGarmentCache();
   }
   updateAria();
   applyScene();
@@ -986,16 +1209,17 @@ function setBody(choice) {
   }
   rebuildBody();
   rebuildGarments();
+  frameCamera();
   renderOnce();
   updateLoop();
 }
 
 function destroy() {
   disposeScene();
-  clearGarmentCache();
   currentSlots = [];
   lookId = null;
   sceneRequested = false;
+  colorCache.clear();
   window.__hologramSlots = null;
   window.__hologramLookId = null;
   const box = document.getElementById("hologram-fallback");
@@ -1031,11 +1255,11 @@ function tick(now) {
   if (!renderer) return;
   const dt = Math.min(0.06, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
-
+  sharedTime.value += dt;
+  sharedFlicker.value = prefersReduced() ? 0 : 1;
   if (!prefersReduced() && mannequin && !dragging && now >= manualUntil) {
     mannequin.rotation.y += ((Math.PI * 2) / SPIN_SECONDS) * dt;
   }
-
   renderer.render(scene, camera);
   if (shouldRun()) raf = requestAnimationFrame(tick);
 }

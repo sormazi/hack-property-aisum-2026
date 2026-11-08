@@ -23,11 +23,7 @@ from .looks import present_look, clone_snapshot
 from .looks import owned, apply_patch, public_snapshot
 from .store import Store
 from .uploads import Uploads, MAX_BYTES, BUCKET
-from .garments import (
-    fetch as fetch_garment,
-    preferred_image_url,
-    validate_public_url,
-)
+from .garments import fetch as fetch_garment, validate_public_url
 
 app = FastAPI(title="Outfit looks")
 app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static")
@@ -384,11 +380,8 @@ async def garment(lid: str, product_id: str, uid: str = Depends(require_user)):
     )
     if not product or not product.get("image_url"):
         raise HTTPException(404, "Not found")
-    url = await preferred_image_url(
-        product.get("purchase_url"), product["image_url"]
-    )
     return Response(
-        await fetch_garment(url),
+        await fetch_garment(product["image_url"]),
         media_type="image/png",
         headers={"Cache-Control": "private, max-age=3600"},
     )

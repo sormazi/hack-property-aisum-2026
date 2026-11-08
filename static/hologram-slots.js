@@ -68,6 +68,7 @@ function pieceFrom(group, product, slot) {
     name: String(product.name == null ? "" : product.name),
     imageUrl: product.image_url == null ? null : String(product.image_url),
     category: String(group.category == null ? "" : group.category),
+    label: String(group.label == null ? "" : group.label),
   };
 }
 

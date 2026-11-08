@@ -3,14 +3,14 @@
 import copy
 import io
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from src.auth import require_user
-from src.garments import MAX_BYTES, MAX_EDGE, preferred_image_url
+from src.garments import MAX_BYTES, MAX_EDGE
 from src.main import app
 
 
@@ -162,9 +162,7 @@ class GarmentApi(unittest.TestCase):
         d = look()
         d["groups"][0]["candidates"][0]["image_url"] = "https://127.0.0.1/p.png"
         app.state.store.put("looks", "L", d)
-        with patch(
-            "src.garments._product_page", new=AsyncMock(return_value=None)
-        ), patch("src.garments.httpx.AsyncClient") as http:
+        with patch("src.garments.httpx.AsyncClient") as http:
             r = self.client.get("/api/looks/L/garment/chosen")
         self.assertEqual(r.status_code, 422)
         http.assert_not_called()
@@ -190,56 +188,6 @@ class GarmentApi(unittest.TestCase):
         ):
             r = self.client.get("/api/looks/L/garment/chosen")
         self.assertEqual(r.status_code, 413)
-
-
-class PreferredImage(unittest.IsolatedAsyncioTestCase):
-    async def test_second_gallery_image_is_chosen(self):
-        page = (
-            b'<script type="application/ld+json">'
-            b'{"@type":"Product","image":'
-            b'["https://93.184.216.34/first.png",'
-            b'"https://93.184.216.34/second.png"]}'
-            b"</script>"
-        )
-        with patch("src.garments._product_page", new=AsyncMock(return_value=page)):
-            url = await preferred_image_url(
-                "https://93.184.216.34/product-second",
-                "https://93.184.216.34/first.png",
-            )
-        self.assertEqual(url, "https://93.184.216.34/second.png")
-
-    async def test_navigation_logo_is_skipped(self):
-        page = (
-            b'<script type="application/ld+json">'
-            b'{"@type":"Product","image":'
-            b'["https://93.184.216.34/first.png",'
-            b'"https://93.184.216.34/nav/store-logo.png",'
-            b'"https://93.184.216.34/garment.png"]}'
-            b"</script>"
-        )
-        with patch("src.garments._product_page", new=AsyncMock(return_value=page)):
-            url = await preferred_image_url(
-                "https://93.184.216.34/product-logo",
-                "https://93.184.216.34/first.png",
-            )
-        self.assertEqual(url, "https://93.184.216.34/garment.png")
-
-    async def test_page_failure_uses_stored_image(self):
-        with patch(
-            "src.garments._product_page",
-            new=AsyncMock(return_value=None),
-        ):
-            url = await preferred_image_url(
-                "https://93.184.216.34/missing-product",
-                "https://93.184.216.34/fallback.png",
-            )
-        self.assertEqual(url, "https://93.184.216.34/fallback.png")
-
-    async def test_no_page_url_uses_stored_image(self):
-        url = await preferred_image_url(
-            None, "https://93.184.216.34/no-page.png"
-        )
-        self.assertEqual(url, "https://93.184.216.34/no-page.png")
 
 
 if __name__ == "__main__":
