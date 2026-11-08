@@ -1,0 +1,282 @@
+{
+  "tested_code_commit": "ab2ce8c",
+  "baseline_total_cents": 8953,
+  "corrected_total_cents": 12803,
+  "confirmed_budget_cents": 15000,
+  "actual_image_comparison_ms": 47087,
+  "model_calls": 4,
+  "image_downloads": 12,
+  "provider_queries": 0,
+  "actual_reference_dimensions": [
+    1080,
+    1620
+  ],
+  "selected": [
+    {
+      "component_id": "0",
+      "category": "jacket",
+      "id": "1555_sz260602084774961513649",
+      "price_cents": 3700
+    },
+    {
+      "component_id": "1",
+      "category": "pants",
+      "id": "1555_sz260824112088893803177",
+      "price_cents": 3949
+    },
+    {
+      "component_id": "3",
+      "category": "glasses",
+      "id": "1505_B0GRZZVRWB",
+      "price_cents": 300
+    },
+    {
+      "component_id": "4",
+      "category": "shoe",
+      "id": "1555_sx2410305655176117",
+      "price_cents": 1400
+    },
+    {
+      "component_id": "vision_5",
+      "category": "top",
+      "id": "1559_211295489",
+      "price_cents": 1995
+    },
+    {
+      "component_id": "vision_6",
+      "category": "earring",
+      "id": "1505_B009147XG0",
+      "price_cents": 699
+    },
+    {
+      "component_id": "vision_7",
+      "category": "ring",
+      "id": "1505_B0C89VMRSM",
+      "price_cents": 760
+    }
+  ],
+  "components": [
+    {
+      "id": "0",
+      "category": "jacket",
+      "crop": [
+        0.3,
+        0.2537,
+        0.6649,
+        0.5696
+      ],
+      "associated_generic_detection_ids": [],
+      "candidates": [
+        {
+          "id": "1555_sz260602084774961513649",
+          "name": "Women's Blazer Slim Fit Structured Shoulder Pads Double Breasted Metal Button Peak Lapel Business Office Elegant Minimalist White Work Outfits",
+          "price_cents": 3700,
+          "gate": {
+            "status": "passed_visible_details",
+            "reason": null
+          },
+          "visual": {
+            "candidate_id": "1555_sz260602084774961513649",
+            "status": "assessed",
+            "grade": "partial",
+            "differences": [
+              "Double-breasted front with multiple dark contrast buttons; reference shows a single light-toned button closure.",
+              "More sharply structured shoulder and lapel line than the reference's softer, relaxed drape.",
+              "Prominent dark button hardware; reference hardware is subtle and light-colored.",
+              "Front closure and overlap arrangement differ visibly."
+            ],
+            "matching_details": [
+              "Off-white/cream tailored blazer over a black inner top.",
+              "Notched lapels and long sleeves.",
+              "Plain smooth-looking fabric with no visible graphics, text, or logo.",
+              "Similar hip-length jacket coverage."
+            ],
+            "uncertain_details": [
+              "Exact button count and fabric composition are not fully visible in the reference.",
+              "Back and side construction are not visible."
+            ],
+            "axes": {
+              "type_structure": "similar",
+              "silhouette_fit": "similar",
+              "color_placement": "similar",
+              "graphic_motif": "similar",
+              "pattern_texture_hardware": "different",
+              "distinctive_details": "different"
+            },
+            "foreground_isolated": true,
+            "surface": {
+              "reference": "plain_visible",
+              "candidate": "plain_visible",
+              "relation": "compatible",
+              "reference_visible_text": null,
+              "candidate_visible_text": null,
+              "neckline": "similar",
+              "sleeves": "similar",
+              "silhouette": "similar",
+              "visibility": "visible_region_only"
+            },
+            "raw_model_axes": {
+              "type_structure": "similar",
+              "silhouette_fit": "similar",
+              "color_placement": "similar",
+              "graphic_motif": "similar",
+              "pattern_texture_hardware": "different",
+              "distinctive_details": "different"
+            },
+            "model": "deepseek-v4.1-flash",
+            "version": "region-comparison-v2-surface",
+            "variant_id": null,
+            "provenance": "actual_image_region_comparison",
+            "variant_scope": "listing_image_variant_unconfirmed",
+            "effective_grade": "partial"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vision_5",
+      "category": "top",
+      "crop": [
+        0.4,
+        0.3,
+        0.56,
+        0.56
+      ],
+      "associated_generic_detection_ids": [
+        "2"
+      ],
+      "candidates": [
+        {
+          "id": "1505_B0FQCKB4KP",
+          "name": "Fuck Israel Shirts Free Palestine Save Gaza Men's T-Shirt X-Large Black",
+          "price_cents": 1499,
+          "gate": {
+            "status": "rejected",
+            "reason": "unrequested_visible_marking"
+          },
+          "visual": {
+            "candidate_id": "1505_B0FQCKB4KP",
+            "status": "assessed",
+            "grade": "poor",
+            "differences": [
+              "Large white slogan graphic with red bars on the front.",
+              "Visible text conflicts with the plain exposed reference top.",
+              "Short-sleeve T-shirt style; reference sleeve/strap structure is hidden."
+            ],
+            "matching_details": [
+              "Black base top.",
+              "General short-sleeve top silhouette similar to a simple inner top."
+            ],
+            "uncertain_details": [
+              "Reference sleeves/straps are hidden by the blazer."
+            ],
+            "axes": {
+              "type_structure": "similar",
+              "silhouette_fit": "similar",
+              "color_placement": "similar",
+              "graphic_motif": "different",
+              "pattern_texture_hardware": "different",
+              "distinctive_details": "different"
+            },
+            "foreground_isolated": true,
+            "surface": {
+              "reference": "plain_visible",
+              "candidate": "text",
+              "relation": "conflicting",
+              "reference_visible_text": null,
+              "candidate_visible_text": "FCK ISRL",
+              "neckline": "similar",
+              "sleeves": "unknown",
+              "silhouette": "similar",
+              "visibility": "visible_region_only"
+            },
+            "raw_model_axes": {
+              "type_structure": "similar",
+              "silhouette_fit": "similar",
+              "color_placement": "similar",
+              "graphic_motif": "different",
+              "pattern_texture_hardware": "different",
+              "distinctive_details": "different"
+            },
+            "model": "deepseek-v4.1-flash",
+            "version": "region-comparison-v2-surface",
+            "variant_id": null,
+            "provenance": "actual_image_region_comparison",
+            "variant_scope": "listing_image_variant_unconfirmed",
+            "effective_grade": "poor"
+          }
+        },
+        {
+          "id": "1559_211295489",
+          "name": "Hollister scoop neck top in black",
+          "price_cents": 1995,
+          "gate": {
+            "status": "passed_visible_details",
+            "reason": null
+          },
+          "visual": {
+            "candidate_id": "1559_211295489",
+            "status": "uncertain",
+            "grade": "close",
+            "differences": [
+              "The reference sleeve/strap structure is hidden by the blazer; the candidate has short sleeves.",
+              "Exact neckline depth is hard to compare because the reference is partly covered by the blazer."
+            ],
+            "matching_details": [
+              "Black fitted top visible under the blazer.",
+              "Plain black exposed chest area with no visible graphic or text.",
+              "Generally similar rounded/scoop neckline.",
+              "Similar dark, smooth jersey-like surface."
+            ],
+            "uncertain_details": [
+              "Reference sleeves/straps are not visible under the blazer.",
+              "Exact reference neckline depth is partly obscured."
+            ],
+            "axes": {
+              "type_structure": "similar",
+              "silhouette_fit": "similar",
+              "color_placement": "similar",
+              "graphic_motif": "similar",
+              "pattern_texture_hardware": "similar",
+              "distinctive_details": "similar"
+            },
+            "foreground_isolated": true,
+            "surface": {
+              "reference": "plain_visible",
+              "candidate": "plain_visible",
+              "relation": "compatible",
+              "reference_visible_text": null,
+              "candidate_visible_text": null,
+              "neckline": "similar",
+              "sleeves": "unknown",
+              "silhouette": "similar",
+              "visibility": "visible_region_only"
+            },
+            "raw_model_axes": {
+              "type_structure": "similar",
+              "silhouette_fit": "similar",
+              "color_placement": "similar",
+              "graphic_motif": "similar",
+              "pattern_texture_hardware": "similar",
+              "distinctive_details": "similar"
+            },
+            "model": "deepseek-v4.1-flash",
+            "version": "region-comparison-v2-surface",
+            "variant_id": null,
+            "provenance": "actual_image_region_comparison",
+            "variant_scope": "listing_image_variant_unconfirmed",
+            "effective_grade": "partial"
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Real candidate images compared; other components not freshly assessed",
+    "Plain refers to exposed region only; hidden sleeves and exact neckline depth remain unknown",
+    "Blazer button/hardware and drape differ",
+    "Listed subtotal only; size/stock/variant/shipping/tax/delivery unconfirmed",
+    "No production changes, merge or deployment",
+    "No blanket ban of messages/viewpoints; requested matching graphics allowed"
+  ]
+}
