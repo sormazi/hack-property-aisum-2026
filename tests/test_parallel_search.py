@@ -119,13 +119,19 @@ class BoundedModelConcurrency(unittest.IsolatedAsyncioTestCase):
                 release.set()
                 result, record = await task
         self.assertEqual(peak, 3)
-        # Each malformed answer is re-asked once, then stays unverified.
         self.assertEqual(record["model_calls"], 8)
+        self.assertEqual(record["repair_attempts"], 4)
+        self.assertEqual(record["validation_failures"], 8)
+        # Each malformed answer is re-asked once, then stays unverified.
         self.assertTrue(
-            all(r["status"] == "malformed" for r in record["comparison_requests"])
+            all(
+                r["status"] == "returned" and r["validation_status"] == "invalid"
+                for r in record["comparison_requests"]
+            )
         )
         self.assertEqual(
-            sorted(r["attempt"] for r in record["comparison_requests"]), [1] * 4 + [2] * 4
+            sorted(r["kind"] for r in record["comparison_requests"]),
+            ["comparison"] * 4 + ["schema_repair"] * 4,
         )
         self.assertTrue(
             all(not p.get("visual") for g in result for p in g["candidates"])

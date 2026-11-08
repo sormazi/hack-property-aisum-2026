@@ -836,6 +836,19 @@ def present_client_look(look):
         for product in group["candidates"]:
             product.pop("visual_unavailable", None)
             for cid, judgment in list(product.get("visual", {}).items()):
+                from .precision import reference_surface_alternative
+
+                if cid == group["id"] and reference_surface_alternative(
+                    judgment, group
+                ):
+                    judgment["uncertain_details"] = list(
+                        dict.fromkeys(
+                            judgment.get("uncertain_details", [])
+                            + [
+                                "Close alternative: reference marking is unreadable; this listing has no visible marking. Graphic identity is unverified."
+                            ]
+                        )
+                    )
                 product["visual"][cid] = {
                     key: judgment[key]
                     for key in (
