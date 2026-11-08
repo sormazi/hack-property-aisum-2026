@@ -779,25 +779,135 @@ function loadImage(url) {
   });
 }
 
-function dominantColor(image) {
+const COLOR_CROPS = {
+  head: [0.08, 0, 0.92, 0.55],
+  face: [0.05, 0.1, 0.95, 0.58],
+  torso: [0.08, 0.12, 0.92, 0.8],
+  outer: [0.05, 0.1, 0.95, 0.82],
+  full: [0.05, 0.03, 0.95, 0.99],
+  legs: [0.1, 0.35, 0.9, 0.99],
+  feet: [0.05, 0.6, 0.95, 1],
+};
+
+function dominantColor(image, slot) {
   const size = 64;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(image, 0, 0, size, size);
-  const data = ctx.getImageData(0, 0, size, size).data;
-  const pixels = [];
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    if (data[i + 3] < 128) continue; // transparent background
-    const max = Math.max(r, g, b);
-    if (max >= 225 && max - Math.min(r, g, b) <= 28) continue; // near-white
-    pixels.push([r, g, b]);
+  const crop = COLOR_CROPS[slot] || null;
+  if (crop) {
+    const sourceWidth = image.naturalWidth;
+    const sourceHeight = image.naturalHeight;
+    ctx.drawImage(
+      image,
+      Math.floor(sourceWidth * crop[0]),
+      Math.floor(sourceHeight * crop[1]),
+      Math.max(1, Math.floor(sourceWidth * (crop[2] - crop[0]))),
+      Math.max(1, Math.floor(sourceHeight * (crop[3] - crop[1]))),
+      0,
+      0,
+      size,
+      size,
+    );
+  } else {
+    ctx.drawImage(image, 0, 0, size, size);
   }
-  if (pixels.length < 8) return NEUTRAL;
+  const data = ctx.getImageData(0, 0, size, size).data;
+
+  const borderColours = [];
+  for (let i = 0; i < size; i += 8) {
+    for (const [x, y] of [
+      [i, 0],
+      [i, size - 1],
+      [0, i],
+      [size - 1, i],
+    ]) {
+      const o = (y * size + x) * 4;
+      if (data[o + 3] >= 128) {
+        borderColours.push([data[o], data[o + 1], data[o + 2]]);
+      }
+    }
+  }
+
+  const nearBackground = (i) => {
+    const o = i * 4;
+    if (data[o + 3] < 128) return true;
+    const r = data[o];
+    const g = data[o + 1];
+    const b = data[o + 2];
+    const max = Math.max(r, g, b);
+    if (max >= 225 && max - Math.min(r, g, b) <= 28) return true;
+    // A dark/uniform studio backdrop is not white; sample the border too.
+    for (const [br, bg, bb] of borderColours) {
+      const dr = r - br;
+      const dg = g - bg;
+      const db = b - bb;
+      if (dr * dr + dg * dg + db * db <= 40 * 40) return true;
+    }
+    return false;
+  };
+
+  // Flood-fill only the background connected to the image border. A white
+  // product enclosed by its outline is foreground, unlike a global white key.
+  const seen = new Uint8Array(size * size);
+  const stack = [];
+  const push = (x, y) => {
+    const i = y * size + x;
+    if (!seen[i] && nearBackground(i)) {
+      seen[i] = 1;
+      stack.push(i);
+    }
+  };
+  for (let x = 0; x < size; x += 1) {
+    push(x, 0);
+    push(x, size - 1);
+  }
+  for (let y = 0; y < size; y += 1) {
+    push(0, y);
+    push(size - 1, y);
+  }
+  while (stack.length) {
+    const i = stack.pop();
+    const x = i % size;
+    const y = (i / size) | 0;
+    if (x > 0) push(x - 1, y);
+    if (x + 1 < size) push(x + 1, y);
+    if (y > 0) push(x, y - 1);
+    if (y + 1 < size) push(x, y + 1);
+  }
+
+  let pixels = [];
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      if (seen[i]) continue;
+      const o = i * 4;
+      if (data[o + 3] < 128) continue;
+      pixels.push([data[o], data[o + 1], data[o + 2]]);
+    }
+  }
+  if (pixels.length < 12) {
+    // A white product can merge into the white border; inspect the centre,
+    // including near-white pixels, rather than losing the item entirely.
+    pixels = [];
+    for (let y = 16; y < 48; y += 1) {
+      for (let x = 16; x < 48; x += 1) {
+        const o = (y * size + x) * 4;
+        if (data[o + 3] >= 128) {
+          pixels.push([data[o], data[o + 1], data[o + 2]]);
+        }
+      }
+    }
+  }
+  if (pixels.length < 8) {
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] >= 128) {
+        pixels.push([data[i], data[i + 1], data[i + 2]]);
+      }
+    }
+  }
+  if (pixels.length < 8) return null;
 
   // k-means, k=3; the largest cluster is the garment's dominant colour.
   const k = 3;
@@ -853,7 +963,12 @@ function dominantColor(image) {
   return (r << 16) | (g << 8) | b;
 }
 
-async function loadDominantColor(productId, entry) {
+async function loadDominantColor(piece, entry) {
+  const productId = piece.productId;
+  const active = () =>
+    currentSlots.some(
+      (s) => s.productId === productId && s.slot === piece.slot,
+    );
   let blobUrl = null;
   try {
     const token = await window.__auth?.token?.();
@@ -866,30 +981,42 @@ async function loadDominantColor(productId, entry) {
     const blob = await response.blob();
     blobUrl = URL.createObjectURL(blob);
     const image = await loadImage(blobUrl);
-    entry.hex = dominantColor(image);
+    const color = dominantColor(image, piece.slot);
+    entry.hex = color;
     entry.loading = false;
-    if (currentSlots.some((s) => s.productId === productId)) {
+    entry.failed = color == null;
+    if (active()) {
       rebuildGarments();
       renderOnce();
     }
   } catch {
     entry.failed = true;
     entry.loading = false;
+    if (active()) {
+      rebuildGarments();
+      renderOnce();
+    }
   } finally {
     if (blobUrl) URL.revokeObjectURL(blobUrl);
   }
 }
 
 function resolvedColor(piece) {
-  const labelColor = colorFromLabel(piece.label);
-  if (labelColor != null) return labelColor;
-  let entry = colorCache.get(piece.productId);
+  const key = `${piece.productId}:${piece.slot || ""}`;
+  let entry = colorCache.get(key);
   if (!entry) {
     entry = { hex: null, loading: true, failed: false };
-    colorCache.set(piece.productId, entry);
-    loadDominantColor(piece.productId, entry);
+    colorCache.set(key, entry);
+    loadDominantColor(piece, entry);
   }
-  return entry.hex == null ? NEUTRAL : entry.hex;
+  if (entry.hex != null) return entry.hex;
+  if (entry.failed) {
+    // The detection label is only a fallback. In a multi-item reference photo
+    // the detector can label every item with the look's dominant colour.
+    const labelColor = colorFromLabel(piece.label);
+    return labelColor == null ? NEUTRAL : labelColor;
+  }
+  return NEUTRAL;
 }
 
 /* ---------- scene and garments ---------- */
