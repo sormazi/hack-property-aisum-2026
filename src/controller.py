@@ -25,7 +25,9 @@ async def run(
     visual_passes=4,
 ):
     request = job["request"]
-    groups = enrich_groups(deepcopy(job["groups"]))
+    from .inventory import reconcile_inner_layers
+
+    groups = reconcile_inner_layers(enrich_groups(deepcopy(job["groups"])))
     budget = request["budget_cents"]
     intent, policy = (
         request.get("character_intent", {}),
@@ -185,6 +187,8 @@ async def run(
                         details.get(k)
                         for k in ("color", "shape", "strap_style", "pattern")
                     ]
+                    if a["reason"] == "unrequested_visible_marking":
+                        detail_words.insert(0, "plain")
                     hint = " ".join(
                         str(x)
                         for x in detail_words + [g.get("subtype"), g["category"]]

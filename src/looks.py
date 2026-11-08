@@ -396,6 +396,14 @@ def present_look(look):
     counts, current_rejections = eligible_counts(
         look["groups"], look.get("character_intent"), look.get("search_policy")
     )
+    from .basket import _offers
+    from .components import enrich_groups
+
+    _, _, current_rejections, _ = _offers(
+        enrich_groups(look["groups"]),
+        look.get("character_intent") or {},
+        look.get("search_policy") or {},
+    )
     # Previously saved selections must not claim completeness after their listing
     # becomes ineligible. This is a response-only downgrade, never an automatic swap.
     if look.get("schema_version") == 2:

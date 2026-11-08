@@ -145,6 +145,7 @@ def prepare_components(image_groups, specs=None):
     if specs is not None:
         products = [p for g in image_groups for p in g["candidates"]]
         for g in groups:
+            g["reference_requirement_source"] = "user_requested_component"
             matching = [x for x in image_groups if x["category"] == g["category"]]
             g["reference_detected"] = bool(matching)
             g["reference_detection_ids"] = [x["id"] for x in matching]
@@ -175,7 +176,7 @@ def eligible_counts(groups, intent=None, policy=None):
     from .basket import _offers
 
     required, offers, rejected, _ = _offers(
-        enrich_groups(groups), intent or {}, policy or {}
+        enrich_groups(groups), intent or {}, policy or {}, require_fidelity=False
     )
     return {
         cid: len({o["key"] for o in offers if cid in o["coverage"]}) for cid in required

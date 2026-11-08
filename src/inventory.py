@@ -226,7 +226,7 @@ def build(groups, observations=None):
         if not g.get("crop"):
             g["crop"] = obs.crop
         # Never replace confirmed attributes with a model observation.
-    return groups
+    return reconcile_inner_layers(groups)
 
 
 def report(groups):
@@ -281,3 +281,88 @@ def report(groups):
         ],
         relationships=relationships,
     )
+
+
+def reconcile_inner_layers(groups):
+    """Associate a generic provider label with one detailed same-region observation.
+
+    Never merge the outer blazer, user-confirmed layers, locks, quantities or two
+    independent detailed garment observations. Ambiguous overlaps stay separate.
+    """
+    from copy import deepcopy
+
+    groups = deepcopy(groups)
+    absorbed = set()
+    inner = {"top", "shirt", "t-shirt", "tank top", "blouse"}
+    for generic in groups:
+        if (
+            generic["category"] not in inner
+            or generic.get("reference_provenance") != "provider_reference_description"
+            or generic.get("locked")
+            or generic.get("owned")
+            or generic.get("must_match")
+            or generic.get("reference_requirement_source") == "user_requested_component"
+            or generic.get("quantity", 1) != 1
+            or not generic.get("crop")
+        ):
+            continue
+        # Generic color/type labels only: a collar, opening or other structure may
+        # represent a genuinely separate visible layer and must not be inferred away.
+        label = generic.get("label", "").lower()
+        if any(
+            w in label
+            for w in ("collar", "button", "zip", "strip", "print", "graphic", "logo")
+        ):
+            continue
+        color = generic.get("reference_features", {}).get("color")
+        candidates = []
+        for observed in groups:
+            if (
+                observed is generic
+                or observed["category"] not in inner
+                or observed.get("reference_provenance") != "image_model_observation"
+                or observed.get("locked")
+                or observed.get("owned")
+                or observed.get("must_match")
+                or observed.get("reference_requirement_source")
+                == "user_requested_component"
+                or observed.get("quantity", 1) != 1
+                or not observed.get("crop")
+            ):
+                continue
+            a, b = generic["crop"], observed["crop"]
+            intersection = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(
+                0, min(a[3], b[3]) - max(a[1], b[1])
+            )
+            smaller = min(area(a), area(b))
+            if (
+                smaller
+                and intersection / smaller >= 0.9
+                and color
+                and color == observed.get("reference_features", {}).get("color")
+            ):
+                candidates.append(observed)
+        if len(candidates) != 1:
+            continue
+        target = candidates[0]
+        # Do not collapse multiple provider regions onto the same observation.
+        if target.get("associated_generic_detection_ids"):
+            continue
+        target["associated_generic_detection_ids"] = [generic["id"]]
+        target["region_association"] = (
+            "generic_provider_label_same_visible_inner_region"
+        )
+        target["reference_detection_ids"] = list(
+            dict.fromkeys(
+                target.get("reference_detection_ids", [])
+                + generic.get("reference_detection_ids", [generic["id"]])
+            )
+        )
+        target["candidates"] = list(
+            {p["id"]: p for p in generic["candidates"] + target["candidates"]}.values()
+        )
+        for p in target["candidates"]:
+            if not p.get("bundle"):
+                p["coverage"] = {target["id"]: 1}
+        absorbed.add(generic["id"])
+    return [g for g in groups if g["id"] not in absorbed]
