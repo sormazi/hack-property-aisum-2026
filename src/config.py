@@ -71,3 +71,9 @@ FIREBASE_PROJECT_ID = os.environ["FIREBASE_PROJECT_ID"]
 FIREBASE_STORAGE_BUCKET = os.environ["FIREBASE_STORAGE_BUCKET"]
 FIREBASE_MESSAGING_SENDER_ID = os.environ["FIREBASE_MESSAGING_SENDER_ID"]
 FIREBASE_APP_ID = os.environ["FIREBASE_APP_ID"]
+
+
+# Reversible rollout: shadow records precision decisions without promoting a result.
+QUALITY_POLICY = os.environ.get('QUALITY_POLICY', 'shadow').lower()
+if QUALITY_POLICY not in {'off', 'shadow', 'enforce'}:
+    raise SystemExit('QUALITY_POLICY must be off, shadow or enforce')

@@ -97,23 +97,46 @@ def _purchase(lines, policy):
     )
 
 
-def _offers(groups, intent, policy):
+def _offers(groups, intent, policy, *, require_fidelity=True, precision_policy=None):
     required = {g["id"]: g for g in groups if g["included"]}
     offers = []
     rejected = []
     seen = {}
     conflicts = set()
+    image_evidence = {}
+    for g in required.values():
+        for p in g["candidates"]:
+            if not isinstance(p, dict) or not p.get("id"):
+                continue
+            signature = (_key(p), p.get("image_url"), p.get("variant_id"))
+            for cid, v in p.get("visual", {}).items():
+                if (
+                    cid in required
+                    and v.get("reference_key")
+                    == required[cid].get("visual_reference_key")
+                    and v.get("image_url") == p.get("image_url")
+                    and v.get("variant_id") == p.get("variant_id")
+                ):
+                    image_evidence.setdefault(signature, {})[cid] = v
     for g in required.values():
         for p in g["candidates"]:
             if not isinstance(p, dict) or not p.get("id"):
                 continue
             key = _key(p)
-            signature = (p.get("price_cents"), p.get("currency"))
+            signature = (p.get("price_cents"), p.get("currency"), p.get("variant_id"))
             if key in seen and seen[key] != signature:
                 conflicts.add(key)
             seen[key] = signature
     for g in required.values():
         for index, p in enumerate(g["candidates"]):
+            if isinstance(p, dict):
+                p = dict(p)
+                p["visual"] = {
+                    **(p.get("visual") or {}),
+                    **image_evidence.get(
+                        (_key(p), p.get("image_url"), p.get("variant_id")), {}
+                    ),
+                }
             if not isinstance(p, dict) or not p.get("id"):
                 continue
             key = _key(p)
@@ -148,6 +171,29 @@ def _offers(groups, intent, policy):
                     )
                     assessments[cid] = a
                     reason += a["reasons"]
+                    if require_fidelity:
+                        from .fidelity import check
+
+                        fidelity = check(p, required[cid])
+                        if fidelity["reason"]:
+                            reason.append(fidelity["reason"])
+                        from .precision import component, policy_mode
+
+                        text_only = (
+                            required[cid].get("reference_detected") is False
+                            and required[cid].get("reference_provenance")
+                            == "user_requested_component"
+                            and not required[cid].get("crop")
+                        )
+                        if policy_mode(precision_policy) == "enforce" and not text_only:
+                            decision = component(p, required[cid])
+                            if decision["status"] != "MATCH":
+                                reason.append(
+                                    "precision_"
+                                    + decision["status"].lower()
+                                    + ":"
+                                    + decision["reason"]
+                                )
             except (ValueError, TypeError):
                 reason += ["invalid_provider_evidence"]
             if reason:
@@ -312,13 +358,32 @@ def _summary(row):
     )
 
 
-def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
+def solve(
+    groups,
+    budget,
+    intent=None,
+    policy=None,
+    beam_width=BEAM_WIDTH,
+    *,
+    precision_policy=None,
+):
     if type(budget) is not int or budget < 0:
         raise ValueError("Invalid budget cents")
     intent = intent or {}
     policy = policy or {}
     groups = enrich_groups(groups)
-    required, offers, rejected, truncated = _offers(groups, intent, policy)
+    for g in groups:
+        pending = g.get("unresolved_user_selection", {})
+        if (
+            (g["owned"] or g["locked"])
+            and not g.get("selected_id")
+            and pending.get("selected_id")
+        ):
+            g["selected_id"] = pending["selected_id"]
+            g["selected_purchases"] = pending.get("selected_purchases", [])
+    required, offers, rejected, truncated = _offers(
+        groups, intent, policy, precision_policy=precision_policy
+    )
     fixed = {}
     fixed_ids_by_component = {}
     for g in required.values():
@@ -601,6 +666,13 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
         if not g["included"]:
             continue
         line = selected.get(g["id"])
+        if not line and (g["owned"] or g["locked"]) and g.get("selected_id"):
+            g["unresolved_user_selection"] = dict(
+                selected_id=g["selected_id"],
+                selected_purchases=g.get("selected_purchases", []),
+            )
+        if line:
+            g.pop("unresolved_user_selection", None)
         g["selected_id"] = line["product"]["id"] if line else None
         g["selected_purchase_quantity"] = line["quantity"] if line else 0
         g["selected_purchases"] = [

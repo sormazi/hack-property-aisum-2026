@@ -1,7 +1,7 @@
 """Provider boundary. AISUM is the only active adapter; no retailer integrations claimed."""
 
 from typing import Protocol
-from .eligibility import type_matches
+from .eligibility import type_matches, title_conflicts_with_type
 
 
 class ProductProvider(Protocol):
@@ -55,6 +55,13 @@ def attach_coverage(products, groups, slot_id=None):
                 coverage_evidence={k: "listing_title_explicit_part" for k in coverage},
             )
         elif slot_id is not None:
+            target = next((g for g in groups if g["id"] == slot_id), None)
+            if (
+                target
+                and not type_matches(p, target["category"])
+                and not title_conflicts_with_type(p, target["category"])
+            ):
+                p["query_type_unconfirmed"] = target["category"]
             p.update(
                 bundle=False,
                 coverage={slot_id: 1},

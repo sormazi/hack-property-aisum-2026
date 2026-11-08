@@ -146,6 +146,7 @@ async def advance(store, jid, uid, uploads):
             search_policy=policy,
             currency="USD",
             occasion=request.get("occasion", ""),
+            matching_mode=request.get("matching_mode", "RECREATE_REFERENCE"),
             created_at=now,
             updated_at=now,
             revision=1,

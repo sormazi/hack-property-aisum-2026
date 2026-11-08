@@ -44,6 +44,7 @@ def apply_patch(look, req, uid):
                     "required",
                     "label",
                     "reference_features",
+                    "crop",
                     "merge_with",
                     "distinct_from",
                 ]
@@ -190,6 +191,11 @@ def apply_patch(look, req, uid):
             g["label"] = edit.category
         if edit.label is not None:
             g["label"] = edit.label
+        if edit.crop is not None:
+            g["crop"] = edit.crop
+            g["reference_provenance"] = "user_corrected_region"
+            g.pop("visual_reference_key", None)
+            g.pop("crop_recovery", None)
         if edit.reference_features is not None:
             g["reference_features"] = edit.reference_features
             g["reference_provenance"] = "user_correction"
@@ -293,6 +299,7 @@ def apply_patch(look, req, uid):
                     "required",
                     "label",
                     "reference_features",
+                    "crop",
                     "merge_with",
                     "distinct_from",
                 ]
@@ -395,6 +402,14 @@ def present_look(look):
 
     counts, current_rejections = eligible_counts(
         look["groups"], look.get("character_intent"), look.get("search_policy")
+    )
+    from .basket import _offers
+    from .components import enrich_groups
+
+    _, _, current_rejections, _ = _offers(
+        enrich_groups(look["groups"]),
+        look.get("character_intent") or {},
+        look.get("search_policy") or {},
     )
     # Previously saved selections must not claim completeness after their listing
     # becomes ineligible. This is a response-only downgrade, never an automatic swap.
@@ -596,6 +611,62 @@ def present_look(look):
             if unresolved
             else "suitable_retained_result",
         )
+
+    from .precision import contract, review_scope, policy_mode
+
+    prior = look.get("precision_quality", {})
+    review = (
+        prior.get("whole_outfit", {}).get("review")
+        if look.get("precision_review_scope")
+        == review_scope(
+            look["groups"],
+            look.get("matching_mode", "RECREATE_REFERENCE"),
+            look.get("occasion", ""),
+        )
+        else None
+    )
+    look["precision_quality"] = contract(
+        look,
+        look["budget_cents"],
+        matching_mode=look.get("matching_mode", "RECREATE_REFERENCE"),
+        occasion=look.get("occasion", ""),
+        review=review,
+    )
+    if policy_mode() == "shadow":
+        from .selection import select
+
+        strict = select(
+            look["groups"],
+            look["budget_cents"],
+            look.get("character_intent"),
+            look.get("search_policy"),
+            precision_policy="enforce",
+        )
+        prior_shadow = look.get("precision_shadow", {})
+        shadow_review = (
+            prior_shadow.get("whole_outfit", {}).get("review")
+            if look.get("precision_shadow_review_scope")
+            == review_scope(
+                strict["groups"],
+                look.get("matching_mode", "RECREATE_REFERENCE"),
+                look.get("occasion", ""),
+            )
+            else None
+        )
+        look["precision_shadow"] = contract(
+            strict,
+            look["budget_cents"],
+            matching_mode=look.get("matching_mode", "RECREATE_REFERENCE"),
+            occasion=look.get("occasion", ""),
+            review=shadow_review,
+            policy="shadow",
+            search_records=look.get("filters", []),
+        )
+    if (
+        not look["precision_quality"]["whole_outfit"]["recommended"]
+        and look["match_status"] == "similar_alternatives"
+    ):
+        look["match_status"] = "unverified_partial"
 
     return look
 

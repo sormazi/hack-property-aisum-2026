@@ -44,7 +44,9 @@ def evaluate(
     budget_cents=None,
 ):
     groups = enrich_groups(groups)
-    _, offers, rejected, _ = _offers(groups, intent or {}, policy or {})
+    _, offers, rejected, _ = _offers(
+        groups, intent or {}, policy or {}, require_fidelity=False
+    )
     selected = {g["id"]: g for g in result["groups"]}
     missing = {m["component_id"] for m in result.get("missing_components", [])}
     out = []
@@ -55,10 +57,20 @@ def evaluate(
         pool = {
             o["product"]["id"]: o["product"] for o in offers if cid in o["coverage"]
         }
-        choice = selected[cid].get("selected_id")
+        selected_choice = selected[cid].get("selected_id")
+        choice = selected_choice
+        if not choice:
+            # Examine the best retained image evidence even when the purchase gate
+            # intentionally left the slot unresolved.
+            choice = next((p["id"] for p in g["candidates"] if p["id"] in pool), None)
         p = pool.get(choice)
         v = (p or {}).get("visual", {}).get(cid, {})
+        from .fidelity import check, requires_check
+
         known = [p for p in pool.values() if visual_value(p, g) is not None]
+        fidelity = (
+            check(p, g) if p else {"status": "unassessed", "reason": "no_candidate"}
+        )
 
         def material_mismatch(product):
             judgment = product.get("visual", {}).get(cid, {})
@@ -75,6 +87,7 @@ def evaluate(
             if visual_value(p, g) >= 2
             and p.get("visual", {}).get(cid, {}).get("status") == "assessed"
             and not material_mismatch(p)
+            and check(p, g)["status"] in {"not_required", "passed_visible_details"}
             and p.get("visual", {}).get(cid, {}).get("axes", {}).get("type_structure")
             == "similar"
             and any(
@@ -92,6 +105,19 @@ def evaluate(
             for r in rejected
             if r.get("component_id") == cid
         ]
+        for candidate in pool.values():
+            checked = check(candidate, g)
+            if checked["reason"]:
+                bad.append(
+                    dict(
+                        product_id=candidate["id"],
+                        reasons=[checked["reason"]],
+                        action="REJECT_INVALID"
+                        if checked["status"] == "rejected"
+                        else "REQUEST_REVIEW",
+                        stage="faithful_match_gate",
+                    )
+                )
         unknown = list(g.get("reference_uncertainties", []))
         if not g.get("crop"):
             unknown.append("reference_region_unavailable")
@@ -104,10 +130,39 @@ def evaluate(
         status = v.get("status", g.get("visual_status", "not_assessed"))
         if p and visual_value(p, g) is None:
             status = "unassessed"
+        from .precision import component, policy_mode
+
+        precision = component(p, g)
+        precision_active = bool(v.get("precision")) or policy_mode() == "enforce"
         action, reason, unresolved = "STOP", "suitable_retained_result", False
-        if g["locked"] or g["owned"]:
+        if (
+            (g["locked"] or g["owned"])
+            and precision_active
+            and not known
+            and cid not in attempted
+            and g.get("crop")
+        ):
+            action, reason, unresolved = (
+                "RERANK",
+                "assess_fixed_selection_without_replacing_it",
+                True,
+            )
+        elif g["locked"] or g["owned"]:
             reason = "preserved_owned_or_locked"
             unresolved = not p or not useful
+        elif (
+            not pool
+            and cid not in attempted
+            and any(
+                p.get("query_type_unconfirmed") == g["category"]
+                for p in g["candidates"]
+            )
+        ):
+            action, reason, unresolved = (
+                "RERANK",
+                "compare_unconfirmed_type_images",
+                True,
+            )
         elif not pool:
             action, reason, unresolved = "RETRIEVE", "no_eligible_candidates", True
         elif not known and cid not in attempted and g.get("crop"):
@@ -122,6 +177,23 @@ def evaluate(
                 "better_retained_candidate_available",
                 True,
             )
+        elif precision_active and precision["status"] == "CONTRADICTION":
+            action, reason, unresolved = (
+                "REFINE_QUERY",
+                "precision_observable_critical_conflict",
+                True,
+            )
+        elif precision_active and precision["status"] == "UNKNOWN" and cid in attempted:
+            action, reason, unresolved = "REQUEST_REVIEW", precision["reason"], True
+        elif p and requires_check(g) and fidelity["status"] == "rejected":
+            action, reason, unresolved = "REFINE_QUERY", fidelity["reason"], True
+        elif (
+            p
+            and requires_check(g)
+            and fidelity["status"] == "unassessed"
+            and cid in attempted
+        ):
+            action, reason, unresolved = "REQUEST_REVIEW", fidelity["reason"], True
         elif p and material_mismatch(p):
             action, reason, unresolved = (
                 "REFINE_QUERY",
@@ -174,7 +246,12 @@ def evaluate(
                 locked=g["locked"],
                 owned=g["owned"],
                 quantity=g.get("quantity", 1),
-                selected_id=choice,
+                selected_id=selected_choice,
+                evidence_candidate_id=choice,
+                precision_status=precision["status"],
+                precision_reason=precision["reason"],
+                visible_fidelity_status=fidelity["status"],
+                visible_fidelity_reason=fidelity["reason"],
                 missing=cid in missing,
                 budget_feasible=bool(result.get("feasible")),
                 confirmed_budget_cents=budget_cents,

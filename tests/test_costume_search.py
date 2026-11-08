@@ -681,6 +681,25 @@ class ApiIntegration(unittest.TestCase):
             selected_id=None,
             candidates=[product("shirt", "shirt", price=1200)],
         )
+        # Lifecycle fixture now supplies assessed image evidence. An unavailable
+        # garment assessment intentionally cannot make a photographed slot feasible.
+        from test_visual_fidelity import observed
+
+        legacy["crop"] = [0.1, 0.1, 0.7, 0.7]
+        observed(
+            legacy,
+            legacy["candidates"][0],
+            "close",
+            surface=dict(
+                reference="plain_visible",
+                candidate="plain_visible",
+                relation="compatible",
+                neckline="similar",
+                sleeves="similar",
+                silhouette="similar",
+                visibility="visible_region_only",
+            ),
+        )
         with patch("src.search.image", new=AsyncMock(return_value=([legacy], {}))):
             r = self.client.post(
                 "/api/looks",

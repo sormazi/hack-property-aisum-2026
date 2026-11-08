@@ -25,7 +25,12 @@ async def run(
     visual_passes=4,
 ):
     request = job["request"]
-    groups = enrich_groups(deepcopy(job["groups"]))
+    from .inventory import reconcile_inner_layers
+
+    groups = reconcile_inner_layers(enrich_groups(deepcopy(job["groups"])))
+    matching_mode = request.get("matching_mode", "RECREATE_REFERENCE")
+    requested_context = request.get("occasion", "")
+    occasion = requested_context if matching_mode == "ADAPT_TO_OCCASION" else ""
     budget = request["budget_cents"]
     intent, policy = (
         request.get("character_intent", {}),
@@ -79,7 +84,9 @@ async def run(
             unresolved_component_ids=unresolved,
             stopping_reason=reason if final else None,
             message=(
-                "Results retained; review unresolved components."
+                "Checking the selected combination against the reference."
+                if stage == "whole_outfit_review"
+                else "Results retained; review unresolved components."
                 if final and unresolved
                 else "Quality assessment finished."
                 if final
@@ -106,6 +113,16 @@ async def run(
             turns = {}
             while True:
                 await current()
+                from .precision import region_recheck
+
+                if passes < visual_passes and session.used_seconds < session.deadline:
+                    for g in groups:
+                        recovery = region_recheck(g, request.get("focus"))
+                        if recovery:
+                            g["crop_recovery"] = recovery
+                            g["crop"] = recovery["expanded_crop"]
+                            g.pop("visual_reference_key", None)
+                            attempted.discard(g["id"])
                 assessments = evaluate(
                     groups,
                     result,
@@ -164,6 +181,9 @@ async def run(
                     )
                     await current()
                     logs.append(record)
+                    for g in groups:
+                        if g.get("crop_recovery", {}).get("status") == "pending":
+                            g["crop_recovery"]["status"] = "assessed_or_unresolved"
                     passes += 1
                     timings["visual_ms"] += round((time.monotonic() - t) * 1000)
                     result = choose()
@@ -174,6 +194,13 @@ async def run(
                     # Carry the solver's selected purchases into shortlist protection.
                     for row in result["groups"]:
                         target = mapping[row["id"]]
+                        if (row["owned"] or row["locked"]) and row.get(
+                            "unresolved_user_selection"
+                        ):
+                            target["unresolved_user_selection"] = deepcopy(
+                                row["unresolved_user_selection"]
+                            )
+                            continue
                         for key in ("selected_id", "selected_purchases"):
                             if key in row:
                                 target[key] = deepcopy(row[key])
@@ -185,6 +212,8 @@ async def run(
                         details.get(k)
                         for k in ("color", "shape", "strap_style", "pattern")
                     ]
+                    if a["reason"] == "unrequested_visible_marking":
+                        detail_words.insert(0, "plain")
                     hint = " ".join(
                         str(x)
                         for x in detail_words + [g.get("subtype"), g["category"]]
@@ -196,7 +225,7 @@ async def run(
                             search.refine(
                                 groups,
                                 budget,
-                                request.get("occasion", ""),
+                                occasion,
                                 intent=intent,
                                 policy=policy,
                                 target_ids=[cid],
@@ -296,8 +325,75 @@ async def run(
                 if unresolved
                 else "suitable_retained_result"
             )
+            from .precision import contract, policy_mode, review_scope
+
+            strict = (
+                select(groups, budget, intent, policy, precision_policy="enforce")
+                if policy_mode() == "shadow"
+                else None
+            )
+            review_candidate = strict if strict is not None else result
+            whole_started = time.monotonic()
+            await publish(
+                "whole_outfit_review",
+                assessments,
+                action="RERANK",
+                reason="checking_selected_combination",
+            )
+            whole_review = None
+            if policy_mode() != "off" and hasattr(session, "review_outfit"):
+                try:
+                    whole_review = await asyncio.wait_for(
+                        session.review_outfit(
+                            review_candidate,
+                            matching_mode=matching_mode,
+                            occasion=requested_context,
+                        ),
+                        timeout=max(0.01, session.deadline - session.used_seconds),
+                    )
+                except TimeoutError:
+                    whole_review = dict(
+                        status="UNKNOWN", reason="whole_review_allowance_exhausted"
+                    )
             progress = await publish(
                 "complete", assessments, action="STOP", reason=stop, final=True
+            )
+            await current()
+            timings["whole_outfit_review_ms"] = round(
+                (time.monotonic() - whole_started) * 1000
+            )
+            gate_started = time.monotonic()
+            result["precision_review_scope"] = review_scope(
+                result["groups"], matching_mode, requested_context
+            )
+            result["precision_quality"] = contract(
+                result,
+                budget,
+                matching_mode=matching_mode,
+                occasion=requested_context,
+                review=whole_review
+                if review_scope(
+                    review_candidate["groups"], matching_mode, requested_context
+                )
+                == review_scope(result["groups"], matching_mode, requested_context)
+                else None,
+                search_records=job.get("filters", []) + logs,
+            )
+            if strict is not None:
+                result["precision_shadow_review_scope"] = review_scope(
+                    strict["groups"], matching_mode, requested_context
+                )
+                result["precision_shadow"] = contract(
+                    strict,
+                    budget,
+                    matching_mode=matching_mode,
+                    occasion=requested_context,
+                    review=whole_review,
+                    policy="shadow",
+                    search_records=job.get("filters", []) + logs,
+                )
+            timings["precision_gate_ms"] = round(
+                (time.monotonic() - gate_started) * 1000
             )
             result["quality_scope"] = scope(result["groups"], budget, policy)
             result["quality_assessments"] = assessments

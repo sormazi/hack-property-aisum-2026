@@ -115,6 +115,25 @@ FASHION_FAMILIES = {
 
 
 def title_conflicts_with_type(product, category):
+    # A layered model photo does not establish that the visible inner shirt is
+    # sold by an explicitly outerwear listing. Sparse/unknown titles remain usable.
+    if category in {
+        "shirt",
+        "t-shirt",
+        "top",
+        "tank top",
+        "blouse",
+    } and not product.get("bundle"):
+        if not category_match(product, category) and any(
+            category_match(product, other) for other in {"jacket", "coat", "cardigan"}
+        ):
+            return True
+        import re
+
+        if not category_match(product, category) and re.search(
+            r"\bblazers?\b", product.get("name", ""), re.I
+        ):
+            return True
     # An image detector's ring label must not override an affirmative earring title.
     # Necklace/pendant intentionally share a family; unknown titles remain usable.
     jewelry = {
@@ -158,6 +177,33 @@ def type_matches(product, category):
         return e["component_type"] == category or (
             category == "armor" and e["component_type"] == "shoulder armor"
         )
+    # Actual candidate-image type observations can resolve a sparse title. They
+    # never override an affirmative conflicting listing or declared component type.
+    from .visual import VERSION
+
+    for v in product.get("visual", {}).values():
+        observed = (v.get("precision") or {}).get("candidate", {})
+        if (
+            v.get("version") == VERSION
+            and v.get("provenance") == "actual_image_region_comparison"
+            and v.get("image_url") == product.get("image_url")
+            and v.get("variant_id") == product.get("variant_id")
+            and v.get("foreground_isolated")
+            and observed.get("visibility") in {"adequate", "partial"}
+            and (
+                category_match({"name": observed.get("garment_type") or ""}, category)
+                or (
+                    category == "top"
+                    and any(
+                        category_match(
+                            {"name": observed.get("garment_type") or ""}, inner
+                        )
+                        for inner in ("shirt", "t-shirt", "blouse", "tank top")
+                    )
+                )
+            )
+        ):
+            return True
     if category in TYPE_PATTERNS:
         title = product["name"]
         if category in ["armor", "shoulder armor", "helmet"] and re.search(
