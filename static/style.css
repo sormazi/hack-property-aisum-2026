@@ -1,15 +1,19 @@
 /* ---------- Tokens ---------- */
 :root {
-  --bg: #f6ede2;
-  --surface: #fffaf3;
-  --surface-2: #f1e4d4;
-  --ink: #1f1914;
-  --ink-2: #4d4239;
-  --muted: #6a5d51;
-  --line: #eadccb;
-  --line-strong: #d9c5ae;
-  --accent: #a63d1b;
-  --accent-soft: #f9dccd;
+  /* Sunset theme: butter yellow / marigold / orange, with a sharp bold red. */
+  --bg: #fff6dc;
+  --surface: #fffcf2;
+  --surface-2: #fdebb8;
+  --ink: #2b1a0c;
+  --ink-2: #5a3b1c;
+  --muted: #74501f;
+  --line: #f5dc9e;
+  --line-strong: #e9bd6a;
+  --wash: #ffd29a;
+  --accent: #c21d14;
+  --accent-soft: #ffe0cc;
+  --splash: #d7261e;
+  --on-splash: #ffffff;
   --ok: #2a6e4c;
   --ok-soft: #e3f2ea;
   --warn: #b7791f;
@@ -22,7 +26,8 @@
   --shadow-lg:
     0 2px 6px rgba(27, 25, 22, 0.06), 0 24px 48px rgba(27, 25, 22, 0.12);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --serif: "Instrument Serif", Georgia, serif;
+  /* Display font: logo, nav, headings. */
+  --serif: Pacifico, "Brush Script MT", cursive;
   color-scheme: light;
   font:
     15px/1.55 Inter,
@@ -36,16 +41,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #18130f;
-    --surface: #221b15;
-    --surface-2: #2c241c;
-    --ink: #f5eee6;
-    --ink-2: #d3c7ba;
-    --muted: #a39585;
-    --line: #3a3027;
-    --line-strong: #4d4135;
-    --accent: #f07a52;
-    --accent-soft: #3a231a;
+    --bg: #1a1206;
+    --surface: #241a0b;
+    --surface-2: #30230f;
+    --ink: #fff3d6;
+    --ink-2: #f0d9a8;
+    --muted: #c4a574;
+    --line: #43321a;
+    --line-strong: #5c4524;
+    --wash: #3d2508;
+    --accent: #ff6a5a;
+    --accent-soft: #3d1510;
+    --splash: #ff4136;
+    --on-splash: #1a0605;
     --ok: #5cc38f;
     --ok-soft: #1a2e23;
     --danger: #f08070;
@@ -64,7 +72,7 @@ body {
   margin: 0;
   /* A soft, static warm wash so the page isn't flat. */
   background:
-    radial-gradient(1200px 600px at 0% 0%, var(--accent-soft), transparent 70%),
+    radial-gradient(1200px 600px at 0% 0%, var(--wash), transparent 70%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -167,6 +175,13 @@ button:disabled {
   border-color: var(--ink);
   box-shadow: var(--shadow);
   transform: translateY(-1px);
+}
+/* The bold red splash: the main Create button. */
+.primary.cta,
+.primary.cta:hover:not(:disabled) {
+  background: var(--splash);
+  border-color: var(--splash);
+  color: var(--on-splash);
 }
 .ghost {
   border-color: transparent;
@@ -307,8 +322,8 @@ header {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--splash);
+  color: var(--on-splash);
   font-size: 18px;
   font-family: Inter, sans-serif;
 }
@@ -2520,4 +2535,14 @@ footer a {
 .crop-region {
   position: absolute;
   overflow: hidden;
+}
+
+/* ---------- Nav (inspo. new. saved.) ---------- */
+#inspo-nav,
+#new-look,
+#library {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.01em;
 }

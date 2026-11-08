@@ -1,6 +1,6 @@
 # Loading workspace contract
 
-Backend handoff for Avinav. Based on main `5ef7ac1` (includes camera/warm theme, Inspiration, quality gates, feedback and drawer fixes). This change is a reference breakdown and honest-progress increment. It does not add asynchronous workers, cancel an external call, make new retailer integrations or change match/budget decisions.
+Backend handoff for Avinav. Initially based on `5ef7ac1`, then integrated current main `dbf6252` (camera, the fit. branding, sunset theme, Pacifico display font and lowercase navigation; Inspiration, quality gates, feedback and drawer fixes preserved). This change is a reference breakdown and honest-progress increment. It does not add asynchronous workers, cancel an external call, make new retailer integrations or change match/budget decisions.
 
 ## Existing execution model
 
