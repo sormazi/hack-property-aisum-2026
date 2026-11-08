@@ -31,7 +31,7 @@ async def advance(store, jid, uid, uploads):
             return job
         claimed = True
         job["stage"] = "searching" if job["stage"] == "queued" else "refining"
-        job["lease_until"] = now + 180
+        job["lease_until"] = now + 360
         job["updated_at"] = now
         return job
 
@@ -51,10 +51,13 @@ async def advance(store, jid, uid, uploads):
             else:
                 # No reference photo: start from the user's chosen pieces only; the
                 # refinement stage below finds products for them by text search.
-                groups, filters = [], dict(
-                    provider="aisum",
-                    status="no_reference",
-                    note="No reference photo. Products were searched from the pieces you chose.",
+                groups, filters = (
+                    [],
+                    dict(
+                        provider="aisum",
+                        status="no_reference",
+                        note="No reference photo. Products were searched from the pieces you chose.",
+                    ),
                 )
             if request.get("schema_version") == 2:
                 groups = search.prepare_components(groups, request.get("components"))
@@ -87,34 +90,11 @@ async def advance(store, jid, uid, uploads):
                 groups=groups, filters=[filters], stage="selecting", lease_until=0
             )
             await run_in_threadpool(store.put, "jobs", jid, job)
-            if request.get("image_url"):
-                await run_in_threadpool(uploads.erase, request["image_url"], uid)
             return job
-        groups = job["groups"]
+        groups, result, additional_logs, warnings = await quality_result(job)
+        job["filters"] += additional_logs
         intent = request.get("character_intent", {})
         policy = request.get("search_policy", {})
-        result = select(groups, budget, intent, policy)
-        warnings = []
-        quality_request = (
-            intent.get("confirmed")
-            or request.get("components") is not None
-            or any(g.get("must_match") for g in groups)
-        )
-        if (not result["feasible"] or quality_request) and groups:
-            try:
-                args = (groups, budget, request.get("occasion", ""))
-                call = (
-                    search.refine(*args, intent=intent, policy=policy)
-                    if request.get("schema_version") == 2
-                    else search.refine(*args)
-                )
-                groups, filters = await asyncio.wait_for(call, timeout=140)
-                job["filters"] += filters
-                result = select(groups, budget, intent, policy)
-            except (McpError, asyncio.TimeoutError):
-                warnings.append(
-                    "Additional lower-price search was unavailable. Original matches are shown."
-                )
         now = time.time()
         look = dict(
             id=jid,
@@ -165,9 +145,12 @@ async def advance(store, jid, uid, uploads):
         )
     await run_in_threadpool(store.put, "jobs", jid, job)
     await run_in_threadpool(store.release, job)
-    if job["stage"] == "failed":
-        if job["request"].get("image_url"):
-            await run_in_threadpool(uploads.erase, job["request"]["image_url"], uid)
+    if (
+        job["stage"] in ("failed", "complete")
+        and uploads is not None
+        and job["request"].get("image_url")
+    ):
+        await run_in_threadpool(uploads.erase, job["request"]["image_url"], uid)
     return job
 
 
@@ -177,3 +160,50 @@ def view(job):
         for k in ["id", "stage", "look_id", "error", "code", "retry_after_s"]
         if k in job
     }
+
+
+async def quality_result(job):
+    from .visual import VisualSession
+
+    request = job["request"]
+    groups = job["groups"]
+    budget = request["budget_cents"]
+    intent = request.get("character_intent", {})
+    policy = request.get("search_policy", {})
+    logs = []
+    warnings = []
+    async with VisualSession(request.get("image_url")) as session:
+        groups, timing = await session.rank(groups, intent, policy)
+        logs.append(timing)
+        result = select(groups, budget, intent, policy)
+        weak = any(g.get("visual_recovery_needed") for g in groups)
+        quality_request = (
+            intent.get("confirmed")
+            or request.get("components") is not None
+            or any(g.get("must_match") for g in groups)
+        )
+        if groups and (not result["feasible"] or weak or quality_request):
+            try:
+                groups, records = await asyncio.wait_for(
+                    search.refine(
+                        groups,
+                        budget,
+                        request.get("occasion", ""),
+                        intent=intent,
+                        policy=policy,
+                    ),
+                    timeout=140,
+                )
+                logs += records
+                groups, timing = await session.rank(groups, intent, policy)
+                logs.append(timing)
+                result = select(groups, budget, intent, policy)
+            except (McpError, TimeoutError):
+                warnings.append(
+                    "Additional search was unavailable; retained candidates are shown."
+                )
+        if any(g.get("visual_status") == "unavailable_or_uncertain" for g in groups):
+            warnings.append(
+                "Some component images could not be reliably compared; visual fidelity is unconfirmed."
+            )
+    return groups, result, logs, warnings

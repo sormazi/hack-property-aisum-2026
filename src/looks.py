@@ -209,6 +209,8 @@ def apply_patch(look, req, uid):
             ]:
                 if getattr(edit, key) is not None:
                     g[key] = getattr(edit, key)
+                    if key == "importance":
+                        g["importance_override"] = True
             if edit.attributes is not None:
                 g["attributes"].update(edit.attributes)
             spec = ComponentSpec.model_validate(
@@ -436,6 +438,8 @@ def present_look(look):
                 purchase.update(status="incomplete_basket", delivered_total_cents=None)
             return purchase
 
+        for option in look.get("basket_options", []):
+            option["purchase_verification"] = verify(option)
         if "purchases" in look:
             look["purchase_verification"] = verify(look)
             for key in ["best_complete_option", "provisional_complete_option"]:
