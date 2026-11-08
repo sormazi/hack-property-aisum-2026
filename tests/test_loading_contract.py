@@ -48,6 +48,7 @@ class LoadingContractTests(unittest.TestCase):
         data = view(self.job())
         self.assertEqual(data["progress_contract"], "loading-v1")
         self.assertEqual(data["budget_cents"], 15000)
+        self.assertTrue(data["has_reference"])
         self.assertEqual(data["progress_revision"], 12)
         self.assertEqual(data["reference_components"][0]["crop"], [0.1, 0.2, 0.3, 0.6])
         self.assertIn(
