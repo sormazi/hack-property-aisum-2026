@@ -437,6 +437,7 @@ def present_look(look):
                         selected_purchases=remaining,
                         selected_purchase_quantity=covered,
                         retrieval_state="candidates_rejected",
+                        recovery_stop_reason="saved_selection_rejected_on_review",
                     )
                     if g.get("required", True):
                         missing[g["id"]] = dict(
@@ -454,6 +455,7 @@ def present_look(look):
                 match_status="incomplete",
                 missing_components=list(missing.values()),
                 best_complete_option=None,
+                minimum_cents=None,
                 provisional_complete_option=None,
                 basket_options=[],
                 optional_budget_alternatives=[],
