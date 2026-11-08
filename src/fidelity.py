@@ -44,7 +44,9 @@ def check(product, group):
     reference, candidate = surface.get("reference"), surface.get("candidate")
     relation = surface.get("relation")
     if reference == "plain_visible" and candidate in {"graphic", "text", "logo"}:
-        return dict(status="rejected", reason="unrequested_visible_marking")
+        if relation == "conflicting":
+            return dict(status="rejected", reason="unrequested_visible_marking")
+        return dict(status="unassessed", reason="visible_marking_scope_unknown")
     if relation == "conflicting":
         return dict(status="rejected", reason="reference_graphic_or_text_conflict")
     if reference == "unknown" or candidate == "unknown" or relation != "compatible":

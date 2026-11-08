@@ -61,6 +61,9 @@ class Create(Strict):
     image_url: str | None = Field(default=None, min_length=8, max_length=4096)
     budget: str = Field(max_length=20)
     occasion: str = Field(default="", max_length=160)
+    matching_mode: Literal["RECREATE_REFERENCE", "ADAPT_TO_OCCASION"] = (
+        "RECREATE_REFERENCE"
+    )
     request_key: str = Field(min_length=12, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
     components: list[ComponentSpec] | None = Field(
         default=None, min_length=1, max_length=16
@@ -101,6 +104,7 @@ class GroupEdit(Strict):
     pair_with: str | None = Field(default=None, max_length=40)
     label: str | None = Field(default=None, min_length=1, max_length=160)
     reference_features: dict[str, str | None] | None = None
+    crop: list[float] | None = Field(default=None, min_length=4, max_length=4)
     required: bool | None = None
     merge_with: str | None = None
     distinct_from: list[str] | None = Field(default=None, max_length=16)
@@ -114,6 +118,10 @@ class GroupEdit(Strict):
 
     @model_validator(mode="after")
     def valid_reference(self):
+        if self.crop is not None:
+            self.crop = ComponentSpec(
+                id="corrected", category="unknown", crop=self.crop
+            ).crop
         if self.reference_features is not None:
             from .inventory import Observation
 
@@ -190,12 +198,11 @@ async def headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    cacheable_garment = (
-        response.status_code == 200 and garment_path(request.url.path)
-    )
-    if (request.url.path == "/" or request.url.path.startswith(
-        ("/shared/", "/api/", "/static/")
-    )) and not cacheable_garment:
+    cacheable_garment = response.status_code == 200 and garment_path(request.url.path)
+    if (
+        request.url.path == "/"
+        or request.url.path.startswith(("/shared/", "/api/", "/static/"))
+    ) and not cacheable_garment:
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -293,6 +300,7 @@ def create(req: Create, uid: str = Depends(require_user)):
         image_url=req.image_url,
         budget_cents=budget,
         occasion=req.occasion,
+        matching_mode=req.matching_mode,
         schema_version=2,
         character_intent=req.character_intent.model_dump(),
         search_policy=req.search_policy.model_dump(),

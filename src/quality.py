@@ -130,10 +130,39 @@ def evaluate(
         status = v.get("status", g.get("visual_status", "not_assessed"))
         if p and visual_value(p, g) is None:
             status = "unassessed"
+        from .precision import component, policy_mode
+
+        precision = component(p, g)
+        precision_active = bool(v.get("precision")) or policy_mode() == "enforce"
         action, reason, unresolved = "STOP", "suitable_retained_result", False
-        if g["locked"] or g["owned"]:
+        if (
+            (g["locked"] or g["owned"])
+            and precision_active
+            and not known
+            and cid not in attempted
+            and g.get("crop")
+        ):
+            action, reason, unresolved = (
+                "RERANK",
+                "assess_fixed_selection_without_replacing_it",
+                True,
+            )
+        elif g["locked"] or g["owned"]:
             reason = "preserved_owned_or_locked"
             unresolved = not p or not useful
+        elif (
+            not pool
+            and cid not in attempted
+            and any(
+                p.get("query_type_unconfirmed") == g["category"]
+                for p in g["candidates"]
+            )
+        ):
+            action, reason, unresolved = (
+                "RERANK",
+                "compare_unconfirmed_type_images",
+                True,
+            )
         elif not pool:
             action, reason, unresolved = "RETRIEVE", "no_eligible_candidates", True
         elif not known and cid not in attempted and g.get("crop"):
@@ -148,6 +177,14 @@ def evaluate(
                 "better_retained_candidate_available",
                 True,
             )
+        elif precision_active and precision["status"] == "CONTRADICTION":
+            action, reason, unresolved = (
+                "REFINE_QUERY",
+                "precision_observable_critical_conflict",
+                True,
+            )
+        elif precision_active and precision["status"] == "UNKNOWN" and cid in attempted:
+            action, reason, unresolved = "REQUEST_REVIEW", precision["reason"], True
         elif p and requires_check(g) and fidelity["status"] == "rejected":
             action, reason, unresolved = "REFINE_QUERY", fidelity["reason"], True
         elif (
@@ -211,6 +248,8 @@ def evaluate(
                 quantity=g.get("quantity", 1),
                 selected_id=selected_choice,
                 evidence_candidate_id=choice,
+                precision_status=precision["status"],
+                precision_reason=precision["reason"],
                 visible_fidelity_status=fidelity["status"],
                 visible_fidelity_reason=fidelity["reason"],
                 missing=cid in missing,

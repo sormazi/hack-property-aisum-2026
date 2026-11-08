@@ -3,11 +3,13 @@
 from copy import deepcopy
 
 
-def select(groups, budget, intent=None, policy=None):
+def select(groups, budget, intent=None, policy=None, *, precision_policy=None):
+    from .precision import policy_mode, applies
     from .fidelity import requires_check
 
     if (
-        any(requires_check(g) for g in groups)
+        (policy_mode(precision_policy) == "enforce" and any(applies(g) for g in groups))
+        or any(requires_check(g) for g in groups)
         or len(groups) > 8
         or any(len(g["candidates"]) > 6 for g in groups)
         or any(
@@ -20,7 +22,7 @@ def select(groups, budget, intent=None, policy=None):
     ):
         from .basket import solve
 
-        return solve(groups, budget, intent, policy)
+        return solve(groups, budget, intent, policy, precision_policy=precision_policy)
     return legacy_select(groups, budget)
 
 

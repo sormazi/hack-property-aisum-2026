@@ -66,7 +66,7 @@ class PlainSurface(unittest.TestCase):
             ("Cartoon print top", "graphic"),
         ]:
             with self.subTest(title=title):
-                g = case(candidate=kind)
+                g = case(candidate=kind, relation="conflicting")
                 g["candidates"][0]["name"] = title
                 self.assertEqual(
                     check(g["candidates"][0], g)["reason"],

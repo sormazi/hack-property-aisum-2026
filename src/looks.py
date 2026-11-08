@@ -44,6 +44,7 @@ def apply_patch(look, req, uid):
                     "required",
                     "label",
                     "reference_features",
+                    "crop",
                     "merge_with",
                     "distinct_from",
                 ]
@@ -190,6 +191,11 @@ def apply_patch(look, req, uid):
             g["label"] = edit.category
         if edit.label is not None:
             g["label"] = edit.label
+        if edit.crop is not None:
+            g["crop"] = edit.crop
+            g["reference_provenance"] = "user_corrected_region"
+            g.pop("visual_reference_key", None)
+            g.pop("crop_recovery", None)
         if edit.reference_features is not None:
             g["reference_features"] = edit.reference_features
             g["reference_provenance"] = "user_correction"
@@ -293,6 +299,7 @@ def apply_patch(look, req, uid):
                     "required",
                     "label",
                     "reference_features",
+                    "crop",
                     "merge_with",
                     "distinct_from",
                 ]
@@ -604,6 +611,32 @@ def present_look(look):
             if unresolved
             else "suitable_retained_result",
         )
+
+    from .precision import contract, review_scope
+
+    prior = look.get("precision_quality", {})
+    review = (
+        prior.get("whole_outfit", {}).get("review")
+        if look.get("precision_review_scope")
+        == review_scope(
+            look["groups"],
+            look.get("matching_mode", "RECREATE_REFERENCE"),
+            look.get("occasion", ""),
+        )
+        else None
+    )
+    look["precision_quality"] = contract(
+        look,
+        look["budget_cents"],
+        matching_mode=look.get("matching_mode", "RECREATE_REFERENCE"),
+        occasion=look.get("occasion", ""),
+        review=review,
+    )
+    if (
+        not look["precision_quality"]["whole_outfit"]["recommended"]
+        and look["match_status"] == "similar_alternatives"
+    ):
+        look["match_status"] = "unverified_partial"
 
     return look
 
