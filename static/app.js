@@ -1080,6 +1080,8 @@ function showPreview(src) {
 }
 $("photo").onchange = () => {
   const file = $("photo").files[0];
+  // Phone camera photos are often over the 5 MB upload limit: shrink first.
+  if (file && file.size > 5 * 1024 * 1024) return shrink(file).then(usePhoto);
   if (localReference) URL.revokeObjectURL(localReference);
   localReference = file ? URL.createObjectURL(file) : null;
   showPreview(localReference);
@@ -1102,7 +1104,7 @@ for (const ev of ["dragenter", "dragover"])
 for (const ev of ["dragleave", "drop"])
   dz.addEventListener(ev, () => dz.classList.remove("drag"));
 function usePhoto(file) {
-  if ($("photo").disabled) return;
+  if (!file || $("photo").disabled) return;
   if (!/^image\/(jpeg|png)$/.test(file.type))
     return message("Please use a JPEG or PNG image.", true);
   const dt = new DataTransfer();
@@ -1110,6 +1112,67 @@ function usePhoto(file) {
   $("photo").files = dt.files;
   $("photo").onchange();
 }
+// Re-encode an oversized photo as a JPEG of at most 2048px (keeps it under 5 MB).
+async function shrink(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+    return new File([blob], "photo.jpg", { type: "image/jpeg" });
+  } catch {
+    message("That photo couldn't be read. Try another one.", true);
+    return null;
+  }
+}
+// Take a photo: phones open their camera app; laptops use the webcam in a dialog.
+let cameraStream = null;
+$("take-photo").onclick = async () => {
+  const phone = matchMedia("(pointer: coarse)").matches;
+  if (phone || !navigator.mediaDevices?.getUserMedia) return $("camera").click();
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 1280 } },
+    });
+  } catch {
+    return message(
+      "Couldn't open the camera. Allow camera access, or upload a photo instead.",
+      true,
+    );
+  }
+  $("camera-video").srcObject = cameraStream;
+  $("camera-dialog").showModal();
+};
+$("camera").onchange = () => {
+  const file = $("camera").files[0];
+  $("camera").value = "";
+  if (file) (file.size > 5 * 1024 * 1024 ? shrink(file) : Promise.resolve(file)).then(usePhoto);
+};
+$("camera-snap").onclick = () => {
+  const v = $("camera-video");
+  if (!v.videoWidth) return;
+  const c = document.createElement("canvas");
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  c.toBlob(
+    (blob) => {
+      $("camera-dialog").close();
+      usePhoto(new File([blob], "camera.jpg", { type: "image/jpeg" }));
+    },
+    "image/jpeg",
+    0.9,
+  );
+};
+$("camera-cancel").onclick = () => $("camera-dialog").close();
+$("camera-dialog").addEventListener("close", () => {
+  cameraStream?.getTracks().forEach((t) => t.stop());
+  cameraStream = null;
+  $("camera-video").srcObject = null;
+});
 dz.addEventListener("drop", (e) => {
   e.preventDefault();
   if (e.dataTransfer.files[0]) usePhoto(e.dataTransfer.files[0]);
@@ -1351,6 +1414,7 @@ window.addEventListener("authchange", async ({ detail }) => {
     if (look) render();
     if (!c.uploads) {
       $("photo").disabled = true;
+      $("take-photo").disabled = true;
       $("url-details").open = true;
       $("upload-note").textContent =
         "Photo upload is unavailable. Use a direct publicly reachable HTTPS image URL.";

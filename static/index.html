@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#faf8f5" />
+    <meta name="theme-color" content="#f6ede2" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,12 +19,12 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="/static/style.css?v=visual-hologram-2" />
-    <script type="module" src="/static/hologram-slots.js?v=visual-hologram-2"></script>
-    <script type="module" src="/static/hologram.js?v=visual-hologram-2"></script>
-    <script type="module" src="/static/auth.js?v=visual-hologram-2"></script>
-    <script defer src="/static/inspo.js?v=visual-hologram-2"></script>
-    <script defer src="/static/app.js?v=visual-hologram-2"></script>
+    <link rel="stylesheet" href="/static/style.css?v=warm-camera-1" />
+    <script type="module" src="/static/hologram-slots.js?v=warm-camera-1"></script>
+    <script type="module" src="/static/hologram.js?v=warm-camera-1"></script>
+    <script type="module" src="/static/auth.js?v=warm-camera-1"></script>
+    <script defer src="/static/inspo.js?v=warm-camera-1"></script>
+    <script defer src="/static/app.js?v=warm-camera-1"></script>
   </head>
   <body>
     <header>
@@ -77,6 +77,18 @@
                 </span>
                 <span class="dz-change">Change photo</span>
               </label>
+              <div class="photo-actions">
+                <button id="take-photo" type="button" class="ghost">
+                  <span aria-hidden="true">📷</span> Take a photo
+                </button>
+                <input
+                  id="camera"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  capture="environment"
+                  hidden
+                />
+              </div>
               <details id="focus-details" class="focus-details" hidden>
                 <summary>Focus on the person (optional)</summary>
                 <p class="muted">
@@ -443,5 +455,14 @@
       sign-in email. USD ·
       <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
     </footer>
+      <dialog id="camera-dialog" class="camera-dialog" aria-labelledby="camera-title">
+      <h2 id="camera-title">Take a photo</h2>
+      <video id="camera-video" autoplay playsinline muted></video>
+      <p class="muted">Step back so your whole outfit is in the frame.</p>
+      <div class="camera-actions">
+        <button id="camera-cancel" type="button" class="ghost">Cancel</button>
+        <button id="camera-snap" type="button">Take photo</button>
+      </div>
+    </dialog>
   </body>
 </html>
