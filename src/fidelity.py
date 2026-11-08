@@ -47,6 +47,10 @@ def check(product, group):
         if relation == "conflicting":
             return dict(status="rejected", reason="unrequested_visible_marking")
         return dict(status="unassessed", reason="visible_marking_scope_unknown")
+    from .precision import reference_surface_alternative
+
+    if reference_surface_alternative(v, group):
+        return dict(status="passed_visible_details", reason=None)
     if relation == "conflicting":
         return dict(status="rejected", reason="reference_graphic_or_text_conflict")
     if reference == "unknown" or candidate == "unknown" or relation != "compatible":

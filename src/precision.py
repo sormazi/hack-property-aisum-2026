@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import Field
 from .components import StrictModel
 
-POLICY_VERSION = "precision-policy-v1"
+POLICY_VERSION = "precision-policy-v2-reference-uncertainty"
 Mode = Literal["RECREATE_REFERENCE", "ADAPT_TO_OCCASION"]
 Status = Literal["MATCH", "CONTRADICTION", "UNKNOWN"]
 
@@ -88,6 +88,100 @@ def policy_mode(override=None):
 
 def applies(group):
     return bool(group.get("crop")) or group.get("reference_detected") is True
+
+
+def reference_surface_alternative(v, group):
+    """An assessed plain candidate need not reproduce an unreadable reference mark.
+
+    This is a scoped close-alternative decision, not a replacement model verdict.
+    All observable structure must correspond; candidate uncertainty cannot pass.
+    """
+    from .fidelity import UPPER
+
+    if group.get("category") not in UPPER or group.get("must_match"):
+        return False
+    try:
+        e = PrecisionEvidence.model_validate(v.get("precision")).model_dump()
+    except ValueError:
+        return False
+    r, c, s = e["reference"], e["candidate"], v.get("surface") or {}
+    observable = ("garment_type", "construction", "fit", "neckline", "sleeves", "color")
+    import re
+
+    motif = (r["motif"] or "").lower()
+    # Only generic uncertainty descriptions qualify. Named/recognizable motifs
+    # must not disappear merely because their lettering is illegible.
+    generic_marking_words = set(
+        "small faint subtle chest upper center centered central marking markings mark text print graphic or and exact wording words lettering content unclear unreadable illegible not readable is visible a the at on with in appears appear to be unknown".split()
+    )
+    motif_is_unspecified = (
+        bool(motif) and set(re.findall(r"[a-z]+", motif)) <= generic_marking_words
+    )
+    unreadable_mark = (
+        r["graphics"] in {"graphic", "text"}
+        and (r["graphic_scale"] or "").lower() == "small"
+        and motif_is_unspecified
+        and "faint" in motif
+        and any(word in motif for word in ("unclear", "unreadable", "illegible"))
+        and any(
+            "text" in a.lower() or "graphic" in a.lower()
+            for a in r["unknown_attributes"]
+        )
+        and not s.get("reference_visible_text")
+    )
+    reference_unknown = r["graphics"] == "unknown" and s.get("reference") == "unknown"
+    if not (reference_unknown or unreadable_mark):
+        return False
+
+    def marking_difference(d):
+        return any(
+            word in d["attribute"].lower()
+            for word in ("graphic", "text", "print", "logo", "marking", "motif")
+        )
+
+    return bool(
+        v.get("status") == "assessed"
+        and v.get("foreground_isolated")
+        and v.get("grade") in {"close", "partial"}
+        and (e["status"] in {"MATCH", "UNKNOWN"} or unreadable_mark)
+        and e["same_visible_region"] is True
+        and r["visibility"] != "insufficient"
+        and c["visibility"] == "adequate"
+        and all(
+            r[k] not in (None, "", "unknown", "other")
+            and c[k] not in (None, "", "unknown", "other")
+            for k in observable
+        )
+        and r["garment_type"].lower() == c["garment_type"].lower()
+        and r["construction"] == c["construction"]
+        and r["fit"] == c["fit"]
+        and c["graphics"] == "none_visible"
+        and s.get("candidate") == "plain_visible"
+        and s.get("relation")
+        in ({"unknown", "conflicting"} if unreadable_mark else {"unknown"})
+        and s.get("visibility") == "visible_region_only"
+        and all(s.get(k) == "similar" for k in ("neckline", "sleeves", "silhouette"))
+        and all(
+            v.get("axes", {}).get(k) == "similar"
+            for k in ("type_structure", "silhouette_fit", "color_placement")
+        )
+        and not any(
+            a == "different"
+            for k, a in v.get("axes", {}).items()
+            if k != "graphic_motif"
+        )
+        and (v.get("axes", {}).get("graphic_motif") != "different" or unreadable_mark)
+        and e["checked_attributes"]
+        and any(marking_difference(d) for d in e["differences"])
+        and all(
+            d["severity"] == "minor"
+            or (
+                marking_difference(d)
+                and (d["severity"] == "unknown" or unreadable_mark)
+            )
+            for d in e["differences"]
+        )
+    )
 
 
 def component(product, group):
@@ -298,7 +392,21 @@ def component(product, group):
             and ref["graphics"] != "unknown"
             and cand["graphics"] != "unknown"
         )
-    if critical:
+    if reference_surface_alternative(v, group):
+        answer.update(
+            status="MATCH",
+            reason="supported_close_alternative_reference_marking_unknown",
+            unknowns=list(
+                dict.fromkeys(
+                    answer["unknowns"]
+                    + [
+                        "Reference marking is unreadable; candidate has no visible marking. Graphic identity is not verified."
+                    ]
+                )
+            ),
+            match_kind="close_alternative",
+        )
+    elif critical:
         answer.update(
             status="CONTRADICTION",
             reason="observable_critical_conflict",

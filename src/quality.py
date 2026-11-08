@@ -74,6 +74,10 @@ def evaluate(
 
         def material_mismatch(product):
             judgment = product.get("visual", {}).get(cid, {})
+            from .precision import reference_surface_alternative
+
+            if reference_surface_alternative(judgment, g):
+                return False
             return judgment.get("status") == "assessed" and (
                 visual_value(product, g) == 1
                 or any(

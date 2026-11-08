@@ -178,9 +178,15 @@ def visual_value(p, g):
     grade = GRADES.get(v.get("grade"))
     if grade and v.get("status") == "uncertain":
         grade = min(grade, 2)
-    if grade and any(
-        v.get("axes", {}).get(k) == "different"
-        for k in ["type_structure", "graphic_motif"]
+    from .precision import reference_surface_alternative
+
+    if (
+        grade
+        and not reference_surface_alternative(v, g)
+        and any(
+            v.get("axes", {}).get(k) == "different"
+            for k in ["type_structure", "graphic_motif"]
+        )
     ):
         grade = min(grade, 1)
     if v.get("status") in {"insufficient_visibility", "wrong_variant"}:
