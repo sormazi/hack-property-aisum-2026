@@ -274,23 +274,19 @@ class VisualSession:
         if not crop:
             return [(p, None, "reference_region_unavailable") for p in products]
         ref = packed(reference, crop)
-        key = digest(
-            ref
-            + json.dumps(
-                [
-                    crop,
-                    config.MODEL,
-                    VERSION,
-                    intent if (intent or {}).get("confirmed") else None,
-                    {
-                        k: g.get("attributes", {}).get(k)
-                        for k in g.get("must_match", [])
-                    },
-                    g.get("subtype"),
-                ],
-                sort_keys=True,
-            ).encode()
-        )
+        key_parts = [crop, config.MODEL, VERSION]
+        confirmed_attributes = {
+            k: g.get("attributes", {}).get(k) for k in g.get("must_match", [])
+        }
+        if (intent or {}).get("confirmed") or confirmed_attributes or g.get("subtype"):
+            key_parts.append(
+                dict(
+                    identity=intent if (intent or {}).get("confirmed") else None,
+                    attributes=confirmed_attributes,
+                    subtype=g.get("subtype"),
+                )
+            )
+        key = digest(ref + json.dumps(key_parts, sort_keys=True).encode())
         g["visual_reference_key"] = key
         for p in products:
             variants = p.get("variant_images")
