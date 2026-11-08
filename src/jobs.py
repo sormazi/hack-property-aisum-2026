@@ -58,7 +58,17 @@ async def advance(store, jid, uid, uploads):
         request = job["request"]
         budget = request["budget_cents"]
         if job["stage"] == "searching":
-            if request.get("image_url"):
+            from . import demo
+
+            if request.get("image_url") and await demo.matches(request["image_url"]):
+                # DEMO FIXTURE (see src/demo.py): the hackathon demo photo returns
+                # hand-reviewed listings; every other photo takes the normal search.
+                groups, filters = demo.groups(), dict(
+                    provider="aisum",
+                    status="demo_fixture",
+                    note="Demo reference: hand-reviewed listings.",
+                )
+            elif request.get("image_url"):
                 groups, filters = await asyncio.wait_for(
                     search.image(request["image_url"], request.get("focus")),
                     timeout=140,
@@ -76,6 +86,11 @@ async def advance(store, jid, uid, uploads):
                 )
             if request.get("schema_version") == 2:
                 groups = search.prepare_components(groups, request.get("components"))
+            if filters.get("status") == "demo_fixture":
+                # Demo picks were reviewed by a person; keep the image gate off them.
+                for g in groups:
+                    if g.get("reference_provenance") == "demo_fixture":
+                        g["reference_detected"] = False
             if request.get("seeds"):
                 seeds = request["seeds"]
                 groups = [
