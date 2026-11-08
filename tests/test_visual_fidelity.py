@@ -426,3 +426,18 @@ class FeeListingRegression(unittest.TestCase):
             "non_product_fee_listing", result["rejected_candidates"][0]["reasons"]
         )
         self.assertEqual(result["missing_components"][0]["category"], "shoe")
+
+
+class JewelryTypeRegression(unittest.TestCase):
+    def test_affirmative_earrings_cannot_satisfy_ring_image_detection(self):
+        p = product(
+            "earrings",
+            "ring",
+            900,
+            name="Sterling Silver Post Flat Back Earrings for Men Women",
+        )
+        p.pop("evidence")
+        p.update(source="image", detected_category="ring")
+        r = solve([group("ring", "ring", [p])], 15000)
+        self.assertFalse(r["feasible"])
+        self.assertIn("wrong_component_type", r["rejected_candidates"][0]["reasons"])

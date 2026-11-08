@@ -115,6 +115,27 @@ FASHION_FAMILIES = {
 
 
 def title_conflicts_with_type(product, category):
+    # An image detector's ring label must not override an affirmative earring title.
+    # Necklace/pendant intentionally share a family; unknown titles remain usable.
+    jewelry = {
+        "ring",
+        "earring",
+        "bracelet",
+        "anklet",
+        "necklace",
+        "pendant",
+        "brooch",
+        "watch",
+        "cufflink",
+    }
+    if category in jewelry and not category_match(product, category):
+        compatible = (
+            {"necklace", "pendant"}
+            if category in {"necklace", "pendant"}
+            else {category}
+        )
+        if any(category_match(product, other) for other in jewelry - compatible):
+            return True
     family = next(
         (name for name, types in FASHION_FAMILIES.items() if category in types), None
     )
