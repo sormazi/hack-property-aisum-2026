@@ -394,3 +394,43 @@ class MalformedAnswers(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(
                     all("excerpt" in r for r in record["comparison_requests"])
                 )
+
+
+class WallAllowance(unittest.IsolatedAsyncioTestCase):
+    async def test_no_new_wave_after_allowance_and_result_is_honest_partial(self):
+        from src.controller import run
+
+        g = piece("sweater")
+        calls = []
+
+        class Session:
+            used_seconds = 0
+            deadline = 180
+            max_components = 3
+
+            def __init__(self, *args, **kwargs):
+                self.telemetry = dict(model_calls=0, image_downloads=0, cache_hits=0)
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                pass
+
+            async def rank(self, groups, *args, **kwargs):
+                calls.append(kwargs.get("target_ids"))
+                return groups, dict(stage="visual_comparison")
+
+        job = dict(
+            request=dict(image_url="https://example.com/ref.jpg", budget_cents=15000),
+            groups=[g],
+        )
+        with patch("src.search.refine", new=AsyncMock()) as refine:
+            groups, result, logs, warnings = await run(
+                job, session_factory=Session, wall_seconds=0
+            )
+        self.assertEqual(calls, [])
+        refine.assert_not_called()
+        row = next(r for r in result["groups"] if r["id"] == "c")
+        self.assertIsNone(row.get("selected_id"))
+        self.assertEqual(row.get("recovery_stop_reason"), "search_time_allowance_reached")
