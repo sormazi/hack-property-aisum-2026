@@ -39,7 +39,22 @@ class Session:
             if g["id"] in target_ids:
                 for p in g["candidates"]:
                     if p["id"] == "lips" or p["id"] == "plain":
-                        observed(g, p, "close")
+                        observed(
+                            g,
+                            p,
+                            "close",
+                            surface=dict(
+                                reference="graphic",
+                                candidate="graphic",
+                                relation="compatible",
+                                reference_visible_text=None,
+                                candidate_visible_text=None,
+                                neckline="similar",
+                                sleeves="similar",
+                                silhouette="similar",
+                                visibility="visible_region_only",
+                            ),
+                        )
                     elif p["id"] == "uncertain":
                         observed(g, p, "close", status="uncertain")
         return groups, dict(stage="visual_comparison", model_calls=0)

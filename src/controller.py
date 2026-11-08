@@ -25,7 +25,9 @@ async def run(
     visual_passes=4,
 ):
     request = job["request"]
-    groups = enrich_groups(deepcopy(job["groups"]))
+    from .inventory import reconcile_inner_layers
+
+    groups = reconcile_inner_layers(enrich_groups(deepcopy(job["groups"])))
     budget = request["budget_cents"]
     intent, policy = (
         request.get("character_intent", {}),

@@ -4,8 +4,11 @@ from copy import deepcopy
 
 
 def select(groups, budget, intent=None, policy=None):
+    from .fidelity import requires_check
+
     if (
-        len(groups) > 8
+        any(requires_check(g) for g in groups)
+        or len(groups) > 8
         or any(len(g["candidates"]) > 6 for g in groups)
         or any(
             g.get("_basket_v2")

@@ -97,7 +97,7 @@ def _purchase(lines, policy):
     )
 
 
-def _offers(groups, intent, policy):
+def _offers(groups, intent, policy, *, require_fidelity=True):
     required = {g["id"]: g for g in groups if g["included"]}
     offers = []
     rejected = []
@@ -148,6 +148,12 @@ def _offers(groups, intent, policy):
                     )
                     assessments[cid] = a
                     reason += a["reasons"]
+                    if require_fidelity:
+                        from .fidelity import check
+
+                        fidelity = check(p, required[cid])
+                        if fidelity["reason"]:
+                            reason.append(fidelity["reason"])
             except (ValueError, TypeError):
                 reason += ["invalid_provider_evidence"]
             if reason:
