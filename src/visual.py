@@ -237,6 +237,7 @@ class VisualSession:
         self.used_seconds = 0
         self.client = None
         self.images = {}
+        self.reference_urls = {reference} if isinstance(reference, str) else set()
         self.results = {}
         self.failed = set()
         self.download_sem = asyncio.Semaphore(4)
@@ -263,10 +264,11 @@ class VisualSession:
         await asyncio.gather(*self.images.values(), return_exceptions=True)
         await self.client.aclose()
         self.images.clear()
+        self.reference_urls.clear()
         self.results.clear()
         self.reference = None
 
-    async def fetch(self, url):
+    async def _download_image(self, url):
         if url not in self.images:
 
             async def download():
@@ -280,10 +282,27 @@ class VisualSession:
                             raw.extend(chunk)
                             if len(raw) > 5 * 1024 * 1024:
                                 raise ValueError("Image exceeds 5 MB")
-                        return packed(bytes(raw))
+                        original = bytes(raw)
+                        return dict(
+                            original=original if url in self.reference_urls else None,
+                            thumbnail=packed(original),
+                        )
 
             self.images[url] = asyncio.create_task(download())
         return await self.images[url]
+
+    async def fetch(self, url):
+        return (await self._download_image(url))["thumbnail"]
+
+    async def fetch_reference(self, url):
+        # Preserve native pixels until AFTER the target crop. Candidate previews
+        # and reference bytes share one bounded, validated request-local download.
+        self.reference_urls.add(url)
+        record = await self._download_image(url)
+        if record["original"] is None:
+            self.images.pop(url, None)
+            record = await self._download_image(url)
+        return record["original"]
 
     async def compare(self, g, products, reference, intent=None):
         crop = g.get("crop")
@@ -308,9 +327,12 @@ class VisualSession:
         for version in ("region-comparison-v1", "region-comparison-v2-surface"):
             legacy_parts = deepcopy(key_parts)
             legacy_parts[2] = version
-            legacy_keys.add(
-                digest(ref + json.dumps(legacy_parts, sort_keys=True).encode())
-            )
+            for legacy_ref in (ref, packed(packed(reference), crop)):
+                legacy_keys.add(
+                    digest(
+                        legacy_ref + json.dumps(legacy_parts, sort_keys=True).encode()
+                    )
+                )
         if feedback.get("reference_key") in legacy_keys:
             # Preserve an explicit correction only when the exact same decoded crop,
             # attributes and identity context prove its reference scope unchanged.
@@ -508,6 +530,7 @@ class VisualSession:
                 image_url=p["image_url"],
                 variant_id=p.get("variant_id"),
                 provenance="actual_image_region_comparison",
+                reference_preprocessing="native_crop_then_thumbnail",
                 variant_scope="listing_image_variant_unconfirmed"
                 if not p.get("variant_id")
                 or p.get("image_variant_id") != p.get("variant_id")
@@ -535,7 +558,7 @@ class VisualSession:
             reference = (
                 self.reference
                 if isinstance(self.reference, bytes)
-                else await self.fetch(self.reference)
+                else await self.fetch_reference(self.reference)
             )
         except Exception as e:
             for g in groups:
@@ -690,7 +713,7 @@ class VisualSession:
             raw = (
                 self.reference
                 if isinstance(self.reference, bytes)
-                else await self.fetch(self.reference)
+                else await self.fetch_reference(self.reference)
             )
             content = [
                 {"type": "image_url", "image_url": {"url": data_url(packed(raw))}}

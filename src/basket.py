@@ -103,17 +103,40 @@ def _offers(groups, intent, policy, *, require_fidelity=True, precision_policy=N
     rejected = []
     seen = {}
     conflicts = set()
+    image_evidence = {}
+    for g in required.values():
+        for p in g["candidates"]:
+            if not isinstance(p, dict) or not p.get("id"):
+                continue
+            signature = (_key(p), p.get("image_url"), p.get("variant_id"))
+            for cid, v in p.get("visual", {}).items():
+                if (
+                    cid in required
+                    and v.get("reference_key")
+                    == required[cid].get("visual_reference_key")
+                    and v.get("image_url") == p.get("image_url")
+                    and v.get("variant_id") == p.get("variant_id")
+                ):
+                    image_evidence.setdefault(signature, {})[cid] = v
     for g in required.values():
         for p in g["candidates"]:
             if not isinstance(p, dict) or not p.get("id"):
                 continue
             key = _key(p)
-            signature = (p.get("price_cents"), p.get("currency"))
+            signature = (p.get("price_cents"), p.get("currency"), p.get("variant_id"))
             if key in seen and seen[key] != signature:
                 conflicts.add(key)
             seen[key] = signature
     for g in required.values():
         for index, p in enumerate(g["candidates"]):
+            if isinstance(p, dict):
+                p = dict(p)
+                p["visual"] = {
+                    **(p.get("visual") or {}),
+                    **image_evidence.get(
+                        (_key(p), p.get("image_url"), p.get("variant_id")), {}
+                    ),
+                }
             if not isinstance(p, dict) or not p.get("id"):
                 continue
             key = _key(p)

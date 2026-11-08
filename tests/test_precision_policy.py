@@ -571,3 +571,84 @@ class SharedVisibleRegion(unittest.TestCase):
 
         g = case(reference="plain_visible", candidate="graphic", relation="unknown")
         self.assertEqual(check(g["candidates"][0], g)["status"], "unassessed")
+
+
+class BundleEvidence(unittest.TestCase):
+    def test_same_bundle_uses_each_scoped_part_judgment_and_is_purchased_once(self):
+        bundle = product(
+            "bundle",
+            "costume bundle",
+            1001,
+            bundle=True,
+            coverage={"wig": 1, "prop": 2},
+            coverage_evidence={"wig": "includes wig", "prop": "includes two props"},
+        )
+        wig = evidence(group("wig", "wig", [bundle]))
+        prop = evidence(group("prop", "prop", [bundle], quantity=2))
+        r = solve([wig, prop], 1001, precision_policy="enforce")
+        self.assertTrue(r["feasible"])
+        self.assertEqual(r["total_cents"], 1001)
+        self.assertEqual(len(r["purchases"]), 1)
+        prop["candidates"][0]["visual"].clear()
+        self.assertFalse(
+            solve([wig, prop], 1001, precision_policy="enforce")["feasible"]
+        )
+
+    def test_variant_collision_is_not_merged_into_one_bundle_purchase(self):
+        a = product(
+            "bundle",
+            "costume bundle",
+            1001,
+            bundle=True,
+            coverage={"wig": 1, "prop": 1},
+            coverage_evidence={"wig": "includes wig", "prop": "includes prop"},
+            variant_id="A",
+        )
+        b = copy.deepcopy(a)
+        b["variant_id"] = "B"
+        r = solve(
+            [evidence(group("wig", "wig", [a])), evidence(group("prop", "prop", [b]))],
+            2002,
+            precision_policy="enforce",
+        )
+        self.assertFalse(r["feasible"])
+
+
+class ShadowWouldRecommend(unittest.TestCase):
+    def test_shadow_can_report_counterfactual_pass_without_promoting_result(self):
+        g = evidence(group("pants", "pants", [product("p", "pants", 500)]))
+        r = solve([g], 1000, precision_policy="enforce")
+        q = contract(r, 1000, review=full_review(["pants"]), policy="shadow")
+        self.assertTrue(q["would_recommend"])
+        self.assertFalse(q["whole_outfit"]["recommended"])
+
+
+class NativeReferenceRegion(unittest.IsolatedAsyncioTestCase):
+    async def test_reference_keeps_native_pixels_and_reuses_candidate_download(self):
+        import io, httpx
+        from PIL import Image
+        from src.visual import VisualSession, packed
+
+        raw = io.BytesIO()
+        Image.new("RGB", (1600, 1200), "black").save(raw, format="JPEG")
+        calls = []
+
+        async def response(request):
+            calls.append(str(request.url))
+            return httpx.Response(200, content=raw.getvalue())
+
+        with patch("src.visual.public_url", new=AsyncMock()):
+            async with VisualSession(None) as session:
+                await session.client.aclose()
+                session.client = httpx.AsyncClient(
+                    transport=httpx.MockTransport(response)
+                )
+                native = await session.fetch_reference("https://example.com/image.jpg")
+                preview = await session.fetch("https://example.com/image.jpg")
+                with Image.open(io.BytesIO(native)) as im:
+                    self.assertEqual(im.size, (1600, 1200))
+                with Image.open(io.BytesIO(preview)) as im:
+                    self.assertEqual(im.size, (640, 480))
+                with Image.open(io.BytesIO(packed(native, [0.4, 0.4, 0.5, 0.5]))) as im:
+                    self.assertEqual(im.size, (160, 120))
+                self.assertEqual(len(calls), 1)
