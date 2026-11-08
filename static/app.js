@@ -2036,7 +2036,7 @@ function renderInspo() {
       const card = node("figure", null, "inspo-card");
       const pick = button("", () => useInspo(item), "inspo-pick");
       pick.setAttribute("aria-label", `Recreate this look: ${item.alt}`);
-      const img = image(inspoUrl(item, 600), item.alt);
+      const img = image(inspoUrl(item, 900), item.alt);
       img.width = 600;
       img.height = Math.round(600 * item.ratio);
       pick.append(img, node("span", "Recreate this look →", "inspo-cta"));
