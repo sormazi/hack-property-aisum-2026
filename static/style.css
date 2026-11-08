@@ -1,20 +1,19 @@
 /* ---------- Tokens ---------- */
 :root {
-  /* Wine theme: blush / dusty rose / deep wine, with an orange splash. */
-  --bg: #f7eeee;
-  --surface: #fffafa;
-  --surface-2: #f0dfe0;
-  --ink: #4a1d26;
-  --ink-2: #6b3a43;
-  --muted: #7a5a5f;
-  --line: #ead5d7;
-  --line-strong: #d9b8bc;
-  --rose: #c48e93;
-  --wash: #efd2d5;
-  --accent: #a84a18;
-  --accent-soft: #fbe3d3;
-  --splash: #e8742c;
-  --on-splash: #2a1015;
+  /* Sunset theme: butter yellow / marigold / orange, with a sharp bold red. */
+  --bg: #fff6dc;
+  --surface: #fffcf2;
+  --surface-2: #fdebb8;
+  --ink: #2b1a0c;
+  --ink-2: #5a3b1c;
+  --muted: #74501f;
+  --line: #f5dc9e;
+  --line-strong: #e9bd6a;
+  --wash: #ffd29a;
+  --accent: #c21d14;
+  --accent-soft: #ffe0cc;
+  --splash: #d7261e;
+  --on-splash: #ffffff;
   --ok: #2a6e4c;
   --ok-soft: #e3f2ea;
   --warn: #b7791f;
@@ -40,19 +39,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c0f12;
-    --surface: #261519;
-    --surface-2: #321c21;
-    --ink: #f7eeee;
-    --ink-2: #e0c9cc;
-    --muted: #b0959a;
-    --line: #43272d;
-    --line-strong: #5a353c;
-    --wash: #3a1a21;
-    --accent: #f08a4b;
-    --accent-soft: #3d2117;
-    --splash: #f08a4b;
-    --on-splash: #2a1015;
+    --bg: #1a1206;
+    --surface: #241a0b;
+    --surface-2: #30230f;
+    --ink: #fff3d6;
+    --ink-2: #f0d9a8;
+    --muted: #c4a574;
+    --line: #43321a;
+    --line-strong: #5c4524;
+    --wash: #3d2508;
+    --accent: #ff6a5a;
+    --accent-soft: #3d1510;
+    --splash: #ff4136;
+    --on-splash: #1a0605;
     --ok: #5cc38f;
     --ok-soft: #1a2e23;
     --danger: #f08070;
@@ -175,7 +174,7 @@ button:disabled {
   box-shadow: var(--shadow);
   transform: translateY(-1px);
 }
-/* The orange splash: the main Create button. */
+/* The bold red splash: the main Create button. */
 .primary.cta,
 .primary.cta:hover:not(:disabled) {
   background: var(--splash);
@@ -320,8 +319,8 @@ header {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--splash);
+  color: var(--on-splash);
   font-size: 18px;
   font-family: Inter, sans-serif;
 }
