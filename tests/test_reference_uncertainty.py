@@ -81,6 +81,31 @@ class ReferenceUncertainty(unittest.TestCase):
         self.assertEqual(r["groups"][0]["selected_id"], "p")
         self.assertEqual(r["total_cents"], 400)
 
+    def test_minor_neutral_shade_and_fit_are_not_exact_identity_requirements(self):
+        e = self.v["precision"]
+        e["reference"].update(
+            construction="other", garment_type="sweatshirt", color="Light gray"
+        )
+        e["candidate"].update(
+            construction="other",
+            garment_type="crew-neck sweatshirt",
+            color="White",
+            fit="regular",
+        )
+        self.v["axes"]["color_placement"] = "different"
+        e["differences"].append(
+            dict(
+                attribute="fit",
+                severity="minor",
+                reference_observation="Relaxed fit",
+                candidate_observation="More regular fit",
+                visibility_basis="observed_same_region",
+            )
+        )
+        self.assertEqual(solve([self.g], 15000)["total_cents"], 400)
+        e["candidate"]["color"] = "Black"
+        self.assertIsNone(solve([self.g], 15000)["groups"][0]["selected_id"])
+
     def test_unknown_reference_field_needs_no_duplicate_difference_row(self):
         self.v["precision"]["differences"] = []
         self.assertEqual(
@@ -88,6 +113,13 @@ class ReferenceUncertainty(unittest.TestCase):
             "close_alternative",
         )
         self.assertEqual(solve([self.g], 15000)["total_cents"], 400)
+
+    def test_unknown_label_cannot_hide_a_recognizable_reference_motif(self):
+        self.v["precision"]["reference"]["motif"] = "Nike swoosh"
+        self.assertNotEqual(
+            component(self.g["candidates"][0], self.g)["status"], "MATCH"
+        )
+        self.assertIsNone(solve([self.g], 15000)["groups"][0]["selected_id"])
 
     def test_uncertain_reference_is_not_failed_candidate_assessment(self):
         self.v["status"] = "uncertain"

@@ -105,17 +105,23 @@ def reference_surface_alternative(v, group):
     except ValueError:
         return False
     r, c, s = e["reference"], e["candidate"], v.get("surface") or {}
-    observable = ("garment_type", "construction", "fit", "neckline", "sleeves", "color")
+    observable = ("garment_type", "fit", "neckline", "sleeves", "color")
     import re
 
     motif = (r["motif"] or "").lower()
     # Only generic uncertainty descriptions qualify. Named/recognizable motifs
     # must not disappear merely because their lettering is illegible.
     generic_marking_words = set(
-        "small faint subtle chest upper center centered central marking markings mark text print graphic or and exact wording words lettering content unclear unreadable illegible not readable is visible a the at on with in appears appear to be unknown".split()
+        "small faint subtle slight blurred unidentifiable gray grey white pale light partly partially obscured chest upper center centered central marking markings mark text print graphic or and exact wording words lettering content unclear unreadable illegible not readable is visible a the at on with in appears appear to be unknown".split()
     )
     motif_is_unspecified = (
         bool(motif) and set(re.findall(r"[a-z]+", motif)) <= generic_marking_words
+    )
+    transcribed = (s.get("reference_visible_text") or "").lower()
+    placeholder_text = (
+        len(re.findall(r"[a-z]+", transcribed)) > 1
+        and set(re.findall(r"[a-z]+", transcribed)) <= generic_marking_words
+        and any(word in transcribed for word in ("unreadable", "illegible", "unclear"))
     )
     unreadable_mark = (
         r["graphics"] in {"graphic", "text"}
@@ -123,13 +129,13 @@ def reference_surface_alternative(v, group):
         and motif_is_unspecified
         and "faint" in motif
         and any(word in motif for word in ("unclear", "unreadable", "illegible"))
-        and any(
-            "text" in a.lower() or "graphic" in a.lower()
-            for a in r["unknown_attributes"]
-        )
-        and not s.get("reference_visible_text")
+        and (not transcribed or placeholder_text)
     )
-    reference_unknown = r["graphics"] == "unknown" and s.get("reference") == "unknown"
+    reference_unknown = (
+        r["graphics"] == "unknown"
+        and s.get("reference") == "unknown"
+        and (not motif or motif_is_unspecified)
+    )
     if not (reference_unknown or unreadable_mark):
         return False
 
@@ -142,6 +148,36 @@ def reference_surface_alternative(v, group):
             for word in ("graphic", "text", "print", "logo", "marking", "motif")
         )
 
+    def minor_attribute(*words):
+        return any(
+            d["severity"] == "minor"
+            and any(word in d["attribute"].lower() for word in words)
+            for d in e["differences"]
+        )
+
+    def light_neutral(color):
+        color = color.lower().replace("grey", "gray")
+        return color in {
+            "white",
+            "off-white",
+            "off white",
+            "ivory",
+            "cream",
+            "light gray",
+            "pale gray",
+            "very light gray",
+        }
+
+    color_corresponds = v.get("axes", {}).get("color_placement") == "similar" or (
+        minor_attribute("color", "shade")
+        and light_neutral(r["color"] or "")
+        and light_neutral(c["color"] or "")
+    )
+    fit_corresponds = r["fit"] == c["fit"] or (
+        r["fit"] in {"fitted", "regular", "relaxed"}
+        and c["fit"] in {"fitted", "regular", "relaxed"}
+        and minor_attribute("fit")
+    )
     return bool(
         v.get("status") in {"assessed", "uncertain"}
         and (v.get("status") == "assessed" or reference_unknown)
@@ -163,9 +199,10 @@ def reference_surface_alternative(v, group):
             and c[k] not in (None, "", "unknown", "other")
             for k in observable
         )
-        and r["garment_type"].lower() == c["garment_type"].lower()
         and r["construction"] == c["construction"]
-        and r["fit"] == c["fit"]
+        and r["construction"] != "unknown"
+        and fit_corresponds
+        and color_corresponds
         and c["graphics"] == "none_visible"
         and s.get("candidate") == "plain_visible"
         and s.get("relation")
@@ -174,14 +211,18 @@ def reference_surface_alternative(v, group):
         and all(s.get(k) == "similar" for k in ("neckline", "sleeves", "silhouette"))
         and all(
             v.get("axes", {}).get(k) == "similar"
-            for k in ("type_structure", "silhouette_fit", "color_placement")
+            for k in ("type_structure", "silhouette_fit")
         )
         and not any(
             a == "different"
             for k, a in v.get("axes", {}).items()
-            if k != "graphic_motif"
+            if k not in {"graphic_motif", "color_placement", "distinctive_details"}
         )
         and (v.get("axes", {}).get("graphic_motif") != "different" or unreadable_mark)
+        and (
+            v.get("axes", {}).get("distinctive_details") != "different"
+            or unreadable_mark
+        )
         and e["checked_attributes"]
         and (reference_unknown or any(marking_difference(d) for d in e["differences"]))
         and all(
