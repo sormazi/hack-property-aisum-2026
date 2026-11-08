@@ -11,10 +11,20 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
     />
     <title>Outfit looks</title>
-    <link rel="stylesheet" href="/static/style.css?v=ui-5" />
-    <script type="module" src="/static/auth.js?v=ui-5"></script>
-    <script defer src="/static/inspo.js?v=ui-5"></script>
-    <script defer src="/static/app.js?v=ui-5"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="/static/style.css?v=ui-7" />
+    <script type="module" src="/static/hologram-slots.js?v=ui-7"></script>
+    <script type="module" src="/static/hologram.js?v=ui-7"></script>
+    <script type="module" src="/static/auth.js?v=ui-7"></script>
+    <script defer src="/static/inspo.js?v=ui-7"></script>
+    <script defer src="/static/app.js?v=ui-7"></script>
   </head>
   <body>
     <header>
