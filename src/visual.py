@@ -180,15 +180,25 @@ def feedback_value(p, g):
     )
 
 
+def region_area(g):
+    box = g.get("crop")
+    return (box[2] - box[0]) * (box[3] - box[1]) if box else 0
+
+
 def prominence(g):
     if g.get("importance_override"):
         return g["importance"]
-    box = g.get("crop")
-    big = bool(box and (box[2] - box[0]) * (box[3] - box[1]) >= 0.015)
-    distinctive = bool(
-        g.get("reference_features", {}).get("pattern") or g.get("must_match")
-    )
-    return max(g.get("importance", 1), 3 if big or distinctive else 1)
+    size = region_area(g)
+    tier = 4 if size >= 0.08 else 3 if size >= 0.015 else 1
+    pattern = (g.get("reference_features", {}).get("pattern") or "").lower()
+    distinctive = any(
+        w in pattern for w in ["graphic", "logo", "emblem", "motif", "print"]
+    ) or bool(g.get("must_match"))
+    if distinctive:
+        tier = max(tier, 4)
+    if g["category"] in {"wig", "armor", "shoulder armor", "prop", "helmet"}:
+        tier = max(tier, 4) + (size >= 0.08)
+    return min(5, max(g.get("importance", 1), tier))
 
 
 class VisualSession:
@@ -259,14 +269,24 @@ class VisualSession:
             self.images[url] = asyncio.create_task(download())
         return await self.images[url]
 
-    async def compare(self, g, products, reference):
+    async def compare(self, g, products, reference, intent=None):
         crop = g.get("crop")
         if not crop:
             return [(p, None, "reference_region_unavailable") for p in products]
         ref = packed(reference, crop)
-        key = digest(
-            ref + json.dumps([crop, config.MODEL, VERSION], sort_keys=True).encode()
-        )
+        key_parts = [crop, config.MODEL, VERSION]
+        confirmed_attributes = {
+            k: g.get("attributes", {}).get(k) for k in g.get("must_match", [])
+        }
+        if (intent or {}).get("confirmed") or confirmed_attributes or g.get("subtype"):
+            key_parts.append(
+                dict(
+                    identity=intent if (intent or {}).get("confirmed") else None,
+                    attributes=confirmed_attributes,
+                    subtype=g.get("subtype"),
+                )
+            )
+        key = digest(ref + json.dumps(key_parts, sort_keys=True).encode())
         g["visual_reference_key"] = key
         for p in products:
             variants = p.get("variant_images")
@@ -351,6 +371,13 @@ class VisualSession:
                         "text": json.dumps(
                             {
                                 "target_type": g["category"],
+                                "confirmed_character_version": intent
+                                if (intent or {}).get("confirmed")
+                                else None,
+                                "confirmed_component_attributes": {
+                                    k: g.get("attributes", {}).get(k)
+                                    for k in g.get("must_match", [])
+                                },
                                 "reference_region": "FIRST image",
                                 "uncertainties": g.get("reference_uncertainties", []),
                             }
@@ -454,6 +481,7 @@ class VisualSession:
                 provenance="actual_image_region_comparison",
                 variant_scope="listing_image_variant_unconfirmed"
                 if not p.get("variant_id")
+                or p.get("image_variant_id") != p.get("variant_id")
                 else "selected_variant_image",
             )
             self.failed.discard(fingerprint)
@@ -491,6 +519,7 @@ class VisualSession:
             [g for g in groups if g["included"] and not g["owned"] and not g["locked"]],
             key=lambda g: (
                 -prominence(g),
+                -region_area(g),
                 -(bool(g.get("reference_features", {}).get("pattern"))),
                 g["id"],
             ),
@@ -533,7 +562,7 @@ class VisualSession:
                 }.values()
             )[: self.max_candidates]
             for i in range(0, len(pool), 4):
-                tasks.append(self.compare(g, pool[i : i + 4], reference))
+                tasks.append(self.compare(g, pool[i : i + 4], reference, intent))
                 owners.append(g)
         results = await asyncio.gather(*tasks, return_exceptions=True)
         for g, rows in zip(owners, results):

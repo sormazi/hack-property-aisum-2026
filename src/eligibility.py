@@ -115,6 +115,27 @@ FASHION_FAMILIES = {
 
 
 def title_conflicts_with_type(product, category):
+    # An image detector's ring label must not override an affirmative earring title.
+    # Necklace/pendant intentionally share a family; unknown titles remain usable.
+    jewelry = {
+        "ring",
+        "earring",
+        "bracelet",
+        "anklet",
+        "necklace",
+        "pendant",
+        "brooch",
+        "watch",
+        "cufflink",
+    }
+    if category in jewelry and not category_match(product, category):
+        compatible = (
+            {"necklace", "pendant"}
+            if category in {"necklace", "pendant"}
+            else {category}
+        )
+        if any(category_match(product, other) for other in jewelry - compatible):
+            return True
     family = next(
         (name for name, types in FASHION_FAMILIES.items() if category in types), None
     )
@@ -162,6 +183,12 @@ def assess(product, group, intent=None, policy=None, *, type_checked=False):
     policy = policy or {}
     e = evidence(product)
     reasons = []
+    if re.search(
+        r"\b(?:extra|shipping|postage|customi[sz]ation)\s+fee\b|\b(?:price difference|deposit only)\b",
+        product.get("name", ""),
+        re.I,
+    ):
+        reasons.append("non_product_fee_listing")
     unknown = []
     deviations = []
     matched = []
