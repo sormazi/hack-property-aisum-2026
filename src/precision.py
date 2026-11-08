@@ -229,9 +229,24 @@ def component(product, group):
         for k in checked
     }
     category = group.get("category")
+    if category == "shoe":
+        # These are declared checked observations of the footwear, not inferred
+        # neckline/collar checks. Values must still exist on both actual images.
+        aliases = {
+            "shaft_length": "length",
+            "toe_shape": "silhouette",
+            "heel_structure": "proportions",
+            "platform_sole": "proportions",
+            "lace-up_closure": "closures",
+            "lace_up_closure": "closures",
+            "visible_strap_arrangement": "straps",
+        }
+        checked |= {aliases.get(key, key) for key in checked}
     structural = (
         {"fit", "silhouette", "proportions"}
         if category in {"pants", "jeans", "skirt", "shorts"}
+        else {"length", "silhouette", "proportions", "closures", "hardware", "straps"}
+        if category == "shoe"
         else {"hardware", "belt_style"}
         if category == "belt"
         else {"watch_shape", "shape", "hardware"}
@@ -291,6 +306,7 @@ def component(product, group):
         )
     elif (
         e["status"] == "MATCH"
+        and v.get("status") == "assessed"
         and e["same_visible_region"] is True
         and enough_checks
         and (visual_value(product, group) or 0) >= 2

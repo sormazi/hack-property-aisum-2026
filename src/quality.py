@@ -181,20 +181,6 @@ def evaluate(
                 "better_retained_candidate_available",
                 True,
             )
-        elif (
-            not useful
-            and g.get("crop")
-            and any(
-                visual_value(candidate, g) is None
-                and not candidate.get("visual_unavailable", {}).get(cid)
-                for candidate in pool.values()
-            )
-        ):
-            action, reason, unresolved = (
-                "RERANK",
-                "compare_unassessed_retained_candidates",
-                True,
-            )
         elif precision_active and precision["status"] == "CONTRADICTION":
             action, reason, unresolved = (
                 "REFINE_QUERY",

@@ -224,11 +224,69 @@ def type_matches(product, category):
     return category_match(product, category)
 
 
+def observed_construction_conflicts(product, group):
+    """Reject explicit listing conflicts, never infer absent/hidden construction."""
+    if (
+        not group.get("reference_match_required")
+        or group.get("reference_provenance") != "image_model_observation"
+        or not group.get("crop")
+        or group.get("category")
+        not in {"sweater", "cardigan", "top", "shirt", "t-shirt", "blouse", "tank top"}
+        or product.get("bundle")
+    ):
+        return []
+    shape = (group.get("reference_features", {}).get("shape") or "").lower()
+    uncertainty = " ".join(group.get("reference_uncertainties", [])).lower()
+    title = product.get("name", "").lower()
+    reasons = []
+    high = (
+        r"high[- ]neck|turtle[- ]?neck|mock[- ]neck|stand(?:ing)? collar|funnel[- ]neck"
+    )
+    if re.search(high, shape) and not re.search(r"neck|collar", uncertainty):
+        if re.search(
+            r"\b(?:off[- ]shoulder|slash neck|boat neck|v[- ]neck|crew[- ]?neck|scoop neck)\b",
+            title,
+        ) and not re.search(high, title):
+            reasons.append("reference_neckline_conflict")
+    # A zip/placket observation is explicitly ambiguous; do not turn it into a veto.
+    if (
+        re.search(r"zip(?:per)?", shape)
+        and not re.search(r"placket|button|uncertain|\bor\b|zip|closure", uncertainty)
+        and not re.search(r"placket|\bor\b", shape)
+    ):
+        if re.search(
+            r"button[- ]?(?:up|front|down|through)|front button", title
+        ) and not re.search(r"zip", title):
+            reasons.append("reference_front_closure_conflict")
+    return reasons
+
+
+def reference_title_support(product, group):
+    """Shortlist evidence count only. Never accepts a product or scores its image."""
+    features = group.get("reference_features", {})
+    observed = " ".join(
+        str(features.get(k) or "") for k in ("color", "shape", "pattern", "proportions")
+    ).lower()
+    title = product.get("name", "").lower()
+    pairs = [
+        (
+            r"high[- ]neck|turtle[- ]?neck|mock[- ]neck|funnel[- ]neck",
+            r"high[- ]neck|turtle[- ]?neck|mock[- ]neck|funnel[- ]neck",
+        ),
+        (r"cropped|crop\b|above (?:the )?(?:waist|navel)", r"cropped|crop\b"),
+        (r"ribbing|ribbed|rib[- ]knit", r"ribbing|ribbed|rib[- ]knit"),
+        (r"long[- ]sleeve", r"long[- ]sleeve"),
+        (r"zip", r"zip"),
+        (r"pleat", r"pleat"),
+    ]
+    return sum(bool(re.search(a, observed) and re.search(b, title)) for a, b in pairs)
+
+
 def assess(product, group, intent=None, policy=None, *, type_checked=False):
     intent = intent or {}
     policy = policy or {}
     e = evidence(product)
-    reasons = []
+    reasons = observed_construction_conflicts(product, group)
     if re.search(
         r"\b(?:extra|shipping|postage|customi[sz]ation)\s+fee\b|\b(?:price difference|deposit only)\b",
         product.get("name", ""),
