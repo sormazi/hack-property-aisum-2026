@@ -122,10 +122,10 @@ class Controller(unittest.IsolatedAsyncioTestCase):
         order = []
 
         async def retrieve(groups, *args, **kw):
-            cid = kw["target_ids"][0]
-            order.append(cid)
+            order.extend(kw["target_ids"])
             return groups, [
                 dict(status="search_failed", component_id=cid, query="red bag")
+                for cid in kw["target_ids"]
             ]
 
         with patch("src.search.refine", side_effect=retrieve):
@@ -160,7 +160,7 @@ class Controller(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r["groups"][0]["selected_id"], "lips")
         self.assertEqual(
             r["quality_assessments"][0]["reason"],
-            "no_novel_candidates_evidence_or_basket_change",
+            "no_verified_improvement_after_two_searches",
         )
 
     async def test_search_allowance_does_not_drop_required(self):
@@ -398,9 +398,8 @@ class BatchedComparison(unittest.IsolatedAsyncioTestCase):
 
         Batch.calls = []
         _, r, _, _ = await run(job(gs), session_factory=Batch)
-        self.assertEqual(len(Batch.calls), 3)
-        self.assertTrue(all(len(ids) == 1 for ids in Batch.calls))
-        self.assertEqual({ids[0] for ids in Batch.calls}, {"0", "1", "2"})
+        self.assertEqual(len(Batch.calls), 1)
+        self.assertEqual(set(Batch.calls[0]), {"0", "1", "2"})
         self.assertEqual(r["total_cents"], 1500)
 
 

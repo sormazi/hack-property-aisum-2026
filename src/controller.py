@@ -8,10 +8,40 @@ from . import search
 from .components import enrich_groups
 from .selection import select
 from .quality import evaluate, priority, signature, scope
-from .visual import VisualSession
+from .visual import VisualSession, defining
 from .mcp_client import McpClient, McpError
 
 VERSION = "quality-controller-v1"
+
+
+def query_hint(g, reason):
+    details = g.get("reference_features", {})
+    detail_words = [
+        details.get(k) for k in ("color", "shape", "strap_style", "pattern")
+    ]
+    # Reuse only attributable observations of the reference, never
+    # the candidate's properties or free-form comparison reasoning.
+    for candidate in g["candidates"]:
+        evidence = candidate.get("visual", {}).get(g["id"], {})
+        precision = evidence.get("precision", {})
+        reference = precision.get("reference", {})
+        if (
+            evidence.get("status") == "assessed"
+            and precision.get("same_visible_region") is True
+            and reference.get("visibility") == "adequate"
+        ):
+            detail_words = [
+                details.get("color") or reference.get("color"),
+                details.get("shape") or reference.get("silhouette"),
+                details.get("pattern") or reference.get("pattern"),
+                reference.get("closures"),
+            ]
+            break
+    if reason == "unrequested_visible_marking":
+        detail_words.insert(0, "plain")
+    return " ".join(
+        str(x) for x in detail_words + [g.get("subtype"), g["category"]] if x
+    )[:250]
 
 
 async def run(
@@ -23,6 +53,7 @@ async def run(
     max_calls=32,
     search_seconds=95,
     visual_passes=6,
+    wall_seconds=100,
 ):
     request = job["request"]
     from .inventory import reconcile_inner_layers
@@ -44,6 +75,7 @@ async def run(
     logs, warnings, events = [], [], []
     attempted, stopped, optimized = set(), {}, set()
     stale_rounds = {}
+    recovery_without_gain = {}
     state = {
         "planning_groups": [
             g for g in groups if g["included"] and not g["locked"] and not g["owned"]
@@ -116,10 +148,13 @@ async def run(
     async with session_factory(
         request.get("image_url"),
         is_current=is_current,
-        max_components=1,
-        max_candidates=4,
+        max_components=3,
+        # Model time is ~12-14s per compared candidate; two per component lets a
+        # three-component pass run as ONE wave of parallel calls. Later passes and
+        # recovery still reach further candidates.
+        max_candidates=2,
         deadline=180,
-        batch_size=2,
+        batch_size=4,
         call_seconds=65,
     ) as session:
         client = McpClient()
@@ -166,9 +201,35 @@ async def run(
                     ),
                 )
                 cid, action = a["component_id"], a["action"]
+                if (
+                    action in {"RERANK", "RETRIEVE", "REFINE_QUERY"}
+                    and time.monotonic() - started >= wall_seconds
+                ):
+                    # No new comparison/search wave after the wall allowance: finish
+                    # with an honest partial. Unchecked candidates stay unverified.
+                    for x in actionable:
+                        if x["action"] in {"RERANK", "RETRIEVE", "REFINE_QUERY"}:
+                            stopped.setdefault(
+                                x["component_id"], "search_time_allowance_reached"
+                            )
+                    continue
                 turns[cid] = turns.get(cid, 0) + 1
                 await publish("quality_control", assessments, cid, action, a["reason"])
                 before = signature(groups, result)
+                blocked_defining = any(
+                    row["required"]
+                    and row["unresolved"]
+                    and defining(mapping[row["component_id"]])
+                    and row["action"] in {"STOP", "REQUEST_REVIEW"}
+                    for row in assessments
+                )
+                if (
+                    action == "RERANK"
+                    and blocked_defining
+                    and not defining(mapping[cid])
+                ):
+                    stopped[cid] = "defining_components_unresolved"
+                    continue
                 if action == "OPTIMIZE_BASKET":
                     if cid in optimized:
                         stopped[cid] = (
@@ -182,13 +243,19 @@ async def run(
                         [
                             x
                             for x in actionable
-                            if x["action"] == "RERANK" and x is not a
+                            if x["action"] == "RERANK"
+                            and x is not a
+                            and priority(mapping[x["component_id"]], x)[:2]
+                            == priority(mapping[cid], a)[:2]
                         ],
                         key=lambda x: priority(mapping[x["component_id"]], x),
                     )
-                    cohort = cohort[: getattr(session, "max_components", 1)]
+                    cohort = cohort[: getattr(session, "max_components", 3)]
                     target_ids = [x["component_id"] for x in cohort]
                     attempted.update(target_ids)
+                    for target_id in target_ids:
+                        if target_id != cid:
+                            turns[target_id] = turns.get(target_id, 0) + 1
                     if (
                         passes >= visual_passes
                         or session.used_seconds >= session.deadline
@@ -237,39 +304,45 @@ async def run(
                         for key in ("selected_id", "selected_purchases"):
                             if key in row:
                                 target[key] = deepcopy(row[key])
-                    g = mapping[cid]
-                    # Use only observed reference details, never repeat product prose or
-                    # model reasoning as a query instruction. Existing recovery adds hard anchors.
-                    details = g.get("reference_features", {})
-                    detail_words = [
-                        details.get(k)
-                        for k in ("color", "shape", "strap_style", "pattern")
-                    ]
-                    # Reuse only attributable observations of the reference, never
-                    # the candidate's properties or free-form comparison reasoning.
-                    for candidate in g["candidates"]:
-                        evidence = candidate.get("visual", {}).get(cid, {})
-                        precision = evidence.get("precision", {})
-                        reference = precision.get("reference", {})
-                        if (
-                            evidence.get("status") == "assessed"
-                            and precision.get("same_visible_region") is True
-                            and reference.get("visibility") == "adequate"
-                        ):
-                            detail_words = [
-                                details.get("color") or reference.get("color"),
-                                details.get("shape") or reference.get("silhouette"),
-                                details.get("pattern") or reference.get("pattern"),
-                                reference.get("closures"),
-                            ]
-                            break
-                    if a["reason"] == "unrequested_visible_marking":
-                        detail_words.insert(0, "plain")
-                    hint = " ".join(
-                        str(x)
-                        for x in detail_words + [g.get("subtype"), g["category"]]
-                        if x
-                    )[:250]
+                    recovery = [a] + sorted(
+                        [
+                            x
+                            for x in actionable
+                            if x is not a
+                            and x["action"] in {"RETRIEVE", "REFINE_QUERY"}
+                            and priority(mapping[x["component_id"]], x)[:2]
+                            == priority(mapping[cid], a)[:2]
+                        ],
+                        key=lambda x: priority(mapping[x["component_id"]], x),
+                    )
+                    recovery = recovery[:3]
+                    recovery_ids = [x["component_id"] for x in recovery]
+                    hints = {
+                        x["component_id"]: query_hint(
+                            mapping[x["component_id"]], x["reason"]
+                        )
+                        for x in recovery
+                    }
+                    for decision in recovery:
+                        target_id = decision["component_id"]
+                        if target_id != cid:
+                            turns[target_id] = turns.get(target_id, 0) + 1
+                        if decision["action"] == "REFINE_QUERY":
+                            # Raw type-eligible rows are not usable image matches.
+                            mapping[target_id]["visual_recovery_needed"] = True
+                    from .basket import _offers
+
+                    def supported():
+                        _, offers, _, _ = _offers(groups, intent, policy)
+                        return {
+                            target_id: {
+                                o["key"] for o in offers if target_id in o["coverage"]
+                            }
+                            for target_id in recovery_ids
+                        }
+
+                    before_supported = supported()
+                    records = []
                     t = time.monotonic()
                     try:
                         groups, records = await asyncio.wait_for(
@@ -279,12 +352,12 @@ async def run(
                                 occasion,
                                 intent=intent,
                                 policy=policy,
-                                target_ids=[cid],
+                                target_ids=recovery_ids,
                                 max_calls=max_calls - calls,
                                 time_limit=max(0.01, search_seconds - search_used),
                                 max_rounds=1,
                                 controller_state=state,
-                                query_hints={cid: hint},
+                                query_hints=hints,
                                 client=client,
                             ),
                             timeout=max(0.01, search_seconds - search_used),
@@ -297,21 +370,26 @@ async def run(
                             and not r.get("query_cache_hit", False)
                             for r in records
                         )
-                        errors = [
-                            r for r in records if r.get("status") == "search_failed"
-                        ]
-                        if errors:
-                            stopped[cid] = "provider_unavailable"
-                        elif not any(r.get("query") for r in records):
-                            stopped[cid] = "equivalent_queries_exhausted"
+                        for target_id in recovery_ids:
+                            target_records = [
+                                r for r in records if r.get("component_id") == target_id
+                            ]
+                            if any(
+                                r.get("status") == "search_failed"
+                                for r in target_records
+                            ):
+                                stopped[target_id] = "provider_unavailable"
+                            elif not any(r.get("query") for r in target_records):
+                                stopped[target_id] = "equivalent_queries_exhausted"
                     except (McpError, TimeoutError, httpx.HTTPError) as e:
                         if getattr(e, "code", None) == "SUPERSEDED":
                             raise
-                        stopped[cid] = (
-                            "provider_timeout"
-                            if isinstance(e, TimeoutError)
-                            else "provider_unavailable"
-                        )
+                        for target_id in recovery_ids:
+                            stopped[target_id] = (
+                                "provider_timeout"
+                                if isinstance(e, TimeoutError)
+                                else "provider_unavailable"
+                            )
                         logs.append(
                             dict(
                                 stage="recovery",
@@ -327,7 +405,7 @@ async def run(
                     timings["recovery_ms"] += round(elapsed * 1000)
                     result = choose()
                     # Only new usable candidates can justify more image work. The same
-                    # session deduplicates downloads/comparisons and shares its 85s allowance.
+                    # session deduplicates downloads/comparisons and shares its existing comparison allowance.
                     novel = signature(groups, result)[0] != before[0]
                     if (
                         novel
@@ -336,25 +414,64 @@ async def run(
                     ):
                         t = time.monotonic()
                         novel_ids = {
-                            p["id"]
+                            group["id"]: {
+                                p["id"]
+                                for p in group["candidates"]
+                                if (group["id"], p["id"]) not in before[0]
+                            }
                             for group in groups
-                            if group["id"] == cid
-                            for p in group["candidates"]
-                            if (cid, p["id"]) not in before[0]
+                            if group["id"] in recovery_ids
                         }
-                        groups, record = await session.rank(
-                            groups,
-                            intent,
-                            policy,
-                            target_ids=[cid],
-                            candidate_ids={cid: novel_ids},
+                        novel_ids = {
+                            key: value
+                            for key, value in novel_ids.items()
+                            if value
+                            and (not blocked_defining or defining(mapping[key]))
+                        }
+                        for target_id in recovery_ids:
+                            if blocked_defining and not defining(mapping[target_id]):
+                                stopped[target_id] = "defining_components_unresolved"
+                        if novel_ids:
+                            groups, record = await session.rank(
+                                groups,
+                                intent,
+                                policy,
+                                target_ids=list(novel_ids),
+                                candidate_ids=novel_ids,
+                            )
+                            await current()
+                            logs.append(record)
+                            passes += 1
+                            attempted.update(novel_ids)
+                            timings["visual_ms"] += round((time.monotonic() - t) * 1000)
+                            result = choose()
+                    after_supported = supported()
+                    for target_id in recovery_ids:
+                        if not any(
+                            r.get("component_id") == target_id
+                            and r.get("query")
+                            and r.get("status") == "searched"
+                            for r in records
+                        ):
+                            continue
+                        gained = bool(
+                            after_supported[target_id] - before_supported[target_id]
                         )
-                        await current()
-                        logs.append(record)
-                        passes += 1
-                        attempted.add(cid)
-                        timings["visual_ms"] += round((time.monotonic() - t) * 1000)
-                        result = choose()
+                        recovery_without_gain[target_id] = (
+                            0 if gained else recovery_without_gain.get(target_id, 0) + 1
+                        )
+                        if recovery_without_gain[target_id] >= 2:
+                            stopped[target_id] = (
+                                "no_verified_improvement_after_two_searches"
+                            )
+                            logs.append(
+                                dict(
+                                    stage="recovery",
+                                    component_id=target_id,
+                                    status="stopped",
+                                    reason=stopped[target_id],
+                                )
+                            )
                 after = signature(groups, result)
                 stale_rounds[cid] = (
                     stale_rounds.get(cid, 0) + 1 if before == after else 0
