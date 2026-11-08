@@ -134,19 +134,30 @@ def reference_surface_alternative(v, group):
         return False
 
     def marking_difference(d):
-        return any(
+        return d["attribute"].lower().strip() in {
+            "chest surface",
+            "visible chest surface",
+        } or any(
             word in d["attribute"].lower()
             for word in ("graphic", "text", "print", "logo", "marking", "motif")
         )
 
     return bool(
-        v.get("status") == "assessed"
+        v.get("status") in {"assessed", "uncertain"}
+        and (v.get("status") == "assessed" or reference_unknown)
         and v.get("foreground_isolated")
         and v.get("grade") in {"close", "partial"}
         and (e["status"] in {"MATCH", "UNKNOWN"} or unreadable_mark)
         and e["same_visible_region"] is True
         and r["visibility"] != "insufficient"
         and c["visibility"] == "adequate"
+        and not any(
+            re.search(
+                r"\b(type|construction|neckline|sleeves?|fit|silhouette|color)\b",
+                a.lower(),
+            )
+            for a in c["unknown_attributes"]
+        )
         and all(
             r[k] not in (None, "", "unknown", "other")
             and c[k] not in (None, "", "unknown", "other")

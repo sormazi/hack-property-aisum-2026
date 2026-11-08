@@ -5,7 +5,7 @@ from support import test_environment
 test_environment()
 import copy
 import unittest
-from test_costume_search import group, product
+from test_costume_search import group, product, saved
 from test_precision_policy import evidence
 from src.precision import component
 from src.fidelity import check
@@ -89,6 +89,36 @@ class ReferenceUncertainty(unittest.TestCase):
         )
         self.assertEqual(solve([self.g], 15000)["total_cents"], 400)
 
+    def test_uncertain_reference_is_not_failed_candidate_assessment(self):
+        self.v["status"] = "uncertain"
+        self.v["precision"]["differences"][0]["attribute"] = "Chest surface"
+        self.assertEqual(
+            component(self.g["candidates"][0], self.g)["match_kind"],
+            "close_alternative",
+        )
+        self.assertEqual(solve([self.g], 15000)["total_cents"], 400)
+        self.v["precision"]["candidate"]["visibility"] = "insufficient"
+        self.assertNotEqual(
+            component(self.g["candidates"][0], self.g)["status"], "MATCH"
+        )
+
+    def test_existing_client_evidence_discloses_uncertainty_without_mutating_raw_verdict(
+        self,
+    ):
+        from src.looks import present_client_look
+
+        data = saved([self.g], 15000)
+        shown = present_client_look(data)
+        v = shown["groups"][0]["candidates"][0]["visual"]["c"]
+        self.assertTrue(
+            any("Graphic identity is unverified" in d for d in v["uncertain_details"])
+        )
+        self.assertEqual(
+            data["groups"][0]["candidates"][0]["visual"]["c"]["precision"]["status"],
+            "UNKNOWN",
+        )
+        self.assertNotIn("precision_quality", shown)
+
     def test_unreadable_mark_cannot_become_a_required_graphic(self):
         e = self.v["precision"]
         e["status"] = "CONTRADICTION"
@@ -143,6 +173,7 @@ class ReferenceUncertainty(unittest.TestCase):
                     p.pop("visual")
                 if change == "uncertain":
                     v["status"] = "uncertain"
+                    e["candidate"]["unknown_attributes"] = ["fit"]
                 if change == "graphic":
                     e["candidate"]["graphics"] = "text"
                     v["surface"]["candidate"] = "text"

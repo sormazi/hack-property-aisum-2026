@@ -5,6 +5,7 @@ from pydantic import Field
 from .components import StrictModel, enrich_groups
 from .basket import _offers
 from .visual import visual_value, prominence, defining
+from .precision import reference_surface_alternative
 
 Action = Literal[
     "REJECT_INVALID",
@@ -89,7 +90,10 @@ def evaluate(
             p
             for p in known
             if visual_value(p, g) >= 2
-            and p.get("visual", {}).get(cid, {}).get("status") == "assessed"
+            and (
+                p.get("visual", {}).get(cid, {}).get("status") == "assessed"
+                or reference_surface_alternative(p.get("visual", {}).get(cid, {}), g)
+            )
             and not material_mismatch(p)
             and check(p, g)["status"] in {"not_required", "passed_visible_details"}
             and p.get("visual", {}).get(cid, {}).get("axes", {}).get("type_structure")
