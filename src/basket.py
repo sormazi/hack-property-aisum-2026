@@ -41,6 +41,8 @@ def _purchase(lines, policy):
         p = line["product"]
         v = PurchaseEvidence.model_validate(p.get("purchase") or {}).model_dump()
         key = _key(p)
+        if v["stock_available"] is not True:
+            unknown.append(key + ":stock_availability")
         if v["ships_us"] is not True or v["delivery_method"] != "direct":
             unknown.append(key + ":US_delivery")
         if v["size_available"] is not True or (
@@ -223,6 +225,12 @@ def _row(lines, coverage, required, policy):
         for c, g in required.items()
         if coverage.get(c, 0) < g["quantity"]
     ]
+    if missing:
+        purchase = {
+            **purchase,
+            "status": "incomplete_basket",
+            "delivered_total_cents": None,
+        }
     deviations = []
     unknown = []
     for line in lines:

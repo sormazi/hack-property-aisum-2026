@@ -21,6 +21,7 @@ from .components import (
     COMPONENT_TYPES,
     enrich_groups,
 )
+from .providers import provider_statuses
 from .looks import present_look, clone_snapshot
 from .looks import owned, apply_patch, public_snapshot
 from .store import Store
@@ -156,6 +157,7 @@ def firebase_config():
 def capabilities():
     return dict(
         uploads=bool(BUCKET),
+        providers=provider_statuses(),
         currency="USD",
         categories=COMPONENT_TYPES,
         component_attributes=[

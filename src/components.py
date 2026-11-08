@@ -108,6 +108,7 @@ class PurchaseEvidence(StrictModel):
     tax_cents: int | None = Field(default=None, ge=0, strict=True)
     ships_us: bool | None = None
     size_available: bool | None = None
+    stock_available: bool | None = None
     size: str | None = None
     delivery_method: Literal["direct", "forwarding", "unknown"] = "unknown"
     variant_verified: bool = False

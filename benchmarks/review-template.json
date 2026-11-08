@@ -1,0 +1,1300 @@
+[
+  {
+    "id": "look-01",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(27305297617).jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "jacket",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-02",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Harajuku_Fashion_Street_Snap_(October_08%2C_2017)_(45734155165).jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "jacket",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-03",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Urban_Street_Clothes_(Unsplash).jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "bag",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-04",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Skinny_jeans_street_style_%C3%A0_Strasbourg_octobre_2013.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "jacket",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-05",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(14029430420).jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-06",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Harlem_Week_-_2022._Street_fashion.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-07",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Street_wear_(195841158).jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-08",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Street_Style_at_London_Fashion_Week_01.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "jacket",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-09",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(15758256296).jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-10",
+    "source_url": "https://commons.wikimedia.org/wiki/File:2014BrazilFashionByVivianFarinazzo.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "skirt",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-11",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "wig",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "skirt",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-12",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Vocaloid_snow_Miku.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "wig",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "dress",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-13",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Cosplay_Eternal_Sailor_Moon.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "wig",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "skirt",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "accessory",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-14",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Sailor_Moon_cosplayer_at_FanimeCon_2010-05-30_2.JPG",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "wig",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "skirt",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "accessory",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-15",
+    "source_url": "https://commons.wikimedia.org/wiki/File:AMG14_cosplayer_of_Naruto_Uzumaki_female_ver_from_Naruto_Shippuden_20140810.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "wig",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "jacket",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "headband",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-16",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Animania_cosplay_naruto.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "wig",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "jacket",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "headband",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-17",
+    "source_url": "https://commons.wikimedia.org/wiki/File:2015_Boston_Comic_Con_Cosplay_of_Iron_Man.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "armor",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "helmet",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoulder armor",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "glove",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-18",
+    "source_url": "https://commons.wikimedia.org/wiki/File:20140118174133IMG_5689_-_Desucon_Frostbite_2014_-_matiast1.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "hat",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "top",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "pants",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "belt",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "prop",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-19",
+    "source_url": "https://commons.wikimedia.org/wiki/File:NYCC_2023_Cosplay_of_Darth_Vader.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "helmet",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "armor",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "cape",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "prop",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  },
+  {
+    "id": "look-20",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Stormtrooper_cosplay.jpg",
+    "status": "PROPOSED_NOT_REVIEWED",
+    "target_person": null,
+    "human_review": null,
+    "expected_components": [
+      {
+        "category": "helmet",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "armor",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoulder armor",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "shoe",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      },
+      {
+        "category": "prop",
+        "visible": null,
+        "quantity": null,
+        "attributes": {
+          "color": null,
+          "color_placement": null,
+          "silhouette": null,
+          "material_appearance": null,
+          "pattern": null,
+          "emblem": null
+        },
+        "must_match": []
+      }
+    ],
+    "character": null,
+    "version": null
+  }
+]

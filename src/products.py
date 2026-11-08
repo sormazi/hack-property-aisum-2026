@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 import math
+import time
 
 CATEGORIES = "t-shirt,shirt,blouse,top,tank top,dress,skirt,pants,shorts,leggings,tights,jumpsuit,jacket,coat,cape,cardigan,sweater,sweatshirt,vest,tracksuit,swimsuit,rashguard,sports bra,shoe,sock,bag,wallet,necklace,earring,bracelet,ring,anklet,pendant,brooch,watch,cufflink,hat,headband,hair accessory,glasses,scarf,belt,glove,tie,keyring".split(
     ","
@@ -77,6 +78,10 @@ def normalize(products):
                     score=max(0, min(1, score)) if score is not None else None,
                     provider="aisum",
                     listing_id=key,
+                    price_observed_at=time.time(),
+                    price_timestamp_basis="provider_response_received",
+                    variant_id=None,
+                    seller=None,
                     source="image",
                 )
             )

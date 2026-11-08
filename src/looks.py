@@ -302,9 +302,12 @@ def present_look(look):
                 )
                 for p in summary["purchases"]
             ]
-            return _purchase(lines, look.get("search_policy", {}))
+            purchase = _purchase(lines, look.get("search_policy", {}))
+            if summary.get("missing_components"):
+                purchase.update(status="incomplete_basket", delivered_total_cents=None)
+            return purchase
 
-        if look.get("purchases"):
+        if "purchases" in look:
             look["purchase_verification"] = verify(look)
             for key in ["best_complete_option", "provisional_complete_option"]:
                 if look.get(key):
@@ -339,6 +342,7 @@ def present_look(look):
                 "shipping",
                 "tax",
                 "size_availability",
+                "stock_availability",
                 "US_delivery",
                 "variant",
             ],
@@ -407,6 +411,7 @@ def public_basket_snapshot(look):
                 "shipping",
                 "tax",
                 "size_availability",
+                "stock_availability",
                 "US_delivery",
                 "variant",
             ],

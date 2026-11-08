@@ -71,6 +71,7 @@ def purchase(**extra):
         ships_us=True,
         delivery_method="direct",
         size_available=True,
+        stock_available=True,
         variant_verified=True,
         identity_verified=False,
         identity_reference="fixture-reference-product",
@@ -450,6 +451,19 @@ class BasketFixtures(unittest.TestCase):
 
 
 class PurchaseFixtures(unittest.TestCase):
+    def test_unknown_stock_is_not_confirmed_and_out_of_stock_rejected(self):
+        r = solve(
+            [group(products=[product(purchase=purchase(stock_available=None))])], 5000
+        )
+        self.assertIn(
+            "fixture:p:stock_availability", r["purchase_verification"]["unknown_fields"]
+        )
+        r = solve(
+            [group(products=[product(purchase=purchase(stock_available=False))])], 5000
+        )
+        self.assertFalse(r["feasible"])
+        self.assertIn("out_of_stock", r["rejected_candidates"][0]["reasons"])
+
     def test_similarity_one_is_not_verified_identical(self):
         self.assertEqual(
             solve([group(products=[product(score=1)])], 5000)["match_status"],
@@ -1187,3 +1201,85 @@ class FootwearPairing(unittest.TestCase):
             apply_patch(
                 l, Edit(revision=1, groups=[{"id": "a", "pair_with": "b"}]), "alice"
             )
+
+
+class IntegrationAuditBoundaries(unittest.TestCase):
+    def test_provider_statuses_never_claim_pending_sources_are_active(self):
+        from src.providers import provider_statuses
+
+        statuses = {s["provider"]: s for s in provider_statuses()}
+        self.assertEqual(statuses["aisum"]["status"], "available")
+        for name in ["aliexpress", "ebay", "taobao", "temu"]:
+            self.assertEqual(statuses[name]["status"], "pending")
+            self.assertTrue(statuses[name]["dependency"])
+            self.assertNotIn(name, ACTIVE_PROVIDERS)
+
+    def test_firm_budget_removes_suggestions_and_stays_firm_on_save(self):
+        gs = [
+            group(
+                products=[
+                    product(
+                        "red", price=500, evidence={"attributes": {"color": "red"}}
+                    ),
+                    product(
+                        "blue", price=1000, evidence={"attributes": {"color": "blue"}}
+                    ),
+                ],
+                attributes={"color": "blue"},
+            )
+        ]
+        l = saved(
+            gs, 500, policy={"allow_higher_budget": True, "max_increase_cents": 1000}
+        )
+        self.assertTrue(l["optional_budget_alternatives"])
+        firm = apply_patch(
+            l,
+            Edit(
+                revision=1,
+                search_policy={"allow_higher_budget": False, "max_increase_cents": 0},
+            ),
+            "alice",
+        )
+        self.assertEqual(firm["optional_budget_alternatives"], [])
+        renamed = apply_patch(firm, Edit(revision=2, name="Firm cap"), "alice")
+        self.assertEqual(renamed["budget_cents"], 500)
+        self.assertEqual(renamed["optional_budget_alternatives"], [])
+
+    def test_source_manifest_does_not_claim_unreviewed_ground_truth(self):
+        from pathlib import Path
+
+        records = json.loads(
+            (
+                Path(__file__).resolve().parent.parent / "benchmarks/references.json"
+            ).read_text()
+        )
+        self.assertEqual(len(records), 20)
+        self.assertEqual(sum(r["kind"] == "costume" for r in records), 10)
+        self.assertEqual(len({r["source_url"] for r in records}), 20)
+        for r in records:
+            self.assertTrue(r["image_url"].startswith("https://upload.wikimedia.org/"))
+            self.assertIsNone(r["human_review"])
+            self.assertEqual(r["expected_components"], [])
+
+
+class IncompletePurchaseDisclosure(unittest.TestCase):
+    def test_empty_or_partial_basket_never_claims_complete_delivered_cost(self):
+        from src.looks import present_look
+
+        for gs in [
+            [group("wig", "wig", [])],
+            [group(products=[product(purchase=purchase())]), group("wig", "wig", [])],
+        ]:
+            l = saved(gs)
+            self.assertFalse(l["feasible"])
+            self.assertEqual(l["purchase_verification"]["status"], "incomplete_basket")
+            self.assertIsNone(l["purchase_verification"]["delivered_total_cents"])
+            # Refresh old empty/partial saves that previously claimed a $0 quote.
+            l["purchase_verification"].update(
+                status="delivered_cost_confirmed", delivered_total_cents=0
+            )
+            shown = present_look(l)
+            self.assertEqual(
+                shown["purchase_verification"]["status"], "incomplete_basket"
+            )
+            self.assertIsNone(shown["purchase_verification"]["delivered_total_cents"])
