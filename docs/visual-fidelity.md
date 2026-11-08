@@ -1,7 +1,8 @@
 # Image-to-reference fidelity and recommendation ranking
 
-Base: main `9ed04db`; open PR #7 (optional photos/inspiration) was inspected and left
-untouched. This branch adapts the merged recovery, quantities, bundles, ownership,
+Base: main `9ed04db`; PR #7 (optional photos/inspiration) merged during implementation
+and main `849ed89` was integrated before deployment. Both photo and pieces-only
+creation, Inspiration navigation and teammate tests are preserved. This branch adapts the merged recovery, quantities, bundles, ownership,
 locking, budget consent, saved looks and drawer flows; it does not replace them.
 
 ## Diagnosed failures

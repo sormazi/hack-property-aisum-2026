@@ -465,6 +465,8 @@ class VisualSession:
         groups = deepcopy(groups)
         t = time.monotonic()
         self.start = t - self.used_seconds
+        if not self.reference:
+            return groups, dict(self.telemetry, status="no_reference")
         if not image_supported():
             return groups, dict(
                 self.telemetry, status="unavailable_capability_not_verified"

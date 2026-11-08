@@ -43,7 +43,8 @@ class Strict(BaseModel):
 
 
 class Create(Strict):
-    image_url: str = Field(min_length=8, max_length=4096)
+    # Optional: without a photo, the user's chosen pieces are found by text search.
+    image_url: str | None = Field(default=None, min_length=8, max_length=4096)
     budget: str = Field(max_length=20)
     occasion: str = Field(default="", max_length=160)
     request_key: str = Field(min_length=12, max_length=100, pattern=r"^[a-zA-Z0-9_-]+$")
@@ -55,6 +56,8 @@ class Create(Strict):
 
     @model_validator(mode="after")
     def unique_components(self):
+        if not self.image_url and not self.components and not self.seed_look_id:
+            raise ValueError("Add a reference photo or choose at least one piece")
         if self.components:
             if len({g.id for g in self.components}) != len(self.components):
                 raise ValueError("Duplicate component IDs")
@@ -259,7 +262,8 @@ def validate_reference(url, uid):
 
 @app.post("/api/looks", status_code=202)
 def create(req: Create, uid: str = Depends(require_user)):
-    validate_reference(req.image_url, uid)
+    if req.image_url:
+        validate_reference(req.image_url, uid)
     budget = cents(req.budget)
     if budget < 1:
         raise HTTPException(422, "Budget must be at least $0.01 USD")

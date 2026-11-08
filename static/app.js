@@ -154,6 +154,7 @@ function panel(id) {
     "look-panel",
     "library-panel",
     "shared-panel",
+    "inspo-panel",
   ])
     $(n).hidden = n !== id;
   if (id !== "look-panel" && $("editor").open) $("editor").close();
@@ -307,8 +308,11 @@ function render() {
     $("reference-note").textContent =
       "Reference stays private and is omitted from view links.";
   } else
-    $("reference-note").textContent =
-      "The uploaded reference was deleted after processing. The saved product selections remain available.";
+    $("reference-note").textContent = look.filters?.some(
+      (f) => f.status === "no_reference",
+    )
+      ? "Created from the pieces you chose, without a photo."
+      : "The uploaded reference was deleted after processing. The saved product selections remain available.";
   const t = $("totals");
   const spent =
     look.budget_basis === "delivered"
@@ -782,6 +786,7 @@ async function poll(id) {
   $("stage").textContent = "Finding visually similar fashion products…";
   const ref = localReference || $("image-url").value.trim();
   $("progress-ref").hidden = !ref;
+  $("progress-ref").parentElement.hidden = !ref; // no photo: no thumbnail box
   if (ref) $("progress-ref").src = ref;
   sessionStorage.setItem("activeJob", id);
   while (generation === pollGeneration && window.__auth?.user) {
@@ -843,14 +848,19 @@ $("create-form").onsubmit = async (e) => {
         message("Uploading photo with temporary access…");
         url = (await api("/api/uploads", data)).image_url;
       }
-      if (!url)
-        throw new Error(
-          "Choose a reference photo or provide a direct image URL.",
-        );
+      if (
+        !url &&
+        !$("pieces").childElementCount &&
+        !$("component-inputs").childElementCount &&
+        !seed
+      ) {
+        $("pieces-box").open = true;
+        throw new Error("Add a photo, or pick at least one piece you want.");
+      }
       pending = {
         signature,
         body: {
-          image_url: url,
+          ...(url ? { image_url: url } : {}),
           budget: $("budget").value,
           occasion: $("occasion").value,
           request_key: crypto.randomUUID(),
@@ -1277,6 +1287,18 @@ function requestDetails() {
     );
   const [dollars, fraction = ""] = increase.split(".");
   const increaseCents = Number(dollars) * 100 + Number(fraction.padEnd(2, "0"));
+  // Pieces picked in the simple "no photo" picker become components too.
+  components.push(
+    ...[...document.querySelectorAll("#pieces .piece")].map((row, i) => ({
+      id: "piece_" + i,
+      category: row.dataset.category,
+      label: row.querySelector("input").value.trim() || row.dataset.name,
+      quantity: 1,
+      unit: "item",
+      attributes: {},
+      must_match: [],
+    })),
+  );
   return {
     components: components.length ? components : null,
     character_intent: {
@@ -1751,3 +1773,114 @@ function showEvidence(state) {
       ),
     );
 }
+
+// ---------- Pieces picker (look without a reference photo) ----------
+const PIECES = [
+  ["t-shirt", "T-shirt", "white boxy tee"],
+  ["shirt", "Shirt", "light blue oxford shirt"],
+  ["top", "Top", "black fitted top"],
+  ["sweater", "Sweater", "cream knit sweater"],
+  ["jacket", "Jacket", "oversized denim jacket"],
+  ["coat", "Coat", "camel wool coat"],
+  ["dress", "Dress", "black slip dress"],
+  ["skirt", "Skirt", "pleated midi skirt"],
+  ["pants", "Pants", "black straight jeans"],
+  ["shorts", "Shorts", "denim shorts"],
+  ["shoe", "Shoes", "white leather sneakers"],
+  ["bag", "Bag", "small black shoulder bag"],
+  ["hat", "Hat", "navy baseball cap"],
+  ["belt", "Belt", "brown leather belt"],
+  ["glasses", "Glasses", "tortoiseshell sunglasses"],
+  ["necklace", "Necklace", "thin gold chain"],
+];
+const MAX_PIECES = 6;
+function syncPieceChips() {
+  const full = $("pieces").childElementCount >= MAX_PIECES;
+  for (const b of $("piece-chips").children) b.disabled = full;
+}
+function addPiece([category, name, example]) {
+  const row = node("div", null, "piece");
+  row.dataset.category = category;
+  row.dataset.name = name;
+  const input = document.createElement("input");
+  input.maxLength = 160;
+  input.placeholder = `Describe it, e.g. ${example}`;
+  input.setAttribute("aria-label", `${name} description (optional)`);
+  const remove = button("✕", () => {
+    row.remove();
+    syncPieceChips();
+  });
+  remove.className = "ghost piece-remove";
+  remove.setAttribute("aria-label", `Remove ${name}`);
+  row.append(node("strong", name), input, remove);
+  $("pieces").append(row);
+  syncPieceChips();
+  input.focus();
+}
+for (const piece of PIECES) {
+  const b = button("+ " + piece[1], () => addPiece(piece));
+  $("piece-chips").append(b);
+}
+
+// ---------- Inspiration page ----------
+const INSPO = window.INSPO || [];
+const inspoUrl = (item, width) =>
+  `https://images.unsplash.com/${item.id}?w=${width}&q=80&fm=jpg&fit=max`;
+let inspoFilter = "All";
+function renderInspo() {
+  const tags = ["All", ...new Set(INSPO.map((x) => x.aesthetic))];
+  $("inspo-filters").replaceChildren(
+    ...tags.map((t) => {
+      const b = button(t, () => {
+        inspoFilter = t;
+        renderInspo();
+      });
+      b.classList.toggle("on", t === inspoFilter);
+      b.setAttribute("aria-pressed", String(t === inspoFilter));
+      return b;
+    }),
+  );
+  $("inspo-grid").replaceChildren(
+    ...INSPO.filter(
+      (x) => inspoFilter === "All" || x.aesthetic === inspoFilter,
+    ).map((item) => {
+      const card = node("figure", null, "inspo-card");
+      const pick = button("", () => useInspo(item), "inspo-pick");
+      pick.setAttribute("aria-label", `Recreate this look: ${item.alt}`);
+      const img = image(inspoUrl(item, 600), item.alt);
+      img.width = 600;
+      img.height = Math.round(600 * item.ratio);
+      pick.append(img, node("span", "Recreate this look →", "inspo-cta"));
+      const credit = node("a", "Photo: " + item.by);
+      credit.href = `https://unsplash.com/@${item.user}?utm_source=outfit_looks&utm_medium=referral`;
+      credit.target = "_blank";
+      credit.rel = "noopener noreferrer";
+      const cap = node("figcaption");
+      cap.append(node("span", item.aesthetic, "inspo-tag"), credit);
+      card.append(pick, cap);
+      return card;
+    }),
+  );
+}
+function openInspo() {
+  pollGeneration++;
+  renderInspo();
+  panel("inspo-panel");
+  scrollTo(0, 0);
+}
+// Picking an inspiration photo starts a new look with it as the reference.
+function useInspo(item) {
+  $("new-look").onclick();
+  $("photo").value = "";
+  if (localReference) URL.revokeObjectURL(localReference);
+  localReference = null;
+  $("url-details").open = true;
+  $("image-url").value = inspoUrl(item, 1080);
+  $("image-url").oninput();
+  scrollTo(0, 0);
+  message("Inspiration added. Now set your budget.");
+  $("budget").focus();
+}
+$("inspo-nav").onclick = openInspo;
+$("browse-inspo").onclick = openInspo;
+$("inspo-own").onclick = () => $("new-look").onclick();
