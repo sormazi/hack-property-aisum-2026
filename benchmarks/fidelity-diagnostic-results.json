@@ -1,0 +1,149 @@
+{
+  "design": "same actual saved candidate pools; only shirt/bag compared with actual reference crops; no new retrieval",
+  "baseline_commit": "9ed04db",
+  "user_pair_label": {
+    "preferred": "1555_sz25070929441927929",
+    "over": "1555_sz260317095578127210969",
+    "scope": "this reference only, user explicit request"
+  },
+  "cold_seconds": [
+    40.6235590421129,
+    75.43157654209062,
+    60.83734045783058
+  ],
+  "warm_seconds": [
+    0.01855091704055667,
+    0.011134499916806817,
+    0.01070212502963841,
+    0.011270167073234916,
+    0.010934958001598716,
+    0.01840437506325543,
+    0.015553707955405116,
+    0.0128477499820292,
+    0.012440209044143558,
+    0.01297300006262958,
+    0.15477883303537965,
+    0.011957000009715557,
+    0.014828916871920228,
+    0.03350512497127056,
+    0.01422062492929399
+  ],
+  "latency": {
+    "cold": {
+      "n": 3,
+      "p50": 60.83734045783058,
+      "p95_nearest_rank": 75.43157654209062
+    },
+    "warm_same_request": {
+      "n": 15,
+      "p50": 0.01297300006262958,
+      "p95_nearest_rank": 0.15477883303537965
+    }
+  },
+  "spend_before": {
+    "shared_gateway_usd": 2.057243456000001,
+    "infrastructure_usd": null
+  },
+  "spend_after": {
+    "shared_gateway_usd": 2.084972176,
+    "infrastructure_usd": null
+  },
+  "observed_shared_gateway_delta_usd": 0.02772871999999893,
+  "true_identity_topk": null,
+  "graded_human_ndcg": null,
+  "human_inventory_precision_recall": null,
+  "independent_second_review": null,
+  "cost_per_successful_human_reviewed_outfit": null,
+  "baseline": {
+    "t-shirt": {
+      "id": "1555_sz260317095578127210969",
+      "name": "Sundraya Women Casual Round Neck Short Sleeve White T-Shirt With Bikini Print",
+      "price_cents": 700
+    },
+    "bag": {
+      "id": "1555_sg260825182768364744942",
+      "name": "New Fashion Versatile Textured Shoulder Bag, Underarm Handbag For Women, Red, Christmas Gift",
+      "price_cents": 1130
+    },
+    "total_cents": 6669
+  },
+  "runs": [
+    {
+      "automatic_total_cents": 10449,
+      "automatic_shirt": "1559_211787389",
+      "automatic_bag": "1555_sg260513232151599478818",
+      "automatic_user_pair_agreement": false,
+      "model_errors": [
+        {
+          "component_id": "1",
+          "error_type": "ValidationError"
+        }
+      ],
+      "first_model_judgment_ms": 11847,
+      "warm_extra_model_calls": 0,
+      "explicit_reference_feedback_total_cents": 7849,
+      "explicit_reference_feedback_shirt": "1555_sz25070929441927929",
+      "explicit_reference_feedback_bag": "1555_sg260513232151599478818",
+      "feasible": true,
+      "budget_unchanged": true,
+      "false_exact": false
+    },
+    {
+      "automatic_total_cents": 7169,
+      "automatic_shirt": "1555_sz25070929441927929",
+      "automatic_bag": "1555_sg260825182768364744942",
+      "automatic_user_pair_agreement": true,
+      "model_errors": [
+        {
+          "component_id": "2",
+          "candidate_id": "1555_sg260825182768364744942",
+          "error_type": "ValidationError",
+          "schema_fields": [
+            "axes.silhouette_fit"
+          ]
+        },
+        {
+          "component_id": "2",
+          "candidate_id": "1505_B0DQKLFJK3",
+          "error_type": "ValidationError",
+          "schema_fields": [
+            "axes.type_structure",
+            "axes.silhouette_fit"
+          ]
+        }
+      ],
+      "first_model_judgment_ms": 32026,
+      "warm_extra_model_calls": 0,
+      "explicit_reference_feedback_total_cents": 7849,
+      "explicit_reference_feedback_shirt": "1555_sz25070929441927929",
+      "explicit_reference_feedback_bag": "1555_sg260513232151599478818",
+      "feasible": true,
+      "budget_unchanged": true,
+      "false_exact": false
+    },
+    {
+      "automatic_total_cents": 7938,
+      "automatic_shirt": "1555_sz260317095578127210969",
+      "automatic_bag": "1505_B0FK2L31GV",
+      "automatic_user_pair_agreement": false,
+      "model_errors": [],
+      "first_model_judgment_ms": 17940,
+      "warm_extra_model_calls": 0,
+      "explicit_reference_feedback_total_cents": 8438,
+      "explicit_reference_feedback_shirt": "1555_sz25070929441927929",
+      "explicit_reference_feedback_bag": "1505_B0FK2L31GV",
+      "feasible": true,
+      "budget_unchanged": true,
+      "false_exact": false
+    }
+  ],
+  "limitations": [
+    "Three repeated runs of one tuning reference, not three independent outfits or a held-out benchmark.",
+    "Explicit shirt pair and wrong-graphic bag flag come from user request; feedback replay is not automatic model accuracy.",
+    "No independently human-reviewed complete inventory or true matching identities.",
+    "Small licensed diagnostic set is assistant-reviewed only.",
+    "Original full-size Commons requests were rate limited; two source-linked previews decode locally but direct AISUM fetch still fails. Authorized upload journeys reported separately.",
+    "Warm measurements are same-request reuse, not persistent cross-user cache or fresh-server latency.",
+    "Model failures and variation remain; no trained encoder or weights, no Lens comparison."
+  ]
+}

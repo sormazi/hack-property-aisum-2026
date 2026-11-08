@@ -1,0 +1,40 @@
+[
+  {
+    "id": "look-01",
+    "kind": "everyday",
+    "file": "Street fashion (27305297617).jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(27305297617).jpg",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Street_fashion_%2827305297617%29.jpg/500px-Street_fashion_%2827305297617%29.jpg",
+    "source_notes": [
+      "L121: Source  | \u301043\u2020street fashion\u2020www.flickr.com\u3011",
+      "L122: Author  | \u301044\u2020Anastasia Pavlenko\u2020www.flickr.com\u3011 from Saint Petersburg, Russia",
+      "L130: This file is licensed under the \u301048\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301049\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
+      "L139: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true",
+      "L294:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the \u3010105\u2020Creative Commons CC0 License\u2020creativecommons.org\u3011; all unstructured text is available under the \u3010106\u2020Creative Commons Attribution-ShareAlike License\u2020creativecommons.org\u3011; additional terms may apply. By using this site, you agree to the \u3010107\u2020Terms of Use\u2020foundation.wikimedia.org\u3011 and the \u3010108\u2020Privacy Policy\u2020foundation.wikimedia.org\u3011."
+    ],
+    "annotation_status": "pending_human_review",
+    "expected_components": [],
+    "human_review": null,
+    "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Street_fashion_%2827305297617%29.jpg",
+    "asset_resolution": "500px MediaWiki thumbnail; source license unchanged; reachability must pass preflight",
+    "review_status": "pending_independent_human_review"
+  },
+  {
+    "id": "look-11",
+    "kind": "costume",
+    "file": "Hatsune Miku coser at Anime Expo 20150704 1.jpg",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
+    "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg/500px-Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
+    "source_notes": [
+      "L122: Author  | Michael Ocampo",
+      "L127: \u301045\u2020Image\u2020upload.wikimedia.org\u3011  | This image was originally posted to \u301046\u2020Flickr\u2020en.wikipedia.org\u3011 by coolmikeol at \u301047\u2020https://www.flickr.com/photos/44094498@N03/18892458023\u2020www.flickr.com\u3011. It was reviewed on 11 July 2015 by \u301048\u2020FlickreviewR\u3011 and was confirmed to be licensed under the terms of the cc-by-2.0.  | \u301049\u2020Image\u2020upload.wikimedia.org\u3011",
+      "L133: This file is licensed under the \u301052\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301053\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license."
+    ],
+    "annotation_status": "pending_human_review",
+    "expected_components": [],
+    "human_review": null,
+    "original_image_url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
+    "asset_resolution": "500px MediaWiki thumbnail; source license unchanged; reachability must pass preflight",
+    "review_status": "pending_independent_human_review"
+  }
+]

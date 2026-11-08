@@ -333,23 +333,54 @@ test("failed recovery reloads reserved revision before next edit", async () => {
   dom.window.close();
 });
 
+test("explicit closer feedback is reference scoped and never changes budget", async () => {
+  const { w, dom, h } = await env();
+  let request;
+  w.fetch = async (url, options) => {
+    request = { url, body: JSON.parse(options.body) };
+    return { ok: true, json: async () => look(2) };
+  };
+  const closer = Array.from(w.document.querySelectorAll("button")).find(
+    (b) => b.textContent === "Wrong graphic",
+  );
+  assert.ok(closer);
+  closer.click();
+  await flush();
+  await flush();
+  assert.equal(request.url, "/api/looks/fixture/feedback");
+  assert.equal(request.body.action, "wrong_graphic");
+  assert.equal(request.body.component_id, "bag");
+  assert.equal(request.body.product_id, "p");
+  assert.equal(request.body.revision, 1);
+  assert.equal(request.body.budget, undefined);
+  assert.equal(h.getLook().budget_cents, 2000);
+  dom.window.close();
+});
 
 test("simple piece picker submits without requiring an image", async () => {
   const { w, dom, $ } = await env();
   $("new-look").click();
-  [...$("piece-chips").children].find(b => b.textContent === "+ Bag").click();
+  [...$("piece-chips").children].find((b) => b.textContent === "+ Bag").click();
   $("pieces").querySelector("input").value = "red shoulder bag";
   let request;
   w.fetch = async (path, options) => {
-    if (path === "/api/me/looks") return {ok:true,status:200,json:async()=>[]};
-    if (path === "/api/looks") { request=JSON.parse(options.body); return {ok:true,status:202,json:async()=>({id:"new-job"})}; }
-    return {ok:true,status:200,json:async()=>({stage:"failed",error:"fixture stop"})};
+    if (path === "/api/me/looks")
+      return { ok: true, status: 200, json: async () => [] };
+    if (path === "/api/looks") {
+      request = JSON.parse(options.body);
+      return { ok: true, status: 202, json: async () => ({ id: "new-job" }) };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ stage: "failed", error: "fixture stop" }),
+    };
   };
-  await $("create-form").onsubmit({preventDefault(){}});
+  await $("create-form").onsubmit({ preventDefault() {} });
   assert(request);
   assert.equal(request.image_url, undefined);
-  assert.equal(request.components[0].category,"bag");
-  assert.equal(request.components[0].label,"red shoulder bag");
+  assert.equal(request.components[0].category, "bag");
+  assert.equal(request.components[0].label, "red shoulder bag");
   dom.window.close();
 });
 
@@ -357,16 +388,24 @@ test("advanced component picker also permits a no-photo request", async () => {
   const { w, dom, $ } = await env();
   $("new-look").click();
   $("add-component").click();
-  $("component-inputs").querySelector("select").value="bag";
+  $("component-inputs").querySelector("select").value = "bag";
   let request;
   w.fetch = async (path, options) => {
-    if (path === "/api/me/looks") return {ok:true,status:200,json:async()=>[]};
-    if (path === "/api/looks") { request=JSON.parse(options.body); return {ok:true,status:202,json:async()=>({id:"new-job"})}; }
-    return {ok:true,status:200,json:async()=>({stage:"failed",error:"fixture stop"})};
+    if (path === "/api/me/looks")
+      return { ok: true, status: 200, json: async () => [] };
+    if (path === "/api/looks") {
+      request = JSON.parse(options.body);
+      return { ok: true, status: 202, json: async () => ({ id: "new-job" }) };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ stage: "failed", error: "fixture stop" }),
+    };
   };
-  await $("create-form").onsubmit({preventDefault(){}});
+  await $("create-form").onsubmit({ preventDefault() {} });
   assert(request);
-  assert.equal(request.components[0].category,"bag");
+  assert.equal(request.components[0].category, "bag");
   assert.equal(request.image_url, undefined);
   dom.window.close();
 });
@@ -374,13 +413,19 @@ test("advanced component picker also permits a no-photo request", async () => {
 test("inspiration filtering and choosing a photo retain recovery UI", async () => {
   const { w, dom, $ } = await env();
   $("inspo-nav").click();
-  assert.equal($("inspo-panel").hidden,false);
-  assert.equal($("editor").open,false);
+  assert.equal($("inspo-panel").hidden, false);
+  assert.equal($("editor").open, false);
   assert($("inspo-grid").children.length > 0);
-  [...$("inspo-filters").children].find(b=>b.textContent === "Minimal").click();
-  assert([...$("inspo-grid").querySelectorAll(".inspo-tag")].every(n=>n.textContent === "Minimal"));
+  [...$("inspo-filters").children]
+    .find((b) => b.textContent === "Minimal")
+    .click();
+  assert(
+    [...$("inspo-grid").querySelectorAll(".inspo-tag")].every(
+      (n) => n.textContent === "Minimal",
+    ),
+  );
   $("inspo-grid").querySelector(".inspo-pick").click();
-  assert.equal($("input-panel").hidden,false);
+  assert.equal($("input-panel").hidden, false);
   assert($("image-url").value.startsWith("https://images.unsplash.com/"));
   assert($("editor-controls"));
   assert($("component-inputs"));

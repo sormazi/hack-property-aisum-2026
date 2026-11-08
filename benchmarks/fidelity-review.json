@@ -1,0 +1,12 @@
+{
+  "review_kind": "assistant_visual_review_not_independent_human_ground_truth",
+  "human_reviewed_inventory_count": 0,
+  "user_pairwise_labels": [{"reference": "authorized original user image, not redistributed", "preferred": "1555_sz25070929441927929", "over": "1555_sz260317095578127210969", "source": "explicit user request", "scope": "this reference only", "identity_verified": false}],
+  "cases": [
+    {"id":"look-01","reviewer":"Codex visual inspection","components":[{"category":"jacket","description":"black open leather-looking jacket with lapels"},{"category":"shirt","description":"blue/white vertical stripe button-front shirt"},{"category":"pants","description":"dark fitted trousers"},{"category":"belt","description":"black belt over shirt at waist"},{"category":"glasses","description":"held near chest, not worn"},{"category":"ring","description":"visible light metallic ring on foreground hand"}],"uncertainties":["Material and exact garment identities unverified","No hidden footwear inferred","Exact jewelry count needs independent review"],"human_review":null},
+    {"id":"look-11","reviewer":"Codex visual inspection","source_title_identity":"Hatsune Miku; not user-confirmed character/version","components":[{"category":"wig","description":"long turquoise twin tails"},{"category":"top","description":"gray sleeveless top with turquoise trim"},{"category":"tie","description":"long turquoise necktie"},{"category":"skirt","description":"black pleated skirt, turquoise hem"},{"category":"accessory","description":"detached black arm sleeves with turquoise trim; both arms visible"},{"category":"tights","description":"black thigh-high legwear with turquoise detail; lower footwear outside crop"},{"category":"hair accessory","description":"visible black/red head decoration"}],"uncertainties":["Character/version must be confirmed before hard matching","Legwear type and exact quantities require review","No hidden prop or armor inferred","Bundle coverage requires listing evidence, not the photograph"],"human_review":null}
+  ],
+  "held_out_evaluation": "pending; the user reference is a diagnostic tuning case",
+  "additional_cases_required": ["layered outfits","similar-color wrong motifs","occlusion","misleading titles","background distractions","duplicate jewelry","bundle listings"],
+  "second_reviewer": null
+}

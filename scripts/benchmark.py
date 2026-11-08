@@ -9,7 +9,11 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src import config
-from src.search import image, prepare_components
+from src.search import prepare_components, call
+from src.providers import AisumProvider
+from src.mcp_client import McpClient
+from src.products import detections
+from src.visual import packed
 from src.selection import select
 from src.eligibility import assess
 from src.mcp_client import McpError
@@ -67,7 +71,12 @@ def metrics(result, intent):
 
 
 async def run(args):
-    records = json.loads((ROOT / "benchmarks/references.json").read_text())
+    records = json.loads(Path(args.manifest).read_text())
+    preflight = (
+        json.loads(Path(args.preflight_report).read_text())
+        if args.preflight_report
+        else None
+    )
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     baseline_path = Path(args.baseline) / "src"
@@ -99,7 +108,35 @@ async def run(args):
             "annotation_status": ref["annotation_status"],
         }
         try:
-            groups, meta = await image(ref["image_url"])
+            asset = ref.get("evaluation_image_url") or ref["image_url"]
+            if preflight:
+                evidence = next(
+                    (
+                        r
+                        for r in preflight["references"]
+                        if r["id"] == ref["id"]
+                        and r["image_url"] == asset
+                        and r["status"] == "decoded"
+                    ),
+                    None,
+                )
+                if not evidence:
+                    raise ValueError(
+                        "No matching decoded preflight asset; skipped before provider spend"
+                    )
+            else:
+                async with httpx.AsyncClient(
+                    timeout=15, follow_redirects=False
+                ) as client:
+                    response = await client.get(asset)
+                    response.raise_for_status()
+                    packed(response.content)
+            provider_client = McpClient()
+            try:
+                payload = await AisumProvider(provider_client, call).search_image(asset)
+            finally:
+                await provider_client.aclose()
+            groups = detections(payload)
             row["retrieval_seconds"] = round(time.monotonic() - start, 4)
             groups = prepare_components(groups)
             (out / (ref["id"] + "-candidates.json")).write_text(
@@ -117,7 +154,14 @@ async def run(args):
                     json.dumps(result, indent=2)
                 )
             row["status"] = "retrieved"
-        except (McpError, ValueError, KeyError, TypeError, TimeoutError) as e:
+        except (
+            McpError,
+            ValueError,
+            KeyError,
+            TypeError,
+            TimeoutError,
+            httpx.HTTPError,
+        ) as e:
             row.update(
                 status="failed",
                 failure_type=type(e).__name__,
@@ -144,6 +188,8 @@ async def run(args):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--baseline", required=True)
+    p.add_argument("--manifest", default=str(ROOT / "benchmarks/references.json"))
+    p.add_argument("--preflight-report")
     p.add_argument("--output", default="benchmark-runs/initial")
     p.add_argument("--live", action="store_true")
     args = p.parse_args()

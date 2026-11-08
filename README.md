@@ -61,3 +61,5 @@ npm --prefix tests/frontend test
 [Initial benchmark and review requirements](benchmarks/README.md)
 
 [Reference inventory, missing-piece recovery, and real bag regression evaluation](docs/reference-recovery.md)
+
+[Visual fidelity, explicit feedback, benchmark methods and limitations](docs/visual-fidelity.md)

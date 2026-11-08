@@ -6,15 +6,17 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(27305297617).jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/9/90/Street_fashion_%2827305297617%29.jpg",
     "source_notes": [
-      "L121: Source  | 【43†street fashion†www.flickr.com】",
-      "L122: Author  | 【44†Anastasia Pavlenko†www.flickr.com】 from Saint Petersburg, Russia",
-      "L130: This file is licensed under the 【48†Creative Commons†en.wikipedia.org】 【49†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L121: Source  | \u301043\u2020street fashion\u2020www.flickr.com\u3011",
+      "L122: Author  | \u301044\u2020Anastasia Pavlenko\u2020www.flickr.com\u3011 from Saint Petersburg, Russia",
+      "L130: This file is licensed under the \u301048\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301049\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L139: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true",
-      "L294:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the 【105†Creative Commons CC0 License†creativecommons.org】; all unstructured text is available under the 【106†Creative Commons Attribution-ShareAlike License†creativecommons.org】; additional terms may apply. By using this site, you agree to the 【107†Terms of Use†foundation.wikimedia.org】 and the 【108†Privacy Policy†foundation.wikimedia.org】."
+      "L294:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the \u3010105\u2020Creative Commons CC0 License\u2020creativecommons.org\u3011; all unstructured text is available under the \u3010106\u2020Creative Commons Attribution-ShareAlike License\u2020creativecommons.org\u3011; additional terms may apply. By using this site, you agree to the \u3010107\u2020Terms of Use\u2020foundation.wikimedia.org\u3011 and the \u3010108\u2020Privacy Policy\u2020foundation.wikimedia.org\u3011."
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
-    "human_review": null
+    "human_review": null,
+    "evaluation_image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Street_fashion_%2827305297617%29.jpg/500px-Street_fashion_%2827305297617%29.jpg",
+    "evaluation_asset_basis": "500px preview linked from the Commons source page; original retained for reproducibility"
   },
   {
     "id": "look-02",
@@ -23,9 +25,9 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Harajuku_Fashion_Street_Snap_(October_08%2C_2017)_(45734155165).jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Harajuku_Fashion_Street_Snap_%28October_08%2C_2017%29_%2845734155165%29.jpg",
     "source_notes": [
-      "L121: Source  | 【41†Harajuku Fashion Street Snap (October 08, 2017)†www.flickr.com】",
-      "L122: Author  | 【42†Dick Thomas Johnson†www.flickr.com】 from Tokyo, Japan",
-      "L131: This file is licensed under the 【46†Creative Commons†en.wikipedia.org】 【47†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L121: Source  | \u301041\u2020Harajuku Fashion Street Snap (October 08, 2017)\u2020www.flickr.com\u3011",
+      "L122: Author  | \u301042\u2020Dick Thomas Johnson\u2020www.flickr.com\u3011 from Tokyo, Japan",
+      "L131: This file is licensed under the \u301046\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301047\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L140: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -39,11 +41,11 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Urban_Street_Clothes_(Unsplash).jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Urban_Street_Clothes_%28Unsplash%29.jpg",
     "source_notes": [
-      "L120: Source  | 【44†https://unsplash.com/photos/M8ans8O-exI†unsplash.com】 【45†archive copy†web.archive.org】 at the 【46†Wayback Machine†en.wikipedia.org】 【47†Image†web.archive.org】 at the 【46†Wayback Machine†en.wikipedia.org】",
-      "L121: Author  | William Stitt 【48†willpower†unsplash.com】",
-      "L132:  | This image is from 【52†Unsplash†unsplash.com】 and was published 【53†prior to 5 June 2017†web.archive.org】 under the 【54†Creative Commons CC0 1.0 Universal Public Domain Dedication†creativecommons.org】.",
-      "L135: Note: On 5 June 2017, Unsplash switched 【53†the old sitewide license for all uploads†web.archive.org】 from Creative Commons CC0 to 【55†a custom license arrangement†unsplash.com】 which does not meet the 【56†free content licensing requirements】 for Commons. Therefore, media published on Unsplash from 5 June 2017 onwards is not considered to be freely licensed and can't be accepted on Commons.",
-      "L137: 【58†Image: Creative Commons†thumb.wikimedia.org】 【59†Image: CC-Zero†thumb.wikimedia.org】  | This file is made available under the 【60†Creative Commons†en.wikipedia.org】 【61†CC0 1.0 Universal Public Domain Dedication†creativecommons.org】."
+      "L120: Source  | \u301044\u2020https://unsplash.com/photos/M8ans8O-exI\u2020unsplash.com\u3011 \u301045\u2020archive copy\u2020web.archive.org\u3011 at the \u301046\u2020Wayback Machine\u2020en.wikipedia.org\u3011 \u301047\u2020Image\u2020web.archive.org\u3011 at the \u301046\u2020Wayback Machine\u2020en.wikipedia.org\u3011",
+      "L121: Author  | William Stitt \u301048\u2020willpower\u2020unsplash.com\u3011",
+      "L132:  | This image is from \u301052\u2020Unsplash\u2020unsplash.com\u3011 and was published \u301053\u2020prior to 5 June 2017\u2020web.archive.org\u3011 under the \u301054\u2020Creative Commons CC0 1.0 Universal Public Domain Dedication\u2020creativecommons.org\u3011.",
+      "L135: Note: On 5 June 2017, Unsplash switched \u301053\u2020the old sitewide license for all uploads\u2020web.archive.org\u3011 from Creative Commons CC0 to \u301055\u2020a custom license arrangement\u2020unsplash.com\u3011 which does not meet the \u301056\u2020free content licensing requirements\u3011 for Commons. Therefore, media published on Unsplash from 5 June 2017 onwards is not considered to be freely licensed and can't be accepted on Commons.",
+      "L137: \u301058\u2020Image: Creative Commons\u2020thumb.wikimedia.org\u3011\u00a0\u301059\u2020Image: CC-Zero\u2020thumb.wikimedia.org\u3011  | This file is made available under the \u301060\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301061\u2020CC0 1.0 Universal Public Domain Dedication\u2020creativecommons.org\u3011."
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
@@ -52,15 +54,15 @@
   {
     "id": "look-04",
     "kind": "everyday",
-    "file": "Skinny jeans street style à Strasbourg octobre 2013.jpg",
+    "file": "Skinny jeans street style \u00e0 Strasbourg octobre 2013.jpg",
     "source_url": "https://commons.wikimedia.org/wiki/File:Skinny_jeans_street_style_%C3%A0_Strasbourg_octobre_2013.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Skinny_jeans_street_style_%C3%A0_Strasbourg_octobre_2013.jpg",
     "source_notes": [
       "L123: Source  | Own work",
-      "L124: Author  | 【42†Claude TRUONG-NGOC】",
-      "L134: This file is licensed under the 【47†Creative Commons†en.wikipedia.org】 【48†Attribution-Share Alike 3.0 Unported†creativecommons.org】 license.",
+      "L124: Author  | \u301042\u2020Claude TRUONG-NGOC\u3011",
+      "L134: This file is licensed under the \u301047\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301048\u2020Attribution-Share Alike 3.0 Unported\u2020creativecommons.org\u3011 license.",
       "L142: https://creativecommons.org/licenses/by-sa/3.0 CC BY-SA 3.0 Creative Commons Attribution-Share Alike 3.0 true true",
-      "L250:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the 【90†Creative Commons CC0 License†creativecommons.org】; all unstructured text is available under the 【91†Creative Commons Attribution-ShareAlike License†creativecommons.org】; additional terms may apply. By using this site, you agree to the 【92†Terms of Use†foundation.wikimedia.org】 and the 【93†Privacy Policy†foundation.wikimedia.org】."
+      "L250:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the \u301090\u2020Creative Commons CC0 License\u2020creativecommons.org\u3011; all unstructured text is available under the \u301091\u2020Creative Commons Attribution-ShareAlike License\u2020creativecommons.org\u3011; additional terms may apply. By using this site, you agree to the \u301092\u2020Terms of Use\u2020foundation.wikimedia.org\u3011 and the \u301093\u2020Privacy Policy\u2020foundation.wikimedia.org\u3011."
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
@@ -73,9 +75,9 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(14029430420).jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Street_fashion_%2814029430420%29.jpg",
     "source_notes": [
-      "L138: This file is licensed under the 【50†Creative Commons†en.wikipedia.org】 【51†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L138: This file is licensed under the \u301050\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301051\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L148: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true",
-      "L332:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the 【100†Creative Commons CC0 License†creativecommons.org】; all unstructured text is available under the 【101†Creative Commons Attribution-ShareAlike License†creativecommons.org】; additional terms may apply. By using this site, you agree to the 【102†Terms of Use†foundation.wikimedia.org】 and the 【103†Privacy Policy†foundation.wikimedia.org】."
+      "L332:   * Files are available under licenses specified on their description page. All structured data from the file namespace is available under the \u3010100\u2020Creative Commons CC0 License\u2020creativecommons.org\u3011; all unstructured text is available under the \u3010101\u2020Creative Commons Attribution-ShareAlike License\u2020creativecommons.org\u3011; additional terms may apply. By using this site, you agree to the \u3010102\u2020Terms of Use\u2020foundation.wikimedia.org\u3011 and the \u3010103\u2020Privacy Policy\u2020foundation.wikimedia.org\u3011."
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
@@ -88,7 +90,7 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Harlem_Week_-_2022._Street_fashion.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/75/Harlem_Week_-_2022._Street_fashion.jpg",
     "source_notes": [
-      "L144: This file is licensed under the 【48†Creative Commons†en.wikipedia.org】 【49†Attribution-Share Alike 4.0 International†creativecommons.org】 license.",
+      "L144: This file is licensed under the \u301048\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301049\u2020Attribution-Share Alike 4.0 International\u2020creativecommons.org\u3011 license.",
       "L153: https://creativecommons.org/licenses/by-sa/4.0 CC BY-SA 4.0 Creative Commons Attribution-Share Alike 4.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -102,7 +104,7 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Street_wear_(195841158).jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Street_wear_%28195841158%29.jpg",
     "source_notes": [
-      "L144: This file is licensed under the 【47†Creative Commons†en.wikipedia.org】 【48†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L144: This file is licensed under the \u301047\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301048\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L154: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -117,7 +119,7 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Street_Style_at_London_Fashion_Week_01.jpg",
     "source_notes": [
       "L122: Author  | TellusFashion",
-      "L130: This file is licensed under the 【46†Creative Commons†en.wikipedia.org】 【47†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L130: This file is licensed under the \u301046\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301047\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L139: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -131,8 +133,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Street_fashion_(15758256296).jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Street_fashion_%2815758256296%29.jpg",
     "source_notes": [
-      "L122: Author  | 【52†pedro alves†www.flickr.com】 from S. Domingos de Rana, Portugal",
-      "L130: This file is licensed under the 【56†Creative Commons†en.wikipedia.org】 【57†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L122: Author  | \u301052\u2020pedro alves\u2020www.flickr.com\u3011 from S. Domingos de Rana, Portugal",
+      "L130: This file is licensed under the \u301056\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301057\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L139: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -146,8 +148,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:2014BrazilFashionByVivianFarinazzo.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/78/2014BrazilFashionByVivianFarinazzo.jpg",
     "source_notes": [
-      "L122: Author  | 【45†Vivian Farinazzo†www.flickr.com】 from São Bernardo do Campo, Brasil",
-      "L130: This file is licensed under the 【49†Creative Commons†en.wikipedia.org】 【50†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L122: Author  | \u301045\u2020Vivian Farinazzo\u2020www.flickr.com\u3011 from S\u00e3o Bernardo do Campo, Brasil",
+      "L130: This file is licensed under the \u301049\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301050\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L139: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -162,12 +164,14 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
     "source_notes": [
       "L122: Author  | Michael Ocampo",
-      "L127: 【45†Image†upload.wikimedia.org】  | This image was originally posted to 【46†Flickr†en.wikipedia.org】 by coolmikeol at 【47†https://www.flickr.com/photos/44094498@N03/18892458023†www.flickr.com】. It was reviewed on 11 July 2015 by 【48†FlickreviewR】 and was confirmed to be licensed under the terms of the cc-by-2.0.  | 【49†Image†upload.wikimedia.org】",
-      "L133: This file is licensed under the 【52†Creative Commons†en.wikipedia.org】 【53†Attribution 2.0 Generic†creativecommons.org】 license."
+      "L127: \u301045\u2020Image\u2020upload.wikimedia.org\u3011  | This image was originally posted to \u301046\u2020Flickr\u2020en.wikipedia.org\u3011 by coolmikeol at \u301047\u2020https://www.flickr.com/photos/44094498@N03/18892458023\u2020www.flickr.com\u3011. It was reviewed on 11 July 2015 by \u301048\u2020FlickreviewR\u3011 and was confirmed to be licensed under the terms of the cc-by-2.0.  | \u301049\u2020Image\u2020upload.wikimedia.org\u3011",
+      "L133: This file is licensed under the \u301052\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301053\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license."
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
-    "human_review": null
+    "human_review": null,
+    "evaluation_image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg/500px-Hatsune_Miku_coser_at_Anime_Expo_20150704_1.jpg",
+    "evaluation_asset_basis": "500px preview linked from the Commons source page; original retained for reproducibility"
   },
   {
     "id": "look-12",
@@ -176,9 +180,9 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Vocaloid_snow_Miku.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Vocaloid_snow_Miku.jpg",
     "source_notes": [
-      "L124: Author  | 【45†istolethetv†www.flickr.com】",
-      "L129: 【47†Image†thumb.wikimedia.org】  | This image, which was originally posted to 【48†Flickr†en.wikipedia.org】, was uploaded to Commons using 【49†Flickr upload bot】 on 29 August 2010, 04:47 by 【50†Chime】. On that date, it was confirmed to be licensed under the terms of the license indicated.  | 【51†Image†thumb.wikimedia.org】",
-      "L133: This file is licensed under the 【54†Creative Commons†en.wikipedia.org】 【55†Attribution 2.0 Generic†creativecommons.org】 license."
+      "L124: Author  | \u301045\u2020istolethetv\u2020www.flickr.com\u3011",
+      "L129: \u301047\u2020Image\u2020thumb.wikimedia.org\u3011  | This image, which was originally posted to \u301048\u2020Flickr\u2020en.wikipedia.org\u3011, was uploaded to Commons using \u301049\u2020Flickr upload bot\u3011 on 29 August 2010, 04:47 by \u301050\u2020Chime\u3011. On that date, it was confirmed to be licensed under the terms of the license indicated.  | \u301051\u2020Image\u2020thumb.wikimedia.org\u3011",
+      "L133: This file is licensed under the \u301054\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301055\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license."
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
@@ -191,8 +195,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Cosplay_Eternal_Sailor_Moon.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Cosplay_Eternal_Sailor_Moon.jpg",
     "source_notes": [
-      "L112: (【39†Reusing this file】)   【89†Image†commons.wikimedia.org】 This image, which was originally posted to 【40†Flickr†en.wikipedia.org】, was uploaded to Commons using 【41†Flickr upload bot】 on 2 September 2013, 18:21 by 【42†Nicolas pato】. On that date, it was confirmed to be licensed under the terms of the license indicated.",
-      "L116: This file is licensed under the 【43†Creative Commons†en.wikipedia.org】 【44†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L112: (\u301039\u2020Reusing this file\u3011)   \u301089\u2020Image\u2020commons.wikimedia.org\u3011 This image, which was originally posted to \u301040\u2020Flickr\u2020en.wikipedia.org\u3011, was uploaded to Commons using \u301041\u2020Flickr upload bot\u3011 on 2 September 2013, 18:21 by \u301042\u2020Nicolas pato\u3011. On that date, it was confirmed to be licensed under the terms of the license indicated.",
+      "L116: This file is licensed under the \u301043\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301044\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L126: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -206,8 +210,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Sailor_Moon_cosplayer_at_FanimeCon_2010-05-30_2.JPG",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Sailor_Moon_cosplayer_at_FanimeCon_2010-05-30_2.JPG",
     "source_notes": [
-      "L121: Author  | 【43†BrokenSphere】",
-      "L134: This file is licensed under the 【50†Creative Commons†en.wikipedia.org】 【51†Attribution-Share Alike 3.0 Unported†creativecommons.org】 license.",
+      "L121: Author  | \u301043\u2020BrokenSphere\u3011",
+      "L134: This file is licensed under the \u301050\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301051\u2020Attribution-Share Alike 3.0 Unported\u2020creativecommons.org\u3011 license.",
       "L142: https://creativecommons.org/licenses/by-sa/3.0 CC BY-SA 3.0 Creative Commons Attribution-Share Alike 3.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -221,8 +225,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:AMG14_cosplayer_of_Naruto_Uzumaki_female_ver_from_Naruto_Shippuden_20140810.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/AMG14_cosplayer_of_Naruto_Uzumaki_female_ver_from_Naruto_Shippuden_20140810.jpg",
     "source_notes": [
-      "L134:   【107†Image†commons.wikimedia.org】 This image was originally posted to 【43†Flickr†en.wikipedia.org】 by FAT8893 at 【44†https://flickr.com/photos/126383786@N07/15593098269†flickr.com】. It was reviewed on 13 March 2016 by 【45†FlickreviewR】 and was confirmed to be licensed under the terms of the cc-by-2.0.",
-      "L140: This file is licensed under the 【46†Creative Commons†en.wikipedia.org】 【47†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L134:   \u3010107\u2020Image\u2020commons.wikimedia.org\u3011 This image was originally posted to \u301043\u2020Flickr\u2020en.wikipedia.org\u3011 by FAT8893 at \u301044\u2020https://flickr.com/photos/126383786@N07/15593098269\u2020flickr.com\u3011. It was reviewed on 13 March 2016 by \u301045\u2020FlickreviewR\u3011 and was confirmed to be licensed under the terms of the cc-by-2.0.",
+      "L140: This file is licensed under the \u301046\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301047\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L150: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -236,8 +240,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Animania_cosplay_naruto.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/10/Animania_cosplay_naruto.jpg",
     "source_notes": [
-      "L124: Author  | 【42†Adun】",
-      "L135: This file is licensed under the 【51†Creative Commons†en.wikipedia.org】 Attribution-Share Alike 【52†3.0 Unported†creativecommons.org】, 【53†2.5 Generic†creativecommons.org】, 【54†2.0 Generic†creativecommons.org】 and 【55†1.0 Generic†creativecommons.org】 license.",
+      "L124: Author  | \u301042\u2020Adun\u3011",
+      "L135: This file is licensed under the \u301051\u2020Creative Commons\u2020en.wikipedia.org\u3011 Attribution-Share Alike \u301052\u20203.0 Unported\u2020creativecommons.org\u3011, \u301053\u20202.5 Generic\u2020creativecommons.org\u3011, \u301054\u20202.0 Generic\u2020creativecommons.org\u3011 and \u301055\u20201.0 Generic\u2020creativecommons.org\u3011 license.",
       "L143: https://creativecommons.org/licenses/by-sa/3.0 CC BY-SA 3.0 Creative Commons Attribution-Share Alike 3.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -251,7 +255,7 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:2015_Boston_Comic_Con_Cosplay_of_Iron_Man.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/2015_Boston_Comic_Con_Cosplay_of_Iron_Man.jpg",
     "source_notes": [
-      "L123: Author  | 【41†LostplanetKD73】"
+      "L123: Author  | \u301041\u2020LostplanetKD73\u3011"
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
@@ -264,8 +268,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:20140118174133IMG_5689_-_Desucon_Frostbite_2014_-_matiast1.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/20140118174133IMG_5689_-_Desucon_Frostbite_2014_-_matiast1.jpg",
     "source_notes": [
-      "L123: Author  | 【44†Matias Tukiainen†www.flickr.com】 from Espoo, Finland",
-      "L131: This file is licensed under the 【48†Creative Commons†en.wikipedia.org】 【49†Attribution 2.0 Generic†creativecommons.org】 license.",
+      "L123: Author  | \u301044\u2020Matias Tukiainen\u2020www.flickr.com\u3011 from Espoo, Finland",
+      "L131: This file is licensed under the \u301048\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301049\u2020Attribution 2.0 Generic\u2020creativecommons.org\u3011 license.",
       "L140: https://creativecommons.org/licenses/by/2.0 CC BY 2.0 Creative Commons Attribution 2.0 true true"
     ],
     "annotation_status": "pending_human_review",
@@ -280,7 +284,7 @@
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/78/NYCC_2023_Cosplay_of_Darth_Vader.jpg",
     "source_notes": [
       "L122: Author  | Bob B. Brown",
-      "L130: 【55†Image†thumb.wikimedia.org】  | This image was originally posted to 【47†Flickr†en.wikipedia.org】 by Bob B. Brown at 【56†https://flickr.com/photos/14363418@N00/53258804503†flickr.com】. It was reviewed on 14 June 2024 by 【57†FlickreviewR 2】 and was confirmed to be licensed under the terms of the Public Domain Mark.  | 【58†Image†thumb.wikimedia.org】"
+      "L130: \u301055\u2020Image\u2020thumb.wikimedia.org\u3011  | This image was originally posted to \u301047\u2020Flickr\u2020en.wikipedia.org\u3011 by Bob B. Brown at \u301056\u2020https://flickr.com/photos/14363418@N00/53258804503\u2020flickr.com\u3011. It was reviewed on 14 June 2024 by \u301057\u2020FlickreviewR 2\u3011 and was confirmed to be licensed under the terms of the Public Domain Mark.  | \u301058\u2020Image\u2020thumb.wikimedia.org\u3011"
     ],
     "annotation_status": "pending_human_review",
     "expected_components": [],
@@ -293,8 +297,8 @@
     "source_url": "https://commons.wikimedia.org/wiki/File:Stormtrooper_cosplay.jpg",
     "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Stormtrooper_cosplay.jpg",
     "source_notes": [
-      "L123: Author  | 【42†ManoSolo13241324】",
-      "L133: This file is licensed under the 【47†Creative Commons†en.wikipedia.org】 【48†Attribution-Share Alike 4.0 International†creativecommons.org】 license.",
+      "L123: Author  | \u301042\u2020ManoSolo13241324\u3011",
+      "L133: This file is licensed under the \u301047\u2020Creative Commons\u2020en.wikipedia.org\u3011 \u301048\u2020Attribution-Share Alike 4.0 International\u2020creativecommons.org\u3011 license.",
       "L141: https://creativecommons.org/licenses/by-sa/4.0 CC BY-SA 4.0 Creative Commons Attribution-Share Alike 4.0 true true"
     ],
     "annotation_status": "pending_human_review",

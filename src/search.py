@@ -69,13 +69,24 @@ def within_focus(items, bounds):
 
 
 async def image(url, focus=None):
+    import time
+
+    timings = {}
+
+    async def timed(name, coroutine):
+        t = time.monotonic()
+        try:
+            return await coroutine
+        finally:
+            timings[name] = round((time.monotonic() - t) * 1000)
+
     from .inventory import inspect_reference, build
 
     c = McpClient()
     try:
         results = await asyncio.gather(
-            AisumProvider(c, call).search_image(url),
-            inspect_reference(url),
+            timed("image_provider_ms", AisumProvider(c, call).search_image(url)),
+            timed("reference_inventory_ms", inspect_reference(url)),
             return_exceptions=True,
         )
         payload, observation = results
@@ -120,6 +131,7 @@ async def image(url, focus=None):
                 focus=focus if bounds is not None else None,
             )
         groups = build(groups, observation)
+        metadata["stage_timings"] = timings
         metadata["independent_inventory"] = observation
         metadata["crop_search"] = dict(
             status="unsupported",
@@ -249,7 +261,7 @@ async def refine(
     targets = sorted(
         eligible,
         key=lambda g: (
-            counts.get(g["id"], 0) > 0,
+            counts.get(g["id"], 0) > 0 and not g.get("visual_recovery_needed"),
             not g.get("required", True),
             -g.get("importance", 1),
             -area(g.get("crop")),
@@ -300,10 +312,15 @@ async def refine(
             targets[0],
         )
         query_lists[target["id"]].insert(1, plan.bundle_query)
-    initial_missing = {g["id"] for g in targets if not counts.get(g["id"])}
+    initial_missing = {
+        g["id"]
+        for g in targets
+        if not counts.get(g["id"]) or g.get("visual_recovery_needed")
+    }
     attempts = {g["id"]: 0 for g in targets}
     errors = {}
     calls = 0
+    query_cache = {}
     start = time.monotonic()
     c = McpClient()
     try:
@@ -348,6 +365,7 @@ async def refine(
                     and current.get(cid)
                     and basket["feasible"]
                     and reference_resolved
+                    and not g.get("visual_recovery_needed")
                 ):
                     g["recovery_stop_reason"] = "eligible_complete_basket_found"
                     continue
@@ -378,16 +396,25 @@ async def refine(
                     max_price_cents=cap // quantity,
                     round=round_index + 1,
                 )
-                calls += 1
+                cache_key = (query.casefold().strip(), cap // quantity)
+                if cache_key not in query_cache:
+                    calls += 1
                 attempts[cid] += 1
                 t = time.monotonic()
                 try:
-                    payload = await asyncio.wait_for(
-                        provider.search_text(query, max_price_cents=cap // quantity),
-                        timeout=min(
-                            12, max(0.01, time_limit - (time.monotonic() - start))
-                        ),
-                    )
+                    log["query_cache_hit"] = cache_key in query_cache
+                    if cache_key in query_cache:
+                        payload = deepcopy(query_cache[cache_key])
+                    else:
+                        payload = await asyncio.wait_for(
+                            provider.search_text(
+                                query, max_price_cents=cap // quantity
+                            ),
+                            timeout=min(
+                                12, max(0.01, time_limit - (time.monotonic() - start))
+                            ),
+                        )
+                        query_cache[cache_key] = deepcopy(payload)
                     if not isinstance(payload, dict) or not isinstance(
                         payload.get("results", []), list
                     ):
@@ -454,7 +481,10 @@ async def refine(
                                 policy,
                                 type_checked=bool(p.get("bundle")),
                             )
+                            from .visual import visual_value
+
                             return (
+                                -(visual_value(p, target) or 0),
                                 -len(a["matched_attributes"]),
                                 len(a["deviations"]),
                                 len(a["unknown"]),
@@ -462,7 +492,14 @@ async def refine(
                             )
 
                         valid.sort(key=evidence_order)
-                        keep = list({p["id"]: p for p in fixed + valid[:8]}.values())
+                        image_rows = [p for p in valid if p.get("source") == "image"][
+                            :6
+                        ]
+                        keep = list(
+                            {
+                                p["id"]: p for p in fixed + valid[:8] + image_rows
+                            }.values()
+                        )
                         for p in (
                             sorted(valid, key=lambda p: p["price_cents"]) + invalid
                         ):
