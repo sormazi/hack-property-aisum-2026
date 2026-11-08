@@ -1,0 +1,4024 @@
+{
+  "design": "same actual private pools, actual recorded evidence; no new retrieval/vision in replay",
+  "baseline_commit": "14f0cbc",
+  "distinct_images": 3,
+  "diagnostic_conditions": 5,
+  "human_review": "Original shirt/jeans/bag confirmed by user; wrists uncertain; earrings/sunglasses unconfirmed. Other images assistant-reviewed only.",
+  "independent_human_accuracy": null,
+  "representative_p95": null,
+  "cost_per_successful_outfit": null,
+  "cases": [
+    {
+      "id": "original",
+      "preflight": {
+        "status": "decoded_authorized_local_asset",
+        "sha256": "105d854d41ae3e8a8ba36fd33f38ded4399be7df33c54f71f5b7b22aeb027e16",
+        "dimensions": [
+          415,
+          739
+        ]
+      },
+      "confirmed_budget_cents": 15000,
+      "reviewer_improvement": null,
+      "actual_provider_calls": 0,
+      "actual_model_calls": 0,
+      "observed_spend_usd": 0,
+      "limitation": "Recorded judgments replay; no fresh visual accuracy or independently reviewed success. Original jewelry and tight-budget conditions reuse the original photo.",
+      "baseline": {
+        "elapsed_ms": 26.552,
+        "retrieval_intents": 0,
+        "total_cents": 7598,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "pants",
+            "product_id": "1505_B0FH2KNRHX",
+            "name": "Women High Rise Loose Straight Jeans Wide Leg Pants (Medium Blue)"
+          },
+          {
+            "component_id": "1",
+            "category": "t-shirt",
+            "product_id": "1555_sz25070929441927929",
+            "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears"
+          },
+          {
+            "component_id": "2",
+            "category": "bag",
+            "product_id": "1505_B0FK2L31GV",
+            "name": "Small Leather Crossbody Shoulder Bag: Red Evening Purse Handbag Suitable for Evening Parties Shopping and Daily Outings"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [],
+        "assessments": null,
+        "controller": null
+      },
+      "controller": {
+        "elapsed_ms": 103.301,
+        "retrieval_intents": 0,
+        "total_cents": 7598,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "pants",
+            "product_id": "1505_B0FH2KNRHX",
+            "name": "Women High Rise Loose Straight Jeans Wide Leg Pants (Medium Blue)"
+          },
+          {
+            "component_id": "1",
+            "category": "t-shirt",
+            "product_id": "1555_sz25070929441927929",
+            "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears"
+          },
+          {
+            "component_id": "2",
+            "category": "bag",
+            "product_id": "1505_B0FK2L31GV",
+            "name": "Small Leather Crossbody Shoulder Bag: Red Evening Purse Handbag Suitable for Evening Parties Shopping and Daily Outings"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [],
+        "assessments": [
+          {
+            "component_id": "0",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.3069,
+                0.6487,
+                0.6253,
+                0.9988
+              ],
+              "details": {
+                "placement": "lower body",
+                "shape": "wide-leg",
+                "pattern": null,
+                "proportions": "high-waisted, full-length",
+                "strap_style": null,
+                "color": "medium-to-dark blue denim"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 9,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate appears slightly slimmer through the legs.",
+              "Reference waistband details are partly hidden and cannot be fully compared."
+            ],
+            "missing_evidence": [
+              "waistband details partly hidden by shirt hem",
+              "Reference waistband details are partly occluded by the shirt hem."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FH2KNRHX",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 7598,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "0",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "1",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2852,
+                0.4332,
+                0.6661,
+                0.6791
+              ],
+              "details": {
+                "placement": "upper body",
+                "shape": "short-sleeve, crew neck",
+                "pattern": "red graphic/logo at chest",
+                "proportions": "relaxed fit; hem appears gathered at front",
+                "strap_style": null,
+                "color": "white"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 6,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate's lip graphics appear larger and include more separated motifs than the reference.",
+              "Exact lower hem styling cannot be compared because the reference hem is partly obscured."
+            ],
+            "missing_evidence": [
+              "hem styling is partly obscured by bag and arm",
+              "Reference hem styling is partly obscured by the bag and arm.",
+              "Some of the candidate's lower graphic placement is affected by the shirt being gathered."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz25070929441927929",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 7598,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "1",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "2",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2871,
+                0.4407,
+                0.3825,
+                0.6755
+              ],
+              "details": {
+                "placement": "viewer-left side under arm",
+                "shape": "small shoulder bag",
+                "pattern": null,
+                "proportions": null,
+                "strap_style": "single shoulder strap",
+                "color": "red"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 10,
+            "rejections": [],
+            "visual_status": "uncertain",
+            "differences": [
+              "Candidate is a structured rectangular flap bag, while the reference bag appears longer and softer/slouchier.",
+              "Candidate has a prominent silver front clasp and flap not clearly visible on the occluded reference bag."
+            ],
+            "missing_evidence": [
+              "bag body partly occluded by arm",
+              "Reference bag body is partly occluded by the wearer's arm.",
+              "Reference hardware, flap structure, and exact silhouette are not clearly visible."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FK2L31GV",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 7598,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "2",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          }
+        ],
+        "controller": {
+          "version": "quality-controller-v1",
+          "events": [
+            {
+              "stage": "complete",
+              "component_id": null,
+              "action": "STOP",
+              "reason": "unresolved_components_retained",
+              "elapsed_ms": 81
+            }
+          ],
+          "timings": {
+            "eligibility_selection_ms": 20,
+            "recovery_ms": 0,
+            "visual_ms": 0
+          },
+          "elapsed_ms": 82,
+          "provider_calls": 0,
+          "visual_passes": 0,
+          "model_calls": 0,
+          "planner_invocations": 0,
+          "image_downloads": 0,
+          "comparison_cache_hits": 0,
+          "observed_cost_usd": null,
+          "cost_status": "not_attributable_from_provider_responses"
+        }
+      }
+    },
+    {
+      "id": "layered",
+      "preflight": {
+        "status": "decoded_authorized_local_asset",
+        "sha256": "41029d40d763931d4819233e718fdd15f66d868667ee97912d676513edc4b73c",
+        "dimensions": [
+          500,
+          750
+        ]
+      },
+      "confirmed_budget_cents": 15000,
+      "reviewer_improvement": null,
+      "actual_provider_calls": 0,
+      "actual_model_calls": 0,
+      "observed_spend_usd": 0,
+      "limitation": "Recorded judgments replay; no fresh visual accuracy or independently reviewed success. Original jewelry and tight-budget conditions reuse the original photo.",
+      "baseline": {
+        "elapsed_ms": 169.033,
+        "retrieval_intents": 1,
+        "total_cents": 10482,
+        "feasible": false,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "jacket",
+            "product_id": "1555_sz251206564985710878",
+            "name": "Women's Faux Leather Crop Bomber Jacket Casual Motorcycle PU Leather Jacket"
+          },
+          {
+            "component_id": "1",
+            "category": "pants",
+            "product_id": "1555_sz260514092277343743417",
+            "name": "2026 New Loose Straight Leg Jeans For Women, Vintage Distressed Washed Design, Elegant Y2K Streetwear Style, Non-Stretch Casual Fabric, Suitable For S"
+          },
+          {
+            "component_id": "2",
+            "category": "ring",
+            "product_id": null,
+            "name": null
+          },
+          {
+            "component_id": "3",
+            "category": "belt",
+            "product_id": "1505_B00N5BSECM",
+            "name": "Tiger Claw Martial Arts Black Belt"
+          },
+          {
+            "component_id": "vision_4",
+            "category": "shirt",
+            "product_id": "1505_B0FL6KBFQ7",
+            "name": "Generic Men's Striped Button Casual Up Shirt"
+          },
+          {
+            "component_id": "vision_5",
+            "category": "belt",
+            "product_id": "1505_B09DS6F8DM",
+            "name": "Women's Black Fashion Belt with Fixed Silver M Buckle 1.2 Wide"
+          },
+          {
+            "component_id": "vision_6",
+            "category": "watch",
+            "product_id": "1505_B0CGWZ1DPG",
+            "name": "Watch black strap 10093317 16 mm STR-300 STR-300C STR-300C-1V STR-300 STR-300C-1VVC STR-300C-1VVD STR-300C-1VVE"
+          },
+          {
+            "component_id": "vision_7",
+            "category": "glasses",
+            "product_id": "1505_B0GNF6WZHC",
+            "name": "A Pair of Stylish Sunglasses Fashion Accessories Sunglasses"
+          },
+          {
+            "component_id": "vision_8",
+            "category": "earring",
+            "product_id": "1505_B0FLCCGRHJ",
+            "name": "Small Dainty Stud Earrings for Women Noble Jewelry for Daily Life"
+          }
+        ],
+        "missing_components": [
+          {
+            "component_id": "2",
+            "category": "ring",
+            "missing_quantity": 1
+          }
+        ],
+        "rejections": [
+          {
+            "component_id": "1",
+            "product_id": "1505_B08DB5J682",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "2",
+            "product_id": "1505_B0H82SVKZ3",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_6",
+            "product_id": "1505_B0C5MHG3LR",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B09MDJFLQN",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_8",
+            "product_id": "1505_B0191XOSBS",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          }
+        ],
+        "assessments": null,
+        "controller": null
+      },
+      "controller": {
+        "elapsed_ms": 759.739,
+        "retrieval_intents": 1,
+        "total_cents": 10482,
+        "feasible": false,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "jacket",
+            "product_id": "1555_sz251206564985710878",
+            "name": "Women's Faux Leather Crop Bomber Jacket Casual Motorcycle PU Leather Jacket"
+          },
+          {
+            "component_id": "1",
+            "category": "pants",
+            "product_id": "1555_sz260514092277343743417",
+            "name": "2026 New Loose Straight Leg Jeans For Women, Vintage Distressed Washed Design, Elegant Y2K Streetwear Style, Non-Stretch Casual Fabric, Suitable For S"
+          },
+          {
+            "component_id": "2",
+            "category": "ring",
+            "product_id": null,
+            "name": null
+          },
+          {
+            "component_id": "3",
+            "category": "belt",
+            "product_id": "1505_B00N5BSECM",
+            "name": "Tiger Claw Martial Arts Black Belt"
+          },
+          {
+            "component_id": "vision_4",
+            "category": "shirt",
+            "product_id": "1505_B0FL6KBFQ7",
+            "name": "Generic Men's Striped Button Casual Up Shirt"
+          },
+          {
+            "component_id": "vision_5",
+            "category": "belt",
+            "product_id": "1505_B09DS6F8DM",
+            "name": "Women's Black Fashion Belt with Fixed Silver M Buckle 1.2 Wide"
+          },
+          {
+            "component_id": "vision_6",
+            "category": "watch",
+            "product_id": "1505_B0CGWZ1DPG",
+            "name": "Watch black strap 10093317 16 mm STR-300 STR-300C STR-300C-1V STR-300 STR-300C-1VVC STR-300C-1VVD STR-300C-1VVE"
+          },
+          {
+            "component_id": "vision_7",
+            "category": "glasses",
+            "product_id": "1505_B0GNF6WZHC",
+            "name": "A Pair of Stylish Sunglasses Fashion Accessories Sunglasses"
+          },
+          {
+            "component_id": "vision_8",
+            "category": "earring",
+            "product_id": "1505_B0FLCCGRHJ",
+            "name": "Small Dainty Stud Earrings for Women Noble Jewelry for Daily Life"
+          }
+        ],
+        "missing_components": [
+          {
+            "component_id": "2",
+            "category": "ring",
+            "missing_quantity": 1
+          }
+        ],
+        "rejections": [
+          {
+            "component_id": "1",
+            "product_id": "1505_B08DB5J682",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "2",
+            "product_id": "1505_B0H82SVKZ3",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_6",
+            "product_id": "1505_B0C5MHG3LR",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B09MDJFLQN",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_8",
+            "product_id": "1505_B0191XOSBS",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          }
+        ],
+        "assessments": [
+          {
+            "component_id": "0",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.1096,
+                0.2788,
+                0.7952,
+                0.729
+              ],
+              "details": {
+                "shape": "cropped biker jacket with lapels and zipper details",
+                "proportions": "waist-length",
+                "strap_style": null,
+                "placement": "outer layer over striped shirt",
+                "color": "black",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 10,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "More prominent silver zippers and snap hardware than visible on the reference.",
+              "Front closure and lapel arrangement appear more symmetrical and conventional than the reference's moto-style overlap."
+            ],
+            "missing_evidence": [
+              "material may be leather or synthetic",
+              "exact closure and hardware details are partly obscured",
+              "Exact material cannot be confirmed from the image.",
+              "Some reference closure and lower-pocket details are obscured."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz251206564985710878",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "0",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "1",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.3616,
+                0.7113,
+                0.7439,
+                0.9996
+              ],
+              "details": {
+                "shape": "skinny pants",
+                "proportions": "high-waisted",
+                "strap_style": null,
+                "placement": null,
+                "color": "dark charcoal/black",
+                "pattern": "subtle mottled texture"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 9,
+            "rejections": [
+              {
+                "product_id": "1505_B08DB5J682",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate has a more visibly tapered, cuffed lower-leg silhouette than the cropped reference view.",
+              "Visible waistband, pockets and seam details cannot be confirmed in the reference."
+            ],
+            "missing_evidence": [
+              "exact fabric and whether denim or trousers is unclear",
+              "lower legs/feet are cropped out",
+              "Reference lower legs and feet are cropped, so full length and hem structure cannot be compared.",
+              "Exact reference fabric is unclear."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz260514092277343743417",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "1",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "2",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.4133,
+                0.5989,
+                0.449,
+                0.6208
+              ],
+              "details": {
+                "shape": "band ring",
+                "proportions": null,
+                "strap_style": null,
+                "placement": "visible hand ring finger",
+                "color": "silver-tone",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 0,
+            "rejections": [
+              {
+                "product_id": "1505_B0H82SVKZ3",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "not_assessed_visual_allowance",
+            "differences": [],
+            "missing_evidence": [
+              "stone/band detailing is not clear"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": null,
+              "missing": true,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "STOP",
+            "reason": "provider_unavailable",
+            "unresolved": true,
+            "correction": {
+              "component_id": "2",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "3",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.5459,
+                0.5542,
+                0.6562,
+                0.5903
+              ],
+              "details": {
+                "shape": null,
+                "proportions": null,
+                "strap_style": null,
+                "placement": null,
+                "color": "black",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "provider_reference_description",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 10,
+            "rejections": [],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B00N5BSECM",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "3",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_4",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.31,
+                0.28,
+                0.73,
+                0.69
+              ],
+              "details": {
+                "shape": "collared button-up shirt",
+                "proportions": "relaxed fit",
+                "strap_style": null,
+                "placement": "under jacket, tucked at waist",
+                "color": "blue and white",
+                "pattern": "vertical stripes"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "full hem and sleeve cuffs are not fully visible",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FL6KBFQ7",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_4",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_5",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.55,
+                0.527,
+                0.68,
+                0.56
+              ],
+              "details": {
+                "shape": "thin belt with rectangular buckle",
+                "proportions": null,
+                "strap_style": null,
+                "placement": "at waist over shirt",
+                "color": "black",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "belt may be attached to or paired with the pants",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B09DS6F8DM",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_5",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_6",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.7,
+                0.46,
+                0.78,
+                0.52
+              ],
+              "details": {
+                "shape": "band with metallic detail",
+                "proportions": null,
+                "strap_style": null,
+                "placement": "raised wrist",
+                "color": "black",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1505_B0C5MHG3LR",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "could be a watch or bracelet",
+              "face/closure details are obscured",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0CGWZ1DPG",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_6",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_7",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.58,
+                0.42,
+                0.8,
+                0.55
+              ],
+              "details": {
+                "shape": "thin-framed sunglasses",
+                "proportions": null,
+                "strap_style": null,
+                "placement": "held near face",
+                "color": "dark frames",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1505_B09MDJFLQN",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "whether sunglasses or clear glasses is unclear",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0GNF6WZHC",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_7",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_8",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.54,
+                0.247,
+                0.57,
+                0.267
+              ],
+              "details": {
+                "shape": "small stud",
+                "proportions": null,
+                "strap_style": null,
+                "placement": "visible ear",
+                "color": "silver-tone",
+                "pattern": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1505_B0191XOSBS",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "only one earring is clearly visible",
+              "exact metal/style is unclear",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FLCCGRHJ",
+              "missing": false,
+              "budget_feasible": false,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 10482,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_8",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          }
+        ],
+        "controller": {
+          "version": "quality-controller-v1",
+          "events": [
+            {
+              "stage": "quality_control",
+              "component_id": "2",
+              "action": "RETRIEVE",
+              "reason": "no_eligible_candidates",
+              "elapsed_ms": 190
+            },
+            {
+              "stage": "quality_control",
+              "component_id": "vision_4",
+              "action": "RERANK",
+              "reason": "compare_retained_candidates_before_search",
+              "elapsed_ms": 373
+            },
+            {
+              "stage": "quality_control",
+              "component_id": "vision_5",
+              "action": "RERANK",
+              "reason": "compare_retained_candidates_before_search",
+              "elapsed_ms": 556
+            },
+            {
+              "stage": "complete",
+              "component_id": null,
+              "action": "STOP",
+              "reason": "unresolved_components_retained",
+              "elapsed_ms": 754
+            }
+          ],
+          "timings": {
+            "eligibility_selection_ms": 672,
+            "recovery_ms": 0,
+            "visual_ms": 0
+          },
+          "elapsed_ms": 755,
+          "provider_calls": 0,
+          "visual_passes": 2,
+          "model_calls": 0,
+          "planner_invocations": 0,
+          "image_downloads": 0,
+          "comparison_cache_hits": 0,
+          "observed_cost_usd": null,
+          "cost_status": "not_attributable_from_provider_responses"
+        }
+      }
+    },
+    {
+      "id": "ambiguous-jewelry",
+      "preflight": {
+        "status": "decoded_authorized_local_asset",
+        "sha256": "105d854d41ae3e8a8ba36fd33f38ded4399be7df33c54f71f5b7b22aeb027e16",
+        "dimensions": [
+          415,
+          739
+        ]
+      },
+      "confirmed_budget_cents": 15000,
+      "reviewer_improvement": null,
+      "actual_provider_calls": 0,
+      "actual_model_calls": 0,
+      "observed_spend_usd": 0,
+      "limitation": "Recorded judgments replay; no fresh visual accuracy or independently reviewed success. Original jewelry and tight-budget conditions reuse the original photo.",
+      "baseline": {
+        "elapsed_ms": 21.912,
+        "retrieval_intents": 0,
+        "total_cents": 7598,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "pants",
+            "product_id": "1505_B0FH2KNRHX",
+            "name": "Women High Rise Loose Straight Jeans Wide Leg Pants (Medium Blue)"
+          },
+          {
+            "component_id": "1",
+            "category": "t-shirt",
+            "product_id": "1555_sz25070929441927929",
+            "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears"
+          },
+          {
+            "component_id": "2",
+            "category": "bag",
+            "product_id": "1505_B0FK2L31GV",
+            "name": "Small Leather Crossbody Shoulder Bag: Red Evening Purse Handbag Suitable for Evening Parties Shopping and Daily Outings"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [],
+        "assessments": null,
+        "controller": null
+      },
+      "controller": {
+        "elapsed_ms": 51.669,
+        "retrieval_intents": 0,
+        "total_cents": 7598,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "pants",
+            "product_id": "1505_B0FH2KNRHX",
+            "name": "Women High Rise Loose Straight Jeans Wide Leg Pants (Medium Blue)"
+          },
+          {
+            "component_id": "1",
+            "category": "t-shirt",
+            "product_id": "1555_sz25070929441927929",
+            "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears"
+          },
+          {
+            "component_id": "2",
+            "category": "bag",
+            "product_id": "1505_B0FK2L31GV",
+            "name": "Small Leather Crossbody Shoulder Bag: Red Evening Purse Handbag Suitable for Evening Parties Shopping and Daily Outings"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [],
+        "assessments": [
+          {
+            "component_id": "0",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.3069,
+                0.6487,
+                0.6253,
+                0.9988
+              ],
+              "details": {
+                "placement": "lower body",
+                "shape": "wide-leg",
+                "pattern": null,
+                "proportions": "high-waisted, full-length",
+                "strap_style": null,
+                "color": "medium-to-dark blue denim"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 9,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate appears slightly slimmer through the legs.",
+              "Reference waistband details are partly hidden and cannot be fully compared."
+            ],
+            "missing_evidence": [
+              "waistband details partly hidden by shirt hem",
+              "Reference waistband details are partly occluded by the shirt hem."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FH2KNRHX",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 7598,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "0",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "1",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2852,
+                0.4332,
+                0.6661,
+                0.6791
+              ],
+              "details": {
+                "placement": "upper body",
+                "shape": "short-sleeve, crew neck",
+                "pattern": "red graphic/logo at chest",
+                "proportions": "relaxed fit; hem appears gathered at front",
+                "strap_style": null,
+                "color": "white"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 6,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate's lip graphics appear larger and include more separated motifs than the reference.",
+              "Exact lower hem styling cannot be compared because the reference hem is partly obscured."
+            ],
+            "missing_evidence": [
+              "hem styling is partly obscured by bag and arm",
+              "Reference hem styling is partly obscured by the bag and arm.",
+              "Some of the candidate's lower graphic placement is affected by the shirt being gathered."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz25070929441927929",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 7598,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "1",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "2",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2871,
+                0.4407,
+                0.3825,
+                0.6755
+              ],
+              "details": {
+                "placement": "viewer-left side under arm",
+                "shape": "small shoulder bag",
+                "pattern": null,
+                "proportions": null,
+                "strap_style": "single shoulder strap",
+                "color": "red"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 10,
+            "rejections": [],
+            "visual_status": "uncertain",
+            "differences": [
+              "Candidate is a structured rectangular flap bag, while the reference bag appears longer and softer/slouchier.",
+              "Candidate has a prominent silver front clasp and flap not clearly visible on the occluded reference bag."
+            ],
+            "missing_evidence": [
+              "bag body partly occluded by arm",
+              "Reference bag body is partly occluded by the wearer's arm.",
+              "Reference hardware, flap structure, and exact silhouette are not clearly visible."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FK2L31GV",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 7598,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "2",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          }
+        ],
+        "controller": {
+          "version": "quality-controller-v1",
+          "events": [
+            {
+              "stage": "complete",
+              "component_id": null,
+              "action": "STOP",
+              "reason": "unresolved_components_retained",
+              "elapsed_ms": 45
+            }
+          ],
+          "timings": {
+            "eligibility_selection_ms": 21,
+            "recovery_ms": 0,
+            "visual_ms": 0
+          },
+          "elapsed_ms": 46,
+          "provider_calls": 0,
+          "visual_passes": 0,
+          "model_calls": 0,
+          "planner_invocations": 0,
+          "image_downloads": 0,
+          "comparison_cache_hits": 0,
+          "observed_cost_usd": null,
+          "cost_status": "not_attributable_from_provider_responses"
+        }
+      },
+      "review_inventory": {
+        "wrists": "visible both wrists; number/type unknown",
+        "earrings": "unconfirmed",
+        "sunglasses": "unconfirmed",
+        "required_accessory_count": null
+      }
+    },
+    {
+      "id": "cosplay",
+      "preflight": {
+        "status": "decoded_authorized_local_asset",
+        "sha256": "7ec3cdbea245d8002cc628f1fbc3654d365a89ed331eba63ad6ae1f6895f5591",
+        "dimensions": [
+          500,
+          750
+        ]
+      },
+      "confirmed_budget_cents": 15000,
+      "reviewer_improvement": null,
+      "actual_provider_calls": 0,
+      "actual_model_calls": 0,
+      "observed_spend_usd": 0,
+      "limitation": "Recorded judgments replay; no fresh visual accuracy or independently reviewed success. Original jewelry and tight-budget conditions reuse the original photo.",
+      "baseline": {
+        "elapsed_ms": 344.811,
+        "retrieval_intents": 1,
+        "total_cents": 12032,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "shoe",
+            "product_id": "1555_sx260817200534042956322",
+            "name": "Women Solid Color Slouchy Knee\u00e2\u0080\u0091High Boots, Bow Decor PU Leather Long Dress Boots, Low Block Heel Round Toe Comfort Boots For Fall Winter Daily Party"
+          },
+          {
+            "component_id": "1",
+            "category": "jacket",
+            "product_id": "1555_sz251126799928971869",
+            "name": "Fashionable Sleeveless Stand Collar Camisole, Asymmetric Hem And Ruffle Trim, Solid Color (YY1125)"
+          },
+          {
+            "component_id": "2",
+            "category": "dress",
+            "product_id": "1505_B0FCBSD1TX",
+            "name": "Kawaii Y2K Cute Print Hoodies For Women Short Sleeves Cat Ears Hoodie Kawaii Zip Up Casual Slim Fit Outfits"
+          },
+          {
+            "component_id": "3",
+            "category": "shoe",
+            "product_id": "1555_sx260904154118070831086",
+            "name": "Ladies' Thin Heeled Thick Soled High Top Boots With Round Toe Fashionable Sponge Cake Boots For Autumn"
+          },
+          {
+            "component_id": "4",
+            "category": "dress",
+            "product_id": "1505_B0B9BTN5FL",
+            "name": "Kawaii Slimming Swimsuit Aesthetic Swimsuit for Women Ruffled One-Piece Swimsuit SwimsuitTeen Period Swimsuit (Pink,M)"
+          },
+          {
+            "component_id": "vision_5",
+            "category": "wig",
+            "product_id": "1555_sc260912084298090112205",
+            "name": "Clip-On Ponytail Extension Fashion Wig For Women, Long Hair, Large Grab Clip,High Ponytail,Multi-Color,Black,Beige, High-Layered,18 Inch Straight Hair"
+          },
+          {
+            "component_id": "vision_6",
+            "category": "vest",
+            "product_id": "1555_sz260904120575030281188",
+            "name": "Women's Casual & Comfortable Minimalist Camisole Top, Non-Detachable Padded, Grey Sleeveless Vest, Fitted Slim Fit Ribbed Crew Neck Backless Design"
+          },
+          {
+            "component_id": "vision_7",
+            "category": "tie",
+            "product_id": "1505_B0CZLB4T7X",
+            "name": "Btilasif Turquoise Bolo Tie for Men Western Cowboy Celtic Knot Leather Necktie Necklace Halloween Costume Accessories"
+          },
+          {
+            "component_id": "vision_8",
+            "category": "glove",
+            "product_id": "1505_B0FPWR1PKT",
+            "name": "1 Pair Black Arm Warmers for Woman Knit Fingerless Gloves Fleece Lined Arm Sleeves with Thumbhole Long Cozy Mittens for Cold Weather Outdoor Indoor Use"
+          },
+          {
+            "component_id": "vision_9",
+            "category": "glove",
+            "product_id": "1505_B0DDK6MWBX",
+            "name": "GSHLLO Knitted Arm Warmers Winter Long Fingerless Gloves Arm Driving Mittens Soft Arm Socks Thumb Hole Arm Sleeves for Lady Black"
+          },
+          {
+            "component_id": "vision_10",
+            "category": "skirt",
+            "product_id": "1555_sz260710142235210575098",
+            "name": "Women's Solid Color Black Pleated Simple Casual Mid-Length Skirt Winter Spring"
+          },
+          {
+            "component_id": "vision_11",
+            "category": "sock",
+            "product_id": "1505_B0HGRJT1Y7",
+            "name": "Women Black Cable Knit Thigh High Socks Over Knee Warm Knitted Socks"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [
+          {
+            "component_id": "0",
+            "product_id": "1505_B0B9M15BFD",
+            "reasons": [
+              "non_product_fee_listing"
+            ]
+          },
+          {
+            "component_id": "0",
+            "product_id": "1505_B00JQ08Y0I",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "1",
+            "product_id": "1555_sz260427114413729285990",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "1",
+            "product_id": "1505_B012H2VDWC",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "3",
+            "product_id": "1505_B0B9M15BFD",
+            "reasons": [
+              "non_product_fee_listing"
+            ]
+          },
+          {
+            "component_id": "3",
+            "product_id": "1505_B00JQ08Y0I",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1555_sx260401233875416904225",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1555_sx2312220233347174",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1555_sx260413174244580959453",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1505_B002U30Q9K",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_5",
+            "product_id": "1505_B0G48CQHZY",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_6",
+            "product_id": "1505_B0HG7NC1P7",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B00FZ3M67W",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B00JHQW72C",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B083V7FCNK",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_8",
+            "product_id": "1555_sc260730181597039299670",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_8",
+            "product_id": "1505_B09KLBVBK8",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_9",
+            "product_id": "1555_sc260730181597039299670",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_9",
+            "product_id": "1505_B005VPLYCM",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_11",
+            "product_id": "1505_B0011DO240",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_11",
+            "product_id": "1505_B0H4ZNDBLZ",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          }
+        ],
+        "assessments": null,
+        "controller": null
+      },
+      "controller": {
+        "elapsed_ms": 2193.28,
+        "retrieval_intents": 0,
+        "total_cents": 12032,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "shoe",
+            "product_id": "1555_sx260817200534042956322",
+            "name": "Women Solid Color Slouchy Knee\u00e2\u0080\u0091High Boots, Bow Decor PU Leather Long Dress Boots, Low Block Heel Round Toe Comfort Boots For Fall Winter Daily Party"
+          },
+          {
+            "component_id": "1",
+            "category": "jacket",
+            "product_id": "1555_sz251126799928971869",
+            "name": "Fashionable Sleeveless Stand Collar Camisole, Asymmetric Hem And Ruffle Trim, Solid Color (YY1125)"
+          },
+          {
+            "component_id": "2",
+            "category": "dress",
+            "product_id": "1505_B0FCBSD1TX",
+            "name": "Kawaii Y2K Cute Print Hoodies For Women Short Sleeves Cat Ears Hoodie Kawaii Zip Up Casual Slim Fit Outfits"
+          },
+          {
+            "component_id": "3",
+            "category": "shoe",
+            "product_id": "1555_sx260904154118070831086",
+            "name": "Ladies' Thin Heeled Thick Soled High Top Boots With Round Toe Fashionable Sponge Cake Boots For Autumn"
+          },
+          {
+            "component_id": "4",
+            "category": "dress",
+            "product_id": "1505_B0B9BTN5FL",
+            "name": "Kawaii Slimming Swimsuit Aesthetic Swimsuit for Women Ruffled One-Piece Swimsuit SwimsuitTeen Period Swimsuit (Pink,M)"
+          },
+          {
+            "component_id": "vision_5",
+            "category": "wig",
+            "product_id": "1555_sc260912084298090112205",
+            "name": "Clip-On Ponytail Extension Fashion Wig For Women, Long Hair, Large Grab Clip,High Ponytail,Multi-Color,Black,Beige, High-Layered,18 Inch Straight Hair"
+          },
+          {
+            "component_id": "vision_6",
+            "category": "vest",
+            "product_id": "1555_sz260904120575030281188",
+            "name": "Women's Casual & Comfortable Minimalist Camisole Top, Non-Detachable Padded, Grey Sleeveless Vest, Fitted Slim Fit Ribbed Crew Neck Backless Design"
+          },
+          {
+            "component_id": "vision_7",
+            "category": "tie",
+            "product_id": "1505_B0CZLB4T7X",
+            "name": "Btilasif Turquoise Bolo Tie for Men Western Cowboy Celtic Knot Leather Necktie Necklace Halloween Costume Accessories"
+          },
+          {
+            "component_id": "vision_8",
+            "category": "glove",
+            "product_id": "1505_B0FPWR1PKT",
+            "name": "1 Pair Black Arm Warmers for Woman Knit Fingerless Gloves Fleece Lined Arm Sleeves with Thumbhole Long Cozy Mittens for Cold Weather Outdoor Indoor Use"
+          },
+          {
+            "component_id": "vision_9",
+            "category": "glove",
+            "product_id": "1505_B0DDK6MWBX",
+            "name": "GSHLLO Knitted Arm Warmers Winter Long Fingerless Gloves Arm Driving Mittens Soft Arm Socks Thumb Hole Arm Sleeves for Lady Black"
+          },
+          {
+            "component_id": "vision_10",
+            "category": "skirt",
+            "product_id": "1555_sz260710142235210575098",
+            "name": "Women's Solid Color Black Pleated Simple Casual Mid-Length Skirt Winter Spring"
+          },
+          {
+            "component_id": "vision_11",
+            "category": "sock",
+            "product_id": "1505_B0HGRJT1Y7",
+            "name": "Women Black Cable Knit Thigh High Socks Over Knee Warm Knitted Socks"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [
+          {
+            "component_id": "0",
+            "product_id": "1505_B0B9M15BFD",
+            "reasons": [
+              "non_product_fee_listing"
+            ]
+          },
+          {
+            "component_id": "0",
+            "product_id": "1505_B00JQ08Y0I",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "1",
+            "product_id": "1555_sz260427114413729285990",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "1",
+            "product_id": "1505_B012H2VDWC",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "3",
+            "product_id": "1505_B0B9M15BFD",
+            "reasons": [
+              "non_product_fee_listing"
+            ]
+          },
+          {
+            "component_id": "3",
+            "product_id": "1505_B00JQ08Y0I",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1555_sx260401233875416904225",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1555_sx2312220233347174",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1555_sx260413174244580959453",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "4",
+            "product_id": "1505_B002U30Q9K",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_5",
+            "product_id": "1505_B0G48CQHZY",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_6",
+            "product_id": "1505_B0HG7NC1P7",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B00FZ3M67W",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B00JHQW72C",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_7",
+            "product_id": "1505_B083V7FCNK",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_8",
+            "product_id": "1555_sc260730181597039299670",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_8",
+            "product_id": "1505_B09KLBVBK8",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_9",
+            "product_id": "1555_sc260730181597039299670",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_9",
+            "product_id": "1505_B005VPLYCM",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_11",
+            "product_id": "1505_B0011DO240",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          },
+          {
+            "component_id": "vision_11",
+            "product_id": "1505_B0H4ZNDBLZ",
+            "reasons": [
+              "wrong_component_type"
+            ]
+          }
+        ],
+        "assessments": [
+          {
+            "component_id": "0",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.4736,
+                0.811,
+                0.7373,
+                0.9996
+              ],
+              "details": {
+                "placement": "visible lower leg",
+                "shape": "tall fitted boot",
+                "pattern": "subtle paneling",
+                "proportions": "knee-high or higher",
+                "strap_style": null,
+                "color": "black"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 9,
+            "rejections": [
+              {
+                "product_id": "1505_B0B9M15BFD",
+                "reasons": [
+                  "non_product_fee_listing"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B00JQ08Y0I",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "assessed",
+            "differences": [
+              "Ribbon bow sits at the top rim of the shaft rather than tied mid-shaft as in the reference",
+              "Slouch folds are fewer and softer, with the heaviest wrinkling lower on the shaft"
+            ],
+            "missing_evidence": [
+              "Toe and sole are outside the crop.",
+              "Reference crop excludes toe, sole and heel, so foot shape and heel height cannot be verified",
+              "Shaft height (knee vs over-knee) is not determinable from the reference crop",
+              "Exact number and arrangement of folds above the cuff is obscured"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sx260817200534042956322",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "0",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "1",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.1662,
+                0.2631,
+                0.5452,
+                0.6647
+              ],
+              "details": {
+                "placement": null,
+                "shape": null,
+                "pattern": null,
+                "proportions": null,
+                "strap_style": null,
+                "color": "black"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "provider_reference_description",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 12,
+            "rejections": [
+              {
+                "product_id": "1555_sz260427114413729285990",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B012H2VDWC",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz251126799928971869",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "1",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "2",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.101,
+                0.5919,
+                0.4947,
+                0.8085
+              ],
+              "details": {
+                "placement": null,
+                "shape": null,
+                "pattern": null,
+                "proportions": null,
+                "strap_style": null,
+                "color": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "provider_reference_description",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 6,
+            "rejections": [],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FCBSD1TX",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "2",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "3",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2706,
+                0.8843,
+                0.4306,
+                0.9995
+              ],
+              "details": {
+                "placement": null,
+                "shape": null,
+                "pattern": null,
+                "proportions": null,
+                "strap_style": null,
+                "color": "black"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "provider_reference_description",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 10,
+            "rejections": [
+              {
+                "product_id": "1505_B0B9M15BFD",
+                "reasons": [
+                  "non_product_fee_listing"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B00JQ08Y0I",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sx260904154118070831086",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "3",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "4",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.6684,
+                0.4478,
+                0.8399,
+                0.644
+              ],
+              "details": {
+                "placement": null,
+                "shape": null,
+                "pattern": null,
+                "proportions": null,
+                "strap_style": null,
+                "color": null
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "provider_reference_description",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 3,
+            "rejections": [
+              {
+                "product_id": "1555_sx260401233875416904225",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1555_sx2312220233347174",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1555_sx260413174244580959453",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B002U30Q9K",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0B9BTN5FL",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "4",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_5",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.05,
+                0.11,
+                0.47,
+                0.97
+              ],
+              "details": {
+                "placement": "head and back",
+                "shape": "long straight hair with bangs",
+                "pattern": null,
+                "proportions": "extends well below the waist",
+                "strap_style": null,
+                "color": "bright turquoise"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1505_B0G48CQHZY",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sc260912084298090112205",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_5",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_6",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.2,
+                0.3,
+                0.57,
+                0.77
+              ],
+              "details": {
+                "placement": "torso",
+                "shape": "sleeveless, fitted, flared hem",
+                "pattern": "solid",
+                "proportions": "waist-to-hip length",
+                "strap_style": null,
+                "color": "light gray with turquoise edging"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1505_B0HG7NC1P7",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "May be a sleeveless top rather than a vest.",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz260904120575030281188",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_6",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_7",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.39,
+                0.35,
+                0.52,
+                0.78
+              ],
+              "details": {
+                "placement": "front of torso",
+                "shape": "long narrow tie",
+                "pattern": "solid",
+                "proportions": "extends to the waist or below",
+                "strap_style": null,
+                "color": "turquoise"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 7,
+            "rejections": [
+              {
+                "product_id": "1505_B00FZ3M67W",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B00JHQW72C",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B083V7FCNK",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0CZLB4T7X",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_7",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_8",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.39,
+                0.08,
+                0.83,
+                0.43
+              ],
+              "details": {
+                "placement": "raised arm",
+                "shape": "long fitted sleeve",
+                "pattern": "subtle sheen",
+                "proportions": "wrist to upper arm",
+                "strap_style": null,
+                "color": "black with turquoise cuff trim"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1555_sc260730181597039299670",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B09KLBVBK8",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "Exact upper-arm coverage is partly obscured.",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FPWR1PKT",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_8",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_9",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.56,
+                0.42,
+                1.0,
+                0.64
+              ],
+              "details": {
+                "placement": "extended arm",
+                "shape": "long fitted sleeve",
+                "pattern": "subtle sheen",
+                "proportions": "wrist to upper arm",
+                "strap_style": null,
+                "color": "black with turquoise cuff trim"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1555_sc260730181597039299670",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B005VPLYCM",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "Hand coverage is not fully clear.",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0DDK6MWBX",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_9",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_10",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.11,
+                0.64,
+                0.56,
+                0.88
+              ],
+              "details": {
+                "placement": "lower torso",
+                "shape": "short pleated skirt",
+                "pattern": "pleated",
+                "proportions": "short length",
+                "strap_style": null,
+                "color": "black with turquoise trim"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [],
+            "visual_status": "uncertain",
+            "differences": [
+              "Long maxi length instead of short mini length",
+              "No turquoise sheer hem/layer",
+              "No visible gold circular hardware at center front",
+              "Gathered A-line shape rather than crisp short pleats",
+              "No contrasting light-blue trim"
+            ],
+            "missing_evidence": [
+              "Some central details may be attached accessories or an underlying garment.",
+              "reference_not_detected",
+              "Reference center-front gold/cyan details may include attached accessories or an underlying garment",
+              "Reference is cropped, so full waistband and closure are not fully visible"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz260710142235210575098",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_10",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "vision_11",
+            "required": true,
+            "reference": {
+              "detected": false,
+              "crop": [
+                0.31,
+                0.79,
+                0.47,
+                1.0
+              ],
+              "details": {
+                "placement": "visible leg",
+                "shape": "fitted thigh-high sock",
+                "pattern": "solid",
+                "proportions": "knee/thigh length",
+                "strap_style": null,
+                "color": "black with turquoise band"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "request_schema_or_unconfirmed_detection",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 8,
+            "rejections": [
+              {
+                "product_id": "1505_B0011DO240",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              },
+              {
+                "product_id": "1505_B0H4ZNDBLZ",
+                "reasons": [
+                  "wrong_component_type"
+                ],
+                "action": "REJECT_INVALID"
+              }
+            ],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "Lower end is cropped by the image.",
+              "reference_not_detected",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0HGRJT1Y7",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 15000,
+              "basket_subtotal_cents": 12032,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "vision_11",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          }
+        ],
+        "controller": {
+          "version": "quality-controller-v1",
+          "events": [
+            {
+              "stage": "quality_control",
+              "component_id": "vision_5",
+              "action": "RERANK",
+              "reason": "compare_retained_candidates_before_search",
+              "elapsed_ms": 368
+            },
+            {
+              "stage": "quality_control",
+              "component_id": "vision_6",
+              "action": "RERANK",
+              "reason": "compare_retained_candidates_before_search",
+              "elapsed_ms": 987
+            },
+            {
+              "stage": "quality_control",
+              "component_id": "3",
+              "action": "RERANK",
+              "reason": "compare_retained_candidates_before_search",
+              "elapsed_ms": 1372
+            },
+            {
+              "stage": "quality_control",
+              "component_id": "vision_7",
+              "action": "RERANK",
+              "reason": "compare_retained_candidates_before_search",
+              "elapsed_ms": 1779
+            },
+            {
+              "stage": "complete",
+              "component_id": null,
+              "action": "STOP",
+              "reason": "unresolved_components_retained",
+              "elapsed_ms": 2184
+            }
+          ],
+          "timings": {
+            "eligibility_selection_ms": 2006,
+            "recovery_ms": 0,
+            "visual_ms": 0
+          },
+          "elapsed_ms": 2186,
+          "provider_calls": 0,
+          "visual_passes": 4,
+          "model_calls": 0,
+          "planner_invocations": 0,
+          "image_downloads": 0,
+          "comparison_cache_hits": 0,
+          "observed_cost_usd": null,
+          "cost_status": "not_attributable_from_provider_responses"
+        }
+      }
+    },
+    {
+      "id": "tight-budget",
+      "preflight": {
+        "status": "decoded_authorized_local_asset",
+        "sha256": "105d854d41ae3e8a8ba36fd33f38ded4399be7df33c54f71f5b7b22aeb027e16",
+        "dimensions": [
+          415,
+          739
+        ]
+      },
+      "confirmed_budget_cents": 5000,
+      "reviewer_improvement": null,
+      "actual_provider_calls": 0,
+      "actual_model_calls": 0,
+      "observed_spend_usd": 0,
+      "limitation": "Recorded judgments replay; no fresh visual accuracy or independently reviewed success. Original jewelry and tight-budget conditions reuse the original photo.",
+      "baseline": {
+        "elapsed_ms": 42.391,
+        "retrieval_intents": 0,
+        "total_cents": 4053,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "pants",
+            "product_id": "1505_B0F1NDCYL5",
+            "name": "Women's High Waist Slim Jeans 2025 Spring Fashion Wide Leg Loose Casual Business Retro Basic Straight Pants Dark Blue"
+          },
+          {
+            "component_id": "1",
+            "category": "t-shirt",
+            "product_id": "1555_sz25070929441927929",
+            "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears"
+          },
+          {
+            "component_id": "2",
+            "category": "bag",
+            "product_id": "1505_B0FX4KNYML",
+            "name": "Burgundy Bag Waterproof Red Leather Purse Vintage Trendy Underarm Purse with Top Handle Zipper Red Shoulder Bag for Women"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [],
+        "assessments": null,
+        "controller": null
+      },
+      "controller": {
+        "elapsed_ms": 131.572,
+        "retrieval_intents": 1,
+        "total_cents": 4053,
+        "feasible": true,
+        "selected": [
+          {
+            "component_id": "0",
+            "category": "pants",
+            "product_id": "1505_B0F1NDCYL5",
+            "name": "Women's High Waist Slim Jeans 2025 Spring Fashion Wide Leg Loose Casual Business Retro Basic Straight Pants Dark Blue"
+          },
+          {
+            "component_id": "1",
+            "category": "t-shirt",
+            "product_id": "1555_sz25070929441927929",
+            "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears"
+          },
+          {
+            "component_id": "2",
+            "category": "bag",
+            "product_id": "1505_B0FX4KNYML",
+            "name": "Burgundy Bag Waterproof Red Leather Purse Vintage Trendy Underarm Purse with Top Handle Zipper Red Shoulder Bag for Women"
+          }
+        ],
+        "missing_components": [],
+        "rejections": [],
+        "assessments": [
+          {
+            "component_id": "0",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.3069,
+                0.6487,
+                0.6253,
+                0.9988
+              ],
+              "details": {
+                "placement": "lower body",
+                "shape": "wide-leg",
+                "pattern": null,
+                "proportions": "high-waisted, full-length",
+                "strap_style": null,
+                "color": "medium-to-dark blue denim"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 9,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate has a pronounced bootcut/flared leg, while the reference appears straighter and fuller through the legs.",
+              "Front pocket stitching and waistband construction are more visibly defined than in the reference."
+            ],
+            "missing_evidence": [
+              "waistband details partly hidden by shirt hem",
+              "Reference waistband details are partly hidden by the shirt hem.",
+              "Exact reference leg opening and pocket construction are not fully visible."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0F1NDCYL5",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 5000,
+              "basket_subtotal_cents": 4053,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "STOP",
+            "reason": "provider_unavailable",
+            "unresolved": true,
+            "correction": {
+              "component_id": "0",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "1",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2852,
+                0.4332,
+                0.6661,
+                0.6791
+              ],
+              "details": {
+                "placement": "upper body",
+                "shape": "short-sleeve, crew neck",
+                "pattern": "red graphic/logo at chest",
+                "proportions": "relaxed fit; hem appears gathered at front",
+                "strap_style": null,
+                "color": "white"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 6,
+            "rejections": [],
+            "visual_status": "assessed",
+            "differences": [
+              "Candidate's lip graphics appear larger and include more separated motifs than the reference.",
+              "Exact lower hem styling cannot be compared because the reference hem is partly obscured."
+            ],
+            "missing_evidence": [
+              "hem styling is partly obscured by bag and arm",
+              "Reference hem styling is partly obscured by the bag and arm.",
+              "Some of the candidate's lower graphic placement is affected by the shirt being gathered."
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1555_sz25070929441927929",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 5000,
+              "basket_subtotal_cents": 4053,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "reported_differences_need_review",
+            "unresolved": true,
+            "correction": {
+              "component_id": "1",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          },
+          {
+            "component_id": "2",
+            "required": true,
+            "reference": {
+              "detected": true,
+              "crop": [
+                0.2871,
+                0.4407,
+                0.3825,
+                0.6755
+              ],
+              "details": {
+                "placement": "viewer-left side under arm",
+                "shape": "small shoulder bag",
+                "pattern": null,
+                "proportions": null,
+                "strap_style": "single shoulder strap",
+                "color": "red"
+              },
+              "attributes": {
+                "color": null,
+                "color_placement": null,
+                "silhouette": null,
+                "pattern": null,
+                "emblem": null,
+                "material_appearance": null
+              },
+              "provenance": "image_model_observation",
+              "requirement_provenance": "user_confirmed_for_original_photo",
+              "confirmed_attributes": []
+            },
+            "eligible_candidate_count": 10,
+            "rejections": [],
+            "visual_status": "unassessed",
+            "differences": [],
+            "missing_evidence": [
+              "bag body partly occluded by arm",
+              "visual_fidelity_unconfirmed"
+            ],
+            "constraints": {
+              "locked": false,
+              "owned": false,
+              "quantity": 1,
+              "selected_id": "1505_B0FX4KNYML",
+              "missing": false,
+              "budget_feasible": true,
+              "confirmed_budget_cents": 5000,
+              "basket_subtotal_cents": 4053,
+              "purchase_unknown_fields": [
+                "US_delivery",
+                "shipping",
+                "size_availability",
+                "stock_availability",
+                "tax",
+                "variant"
+              ]
+            },
+            "action": "REQUEST_REVIEW",
+            "reason": "insufficient_reliable_visual_evidence",
+            "unresolved": true,
+            "correction": {
+              "component_id": "2",
+              "fields": [
+                "category",
+                "reference_features",
+                "must_match"
+              ],
+              "optional": true
+            }
+          }
+        ],
+        "controller": {
+          "version": "quality-controller-v1",
+          "events": [
+            {
+              "stage": "quality_control",
+              "component_id": "0",
+              "action": "REFINE_QUERY",
+              "reason": "observed_material_mismatch",
+              "elapsed_ms": 81
+            },
+            {
+              "stage": "complete",
+              "component_id": null,
+              "action": "STOP",
+              "reason": "unresolved_components_retained",
+              "elapsed_ms": 123
+            }
+          ],
+          "timings": {
+            "eligibility_selection_ms": 87,
+            "recovery_ms": 0,
+            "visual_ms": 0
+          },
+          "elapsed_ms": 124,
+          "provider_calls": 0,
+          "visual_passes": 0,
+          "model_calls": 0,
+          "planner_invocations": 0,
+          "image_downloads": 0,
+          "comparison_cache_hits": 0,
+          "observed_cost_usd": null,
+          "cost_status": "not_attributable_from_provider_responses"
+        }
+      }
+    }
+  ],
+  "live_original_baseline": {
+    "elapsed_ms": 94865,
+    "total_cents": 5527,
+    "feasible": true,
+    "selected": [
+      {
+        "component_id": "0",
+        "category": "pants",
+        "product_id": "1555_sz260514171853230379780",
+        "name": "High Waist Washed Blue Pleated Wide Leg Denim Jeans, Loose Fit Versatile Long Pants, All Season Fall"
+      },
+      {
+        "component_id": "1",
+        "category": "t-shirt",
+        "product_id": "1555_st260807130487927280225",
+        "name": "White Heart Print Plus Womens Crew Neck Short Sleeve T-Shirt Casual Loose Summer"
+      },
+      {
+        "component_id": "2",
+        "category": "bag",
+        "product_id": "1555_sg260513232151599478818",
+        "name": "Glossy Patent Leather Red Retro Underarm Bag For Women Daily & Christmas Occasions, Bright Red Women's Shoulder Bag, Women Shoulder Bags, Red Bag"
+      }
+    ],
+    "missing_components": [],
+    "rejections": [],
+    "assessments": null,
+    "controller": null,
+    "warnings": [],
+    "actual_search_queries": [
+      {
+        "component_id": "1",
+        "query": "white short-sleeve crew neck t-shirt with red chest graphic, relaxed fit, gathered front hem",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "2",
+        "query": "red shoulder bag",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "1",
+        "query": "white relaxed-fit crew-neck graphic t-shirt, short sleeves, red logo at chest",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "2",
+        "query": "red small shoulder handbag",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "1",
+        "query": "white t-shirt",
+        "status": "searched",
+        "cache_hit": false
+      }
+    ],
+    "stage_measurements": [
+      {
+        "stage": "visual_comparison",
+        "elapsed_ms": 81764,
+        "model_calls": 6,
+        "image_downloads": 22,
+        "cache_hits": 0,
+        "status": "completed_with_limits"
+      },
+      {
+        "stage": "visual_comparison",
+        "elapsed_ms": 3239,
+        "model_calls": 7,
+        "image_downloads": 24,
+        "cache_hits": 21,
+        "status": "completed_with_limits"
+      }
+    ],
+    "limitation": "Baseline 14f0cbc orchestration with common current adapters; fresh model draws, not controlled identical image judgments.",
+    "provider_calls": 5,
+    "model_calls": 7,
+    "planner_invocations": 1
+  },
+  "live_original_controller": {
+    "elapsed_ms": 64664,
+    "total_cents": 6509,
+    "feasible": true,
+    "selected": [
+      {
+        "component_id": "0",
+        "category": "pants",
+        "product_id": "1505_B0B36YZX28",
+        "name": "Women's Wide Leg Baggy Jeans Plus Size Loose Elastic Waist Denim Pants with Deep Pockets Light Blue"
+      },
+      {
+        "component_id": "1",
+        "category": "t-shirt",
+        "product_id": "1555_sz260317095578127210969",
+        "name": "Sundraya Women Casual Round Neck Short Sleeve White T-Shirt With Bikini Print"
+      },
+      {
+        "component_id": "2",
+        "category": "bag",
+        "product_id": "1555_sg260513232151599478818",
+        "name": "Glossy Patent Leather Red Retro Underarm Bag For Women Daily & Christmas Occasions, Bright Red Women's Shoulder Bag, Women Shoulder Bags, Red Bag"
+      }
+    ],
+    "missing_components": [],
+    "rejections": [],
+    "assessments": [
+      {
+        "component_id": "0",
+        "required": true,
+        "reference": {
+          "detected": true,
+          "crop": [
+            0.3069,
+            0.6487,
+            0.6253,
+            0.9988
+          ],
+          "details": {
+            "strap_style": null,
+            "color": "medium-to-dark blue denim",
+            "placement": "lower body",
+            "shape": "wide-leg",
+            "pattern": null,
+            "proportions": "high-waisted, full-length"
+          },
+          "attributes": {
+            "color": null,
+            "color_placement": null,
+            "silhouette": null,
+            "pattern": null,
+            "emblem": null,
+            "material_appearance": null
+          },
+          "provenance": "image_model_observation",
+          "requirement_provenance": "request_schema_or_unconfirmed_detection",
+          "confirmed_attributes": []
+        },
+        "eligible_candidate_count": 10,
+        "rejections": [],
+        "visual_status": "assessed",
+        "differences": [
+          "Candidate shows a small front coin/utility pocket detail and visible contrast stitching; reference front is plain",
+          "Candidate wash is uniform dark indigo with minimal fading; reference has visible lighter fading on thighs",
+          "Exact hem width differs slightly, candidate slightly narrower at cuff"
+        ],
+        "missing_evidence": [
+          "waistband details partly hidden by shirt hem",
+          "Waistband of reference partly hidden by shirt hem",
+          "Reference pocket stitching not clearly visible"
+        ],
+        "constraints": {
+          "locked": false,
+          "owned": false,
+          "quantity": 1,
+          "selected_id": "1505_B0B36YZX28",
+          "missing": false,
+          "budget_feasible": true,
+          "confirmed_budget_cents": 15000,
+          "basket_subtotal_cents": 6509,
+          "purchase_unknown_fields": [
+            "US_delivery",
+            "shipping",
+            "size_availability",
+            "stock_availability",
+            "tax",
+            "variant"
+          ]
+        },
+        "action": "STOP",
+        "reason": "equivalent_queries_exhausted",
+        "unresolved": true,
+        "correction": {
+          "component_id": "0",
+          "fields": [
+            "category",
+            "reference_features",
+            "must_match"
+          ],
+          "optional": true
+        }
+      },
+      {
+        "component_id": "1",
+        "required": true,
+        "reference": {
+          "detected": true,
+          "crop": [
+            0.2852,
+            0.4332,
+            0.6661,
+            0.6791
+          ],
+          "details": {
+            "strap_style": null,
+            "color": "white",
+            "placement": "upper body",
+            "shape": "short-sleeve, crew neck",
+            "pattern": "red graphic/logo at chest",
+            "proportions": "relaxed fit; hem appears gathered at front"
+          },
+          "attributes": {
+            "color": null,
+            "color_placement": null,
+            "silhouette": null,
+            "pattern": null,
+            "emblem": null,
+            "material_appearance": null
+          },
+          "provenance": "image_model_observation",
+          "requirement_provenance": "request_schema_or_unconfirmed_detection",
+          "confirmed_attributes": []
+        },
+        "eligible_candidate_count": 6,
+        "rejections": [],
+        "visual_status": "unassessed",
+        "differences": [],
+        "missing_evidence": [
+          "hem styling is partly obscured by bag and arm",
+          "visual_fidelity_unconfirmed"
+        ],
+        "constraints": {
+          "locked": false,
+          "owned": false,
+          "quantity": 1,
+          "selected_id": "1555_sz260317095578127210969",
+          "missing": false,
+          "budget_feasible": true,
+          "confirmed_budget_cents": 15000,
+          "basket_subtotal_cents": 6509,
+          "purchase_unknown_fields": [
+            "US_delivery",
+            "shipping",
+            "size_availability",
+            "stock_availability",
+            "tax",
+            "variant"
+          ]
+        },
+        "action": "REQUEST_REVIEW",
+        "reason": "insufficient_reliable_visual_evidence",
+        "unresolved": true,
+        "correction": {
+          "component_id": "1",
+          "fields": [
+            "category",
+            "reference_features",
+            "must_match"
+          ],
+          "optional": true
+        }
+      },
+      {
+        "component_id": "2",
+        "required": true,
+        "reference": {
+          "detected": true,
+          "crop": [
+            0.2871,
+            0.4407,
+            0.3825,
+            0.6755
+          ],
+          "details": {
+            "strap_style": "single shoulder strap",
+            "color": "red",
+            "placement": "viewer-left side under arm",
+            "shape": "small shoulder bag",
+            "pattern": null,
+            "proportions": null
+          },
+          "attributes": {
+            "color": null,
+            "color_placement": null,
+            "silhouette": null,
+            "pattern": null,
+            "emblem": null,
+            "material_appearance": null
+          },
+          "provenance": "image_model_observation",
+          "requirement_provenance": "request_schema_or_unconfirmed_detection",
+          "confirmed_attributes": []
+        },
+        "eligible_candidate_count": 12,
+        "rejections": [],
+        "visual_status": "uncertain",
+        "differences": [
+          "Candidate is a brighter glossy red than the darker burgundy/red appearance in the reference.",
+          "Candidate includes visible dangling cherry-like charms that are not visible on the reference.",
+          "Exact reference bag shape and hardware remain partly hidden."
+        ],
+        "missing_evidence": [
+          "bag body partly occluded by arm",
+          "Reference bag body is partly occluded by an arm, limiting comparison of its full shape, strap attachments, and hardware."
+        ],
+        "constraints": {
+          "locked": false,
+          "owned": false,
+          "quantity": 1,
+          "selected_id": "1555_sg260513232151599478818",
+          "missing": false,
+          "budget_feasible": true,
+          "confirmed_budget_cents": 15000,
+          "basket_subtotal_cents": 6509,
+          "purchase_unknown_fields": [
+            "US_delivery",
+            "shipping",
+            "size_availability",
+            "stock_availability",
+            "tax",
+            "variant"
+          ]
+        },
+        "action": "REQUEST_REVIEW",
+        "reason": "reported_differences_need_review",
+        "unresolved": true,
+        "correction": {
+          "component_id": "2",
+          "fields": [
+            "category",
+            "reference_features",
+            "must_match"
+          ],
+          "optional": true
+        }
+      }
+    ],
+    "controller": {
+      "version": "quality-controller-v1",
+      "events": [
+        {
+          "stage": "quality_control",
+          "component_id": "0",
+          "action": "RERANK",
+          "reason": "compare_retained_candidates_before_search",
+          "elapsed_ms": 40
+        },
+        {
+          "stage": "quality_control",
+          "component_id": "0",
+          "action": "REFINE_QUERY",
+          "reason": "observed_material_mismatch",
+          "elapsed_ms": 56233
+        },
+        {
+          "stage": "quality_control",
+          "component_id": "0",
+          "action": "REFINE_QUERY",
+          "reason": "observed_material_mismatch",
+          "elapsed_ms": 63167
+        },
+        {
+          "stage": "quality_control",
+          "component_id": "0",
+          "action": "REFINE_QUERY",
+          "reason": "observed_material_mismatch",
+          "elapsed_ms": 63590
+        },
+        {
+          "stage": "quality_control",
+          "component_id": "0",
+          "action": "REFINE_QUERY",
+          "reason": "observed_material_mismatch",
+          "elapsed_ms": 64059
+        },
+        {
+          "stage": "quality_control",
+          "component_id": "0",
+          "action": "REFINE_QUERY",
+          "reason": "observed_material_mismatch",
+          "elapsed_ms": 64524
+        },
+        {
+          "stage": "complete",
+          "component_id": null,
+          "action": "STOP",
+          "reason": "unresolved_components_retained",
+          "elapsed_ms": 64660
+        }
+      ],
+      "timings": {
+        "eligibility_selection_ms": 251,
+        "recovery_ms": 8140,
+        "visual_ms": 56176
+      },
+      "elapsed_ms": 64660,
+      "provider_calls": 4,
+      "visual_passes": 4,
+      "model_calls": 6,
+      "planner_invocations": 1,
+      "image_downloads": 22,
+      "comparison_cache_hits": 24,
+      "observed_cost_usd": null,
+      "cost_status": "not_attributable_from_provider_responses"
+    },
+    "warnings": [
+      "Some reference components need review; filled slots do not establish visual fidelity."
+    ],
+    "actual_search_queries": [
+      {
+        "component_id": "0",
+        "query": "medium-to-dark blue denim wide-leg pants",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "0",
+        "query": "medium-to-dark blue denim wide-leg pants high-waisted full-length",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "0",
+        "query": "blue denim wide-leg high-waisted full-length trousers",
+        "status": "searched",
+        "cache_hit": false
+      },
+      {
+        "component_id": "0",
+        "query": "blue pants",
+        "status": "searched",
+        "cache_hit": false
+      }
+    ],
+    "stage_measurements": [
+      {
+        "stage": "visual_comparison",
+        "elapsed_ms": 56149,
+        "model_calls": 6,
+        "image_downloads": 22,
+        "cache_hits": 0,
+        "status": "completed_with_limits"
+      },
+      {
+        "stage": "visual_comparison",
+        "elapsed_ms": 7,
+        "model_calls": 6,
+        "image_downloads": 22,
+        "cache_hits": 8,
+        "status": "completed_with_limits"
+      },
+      {
+        "stage": "visual_comparison",
+        "elapsed_ms": 8,
+        "model_calls": 6,
+        "image_downloads": 22,
+        "cache_hits": 16,
+        "status": "completed_with_limits"
+      },
+      {
+        "stage": "visual_comparison",
+        "elapsed_ms": 8,
+        "model_calls": 6,
+        "image_downloads": 22,
+        "cache_hits": 24,
+        "status": "completed_with_limits"
+      }
+    ],
+    "code_commit": "6efca6d862c8b07d73a54bda56c95b08aff4c8e0",
+    "shared_spend_before": {
+      "shared_gateway_usd": 3.590387922000001,
+      "infrastructure_usd": null
+    },
+    "shared_spend_after": {
+      "shared_gateway_usd": 3.623881446000001,
+      "infrastructure_usd": null
+    },
+    "limitation": "One fresh local backend run, not hosted; shared spend includes other team activity. No representative latency or independent approval.",
+    "explicit_user_pair_applied": false,
+    "input_condition": "Fresh automatic ranking from original initial pool; no saved reference_feedback. User-pair preservation is separately evaluated in labeled saved-pool replay.",
+    "final_fix_limit": "Live run used 6efca6d. It exposed repeated cached-eight comparisons after novel retrieval. Fix 86dbc0b prioritizes novel candidates, regression-tested; fresh post-fix live quality not claimed.",
+    "shared_spend_scope": "Combined baseline/controller window; includes concurrent team activity, not attributable per-run cost."
+  },
+  "final_tested_code_commit": "86dbc0b4dfcb042b2f1abeba984adca94cbf929f",
+  "tests": {
+    "backend": 181,
+    "frontend": 15,
+    "fatal_lint": "passed",
+    "compilation": "passed",
+    "whitespace": "passed"
+  },
+  "earlier_development_runs": [
+    {
+      "elapsed_ms": 76404,
+      "total_cents": 7009,
+      "model_calls": 6,
+      "provider_calls": 0,
+      "limitation": "Partial mismatch gate was too permissive; corrected before paired run."
+    },
+    {
+      "elapsed_ms": 96224,
+      "total_cents": 7009,
+      "model_calls": 7,
+      "provider_calls": 4,
+      "limitation": "Intermediate stricter gate; no independent approval, not final code accuracy."
+    }
+  ],
+  "reviewed_inventory": {
+    "original": {
+      "confirmed_required": [
+        "white graphic T-shirt",
+        "blue jeans",
+        "red shoulder bag"
+      ],
+      "uncertain_accessories": [
+        "jewelry visible on both wrists; number and type unknown"
+      ],
+      "not_confirmed": [
+        "earrings",
+        "sunglasses"
+      ],
+      "source": "User confirmation in this chat; this is not the cream-blazer reference."
+    },
+    "layered": "Assistant review in fidelity-review.json; independent human review pending",
+    "cosplay": "Assistant review in fidelity-review.json; character/version not user-confirmed"
+  }
+}

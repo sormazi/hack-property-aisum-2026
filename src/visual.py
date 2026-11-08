@@ -489,7 +489,9 @@ class VisualSession:
             out.append((p, record, None))
         return out
 
-    async def rank(self, groups, intent=None, policy=None):
+    async def rank(
+        self, groups, intent=None, policy=None, *, target_ids=None, candidate_ids=None
+    ):
         groups = deepcopy(groups)
         t = time.monotonic()
         self.start = t - self.used_seconds
@@ -516,7 +518,14 @@ class VisualSession:
                 error_type=type(e).__name__,
             )
         targets = sorted(
-            [g for g in groups if g["included"] and not g["owned"] and not g["locked"]],
+            [
+                g
+                for g in groups
+                if g["included"]
+                and not g["owned"]
+                and not g["locked"]
+                and (target_ids is None or g["id"] in target_ids)
+            ],
             key=lambda g: (
                 -prominence(g),
                 -region_area(g),
@@ -550,6 +559,10 @@ class VisualSession:
                     "eligible"
                 ]
             ]
+            # Recovery can prioritize novel retained candidates without dropping older
+            # judgments. The same 8-candidate ceiling and cache/variant guards apply.
+            fresh = (candidate_ids or {}).get(g["id"], set())
+            eligible.sort(key=lambda p: p["id"] not in fresh)
             # Keep image-source and text-source candidates; never compare raw cross-call scores.
             selected = next(
                 (p for p in eligible if p["id"] == g.get("selected_id")), None

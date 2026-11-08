@@ -31,6 +31,20 @@ async def advance(store, jid, uid, uploads):
             return job
         claimed = True
         job["stage"] = "searching" if job["stage"] == "queued" else "refining"
+        job["quality_progress"] = dict(
+            version="quality-controller-v1",
+            stage=job["stage"],
+            status="provisional",
+            completed_components=0,
+            total_components=len(job["groups"]) if "groups" in job else None,
+            current_component_id=None,
+            current_action=None,
+            unresolved_component_ids=[],
+            stopping_reason=None,
+            message="Inspecting reference and retrieving candidates."
+            if job["stage"] == "searching"
+            else "Checking retained candidate evidence.",
+        )
         job["lease_until"] = now + 360
         job["updated_at"] = now
         return job
@@ -79,18 +93,41 @@ async def advance(store, jid, uid, uploads):
                 seed["id"] = "seed"
                 # A seed is deliberately included as a separate editable category;
                 # keep it and trim the ranked image groups to the eight-category limit.
-                remaining = [
-                    g for g in groups if g["category"] != seed["category"]
-                ][:7]
+                remaining = [g for g in groups if g["category"] != seed["category"]][:7]
                 groups = remaining + [seed]
                 if request.get("schema_version") == 2:
                     groups = enrich_groups(groups)
             job.update(
                 groups=groups, filters=[filters], stage="selecting", lease_until=0
             )
+            job["quality_progress"].update(
+                stage="selecting",
+                total_components=len(groups),
+                message="Reference inventory retained; waiting for quality assessment.",
+            )
             await run_in_threadpool(store.put, "jobs", jid, job)
             return job
-        groups, result, additional_logs, warnings = await quality_result(job)
+        claimed_lease = job["lease_until"]
+
+        async def is_current():
+            current = await run_in_threadpool(store.get, "jobs", jid, uid)
+            return (
+                current.get("lease_until") == claimed_lease
+                and current.get("stage") == job["stage"]
+            )
+
+        async def progress(value):
+            def update(current):
+                if current.get("lease_until") == claimed_lease:
+                    current["quality_progress"] = value
+                return current
+
+            await run_in_threadpool(store.mutate, "jobs", jid, update)
+
+        groups, result, additional_logs, warnings = await quality_result(
+            job, emit=progress, is_current=is_current
+        )
+        job["quality_progress"] = result["quality_progress"]
         job["filters"] += additional_logs
         intent = request.get("character_intent", {})
         policy = request.get("search_policy", {})
@@ -121,6 +158,8 @@ async def advance(store, jid, uid, uploads):
         await run_in_threadpool(store.put, "looks", jid, look)
         job.update(stage="complete", look_id=jid, lease_until=0, updated_at=now)
     except McpError as e:
+        if e.code == "SUPERSEDED":
+            return await run_in_threadpool(store.get, "jobs", jid, uid)
         job.update(
             stage="failed",
             error=str(e),
@@ -154,55 +193,34 @@ async def advance(store, jid, uid, uploads):
 
 
 def view(job):
+    job = dict(job)
+    if job["stage"] == "failed":
+        job["quality_progress"] = dict(
+            job.get("quality_progress", {}),
+            version="quality-controller-v1",
+            stage="failed",
+            status="final",
+            current_action="STOP",
+            current_component_id=None,
+            stopping_reason=job.get("code", "processing_interrupted"),
+            message="Processing stopped; no further work is running.",
+        )
     return {
         k: job[k]
-        for k in ["id", "stage", "look_id", "error", "code", "retry_after_s"]
+        for k in [
+            "id",
+            "stage",
+            "look_id",
+            "error",
+            "code",
+            "retry_after_s",
+            "quality_progress",
+        ]
         if k in job
     }
 
 
-async def quality_result(job):
-    from .visual import VisualSession
+async def quality_result(job, *, emit=None, is_current=None):
+    from .controller import run
 
-    request = job["request"]
-    groups = job["groups"]
-    budget = request["budget_cents"]
-    intent = request.get("character_intent", {})
-    policy = request.get("search_policy", {})
-    logs = []
-    warnings = []
-    async with VisualSession(request.get("image_url")) as session:
-        groups, timing = await session.rank(groups, intent, policy)
-        logs.append(timing)
-        result = select(groups, budget, intent, policy)
-        weak = any(g.get("visual_recovery_needed") for g in groups)
-        quality_request = (
-            intent.get("confirmed")
-            or request.get("components") is not None
-            or any(g.get("must_match") for g in groups)
-        )
-        if groups and (not result["feasible"] or weak or quality_request):
-            try:
-                groups, records = await asyncio.wait_for(
-                    search.refine(
-                        groups,
-                        budget,
-                        request.get("occasion", ""),
-                        intent=intent,
-                        policy=policy,
-                    ),
-                    timeout=140,
-                )
-                logs += records
-                groups, timing = await session.rank(groups, intent, policy)
-                logs.append(timing)
-                result = select(groups, budget, intent, policy)
-            except (McpError, TimeoutError):
-                warnings.append(
-                    "Additional search was unavailable; retained candidates are shown."
-                )
-        if any(g.get("visual_status") == "unavailable_or_uncertain" for g in groups):
-            warnings.append(
-                "Some component images could not be reliably compared; visual fidelity is unconfirmed."
-            )
-    return groups, result, logs, warnings
+    return await run(job, emit=emit, is_current=is_current)
