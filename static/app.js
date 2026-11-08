@@ -294,6 +294,55 @@ function product(p, owned = false) {
   card.append(info);
   return { card, info };
 }
+const BODY_KEY = "outfitMannequinBody";
+const HOLOGRAM_SLOTS = {
+  head: "Hat",
+  face: "Glasses",
+  torso: "Top",
+  outer: "Outer",
+  full: "Full body",
+  legs: "Bottom",
+  feet: "Shoes",
+};
+function readMannequinBody() {
+  try {
+    return localStorage.getItem(BODY_KEY) === "female" ? "female" : "male";
+  } catch {
+    return "male";
+  }
+}
+function setMannequinBody(choice) {
+  try {
+    localStorage.setItem(BODY_KEY, choice);
+  } catch {}
+  $("body-male").setAttribute("aria-pressed", String(choice === "male"));
+  $("body-female").setAttribute("aria-pressed", String(choice === "female"));
+  window.__hologram?.setBody(choice);
+}
+function renderHologram() {
+  window.__hologram?.mount($("hologram-mount"));
+  const slots = window.outfitSlots ? window.outfitSlots(look) : [];
+  const total = window.outfitEligibleCount
+    ? window.outfitEligibleCount(look)
+    : slots.length;
+  const list = $("hologram-pieces");
+  list.replaceChildren();
+  if (!slots.length) list.append(node("li", "No selected pieces yet.", "muted"));
+  for (const s of slots) {
+    const item = node("li");
+    item.append(
+      node("span", HOLOGRAM_SLOTS[s.slot] || s.slot, "slot"),
+      node("span", s.name, "name"),
+    );
+    list.append(item);
+  }
+  $("hologram-more").hidden = total <= 6;
+  $("hologram-more").textContent =
+    total > 6 ? `Showing 6 of ${total} pieces.` : "";
+  window.__hologramSlots = slots;
+  window.__hologramLookId = look.id;
+  window.__hologram?.update(slots, look.id);
+}
 function render() {
   panel("look-panel");
   $("look-name").value = look.name;
@@ -780,6 +829,7 @@ function render() {
     2,
   );
   $("share").disabled = !look.feasible;
+  renderHologram();
 }
 async function openLook(id) {
   if (!signed()) return;
@@ -835,6 +885,7 @@ $("create-form").onsubmit = async (e) => {
   try {
     let url = $("image-url").value.trim();
     const file = $("photo").files[0];
+    const focus = focusValue();
     const signature = JSON.stringify({
       url,
       file: file ? [file.name, file.size, file.lastModified] : null,
@@ -842,6 +893,7 @@ $("create-form").onsubmit = async (e) => {
       occasion: $("occasion").value,
       seed,
       details: requestDetails(),
+      focus,
     });
     let pending;
     try {
@@ -873,6 +925,7 @@ $("create-form").onsubmit = async (e) => {
           occasion: $("occasion").value,
           request_key: crypto.randomUUID(),
           ...requestDetails(),
+          ...(focus ? { focus } : {}),
           ...(seed
             ? { seed_look_id: seed.lookId, seed_group_id: seed.groupId }
             : {}),
@@ -890,10 +943,140 @@ $("create-form").onsubmit = async (e) => {
     setBusy(false);
   }
 };
+let focusRegion = null;
+let focusDrag = null;
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
+}
+function focusValue() {
+  return focusRegion ? { ...focusRegion } : null;
+}
+function focusImageBox() {
+  return $("focus-preview").getBoundingClientRect();
+}
+function drawFocusBox() {
+  const box = $("focus-box");
+  const selected = focusDrag || focusRegion;
+  const preview = $("focus-preview");
+  const wrap = $("focus-wrap");
+  if (!selected || !preview.naturalWidth || wrap.hidden) {
+    box.hidden = true;
+    return;
+  }
+  const wr = wrap.getBoundingClientRect();
+  const ir = focusImageBox();
+  if (!ir.width || !ir.height) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.style.left = `${ir.left - wr.left + selected.x1 * ir.width}px`;
+  box.style.top = `${ir.top - wr.top + selected.y1 * ir.height}px`;
+  box.style.width = `${(selected.x2 - selected.x1) * ir.width}px`;
+  box.style.height = `${(selected.y2 - selected.y1) * ir.height}px`;
+}
+function clearFocusBox() {
+  focusRegion = null;
+  focusDrag = null;
+  $("focus-box").hidden = true;
+  $("focus-clear").hidden = true;
+}
+function setFocusBox(start, end) {
+  const x1 = Math.min(start.x, end.x);
+  const x2 = Math.max(start.x, end.x);
+  const y1 = Math.min(start.y, end.y);
+  const y2 = Math.max(start.y, end.y);
+  if (x2 - x1 < 0.04 || y2 - y1 < 0.04) {
+    clearFocusBox();
+    return;
+  }
+  focusRegion = {
+    x1: +x1.toFixed(4),
+    y1: +y1.toFixed(4),
+    x2: +x2.toFixed(4),
+    y2: +y2.toFixed(4),
+  };
+  $("focus-clear").hidden = false;
+  drawFocusBox();
+}
+function focusPoint(event) {
+  const r = focusImageBox();
+  if (!r.width || !r.height) return { x: 0, y: 0 };
+  return {
+    x: clamp01((event.clientX - r.left) / r.width),
+    y: clamp01((event.clientY - r.top) / r.height),
+  };
+}
+$("focus-layer").addEventListener("pointerdown", (event) => {
+  if (event.button > 0) return;
+  const point = focusPoint(event);
+  focusDrag = {
+    start: point,
+    x1: point.x,
+    y1: point.y,
+    x2: point.x,
+    y2: point.y,
+  };
+  $("focus-box").hidden = false;
+  drawFocusBox();
+  try {
+    $("focus-layer").setPointerCapture?.(event.pointerId);
+  } catch {}
+  event.preventDefault();
+});
+$("focus-layer").addEventListener("pointermove", (event) => {
+  if (!focusDrag) return;
+  const point = focusPoint(event);
+  const start = focusDrag.start;
+  focusDrag = {
+    start,
+    x1: Math.min(start.x, point.x),
+    y1: Math.min(start.y, point.y),
+    x2: Math.max(start.x, point.x),
+    y2: Math.max(start.y, point.y),
+  };
+  drawFocusBox();
+});
+function endFocusDrag(event) {
+  if (!focusDrag) return;
+  const start = focusDrag.start;
+  setFocusBox(start, focusPoint(event));
+  focusDrag = null;
+  try {
+    $("focus-layer").releasePointerCapture?.(event.pointerId);
+  } catch {}
+  drawFocusBox();
+}
+$("focus-layer").addEventListener("pointerup", endFocusDrag);
+$("focus-layer").addEventListener("pointercancel", () => {
+  focusDrag = null;
+  drawFocusBox();
+});
+$("focus-clear").onclick = clearFocusBox;
+$("focus-details").addEventListener("toggle", drawFocusBox);
+window.addEventListener("resize", drawFocusBox);
 function showPreview(src) {
   $("input-preview").hidden = !src;
   $("dropzone").classList.toggle("has-image", !!src);
   if (src) $("input-preview").src = src;
+  clearFocusBox();
+  $("focus-details").hidden = !src;
+  const preview = $("focus-preview");
+  if (!src) {
+    preview.removeAttribute("src");
+    $("focus-wrap").hidden = true;
+    return;
+  }
+  preview.onload = () => {
+    $("focus-wrap").hidden = false;
+    drawFocusBox();
+  };
+  preview.onerror = () => {
+    $("focus-wrap").hidden = true;
+    clearFocusBox();
+  };
+  preview.src = src;
+  if (preview.complete && preview.naturalWidth) preview.onload();
 }
 $("photo").onchange = () => {
   const file = $("photo").files[0];
@@ -1088,6 +1271,9 @@ async function showContinue() {
   b.onclick = () => openLook(latest.id).catch(error);
   b.hidden = false;
 }
+$("body-male").onclick = () => setMannequinBody("male");
+$("body-female").onclick = () => setMannequinBody("female");
+setMannequinBody(readMannequinBody());
 $("new-look").onclick = () => {
   pollGeneration++;
   seed = null;
@@ -1140,6 +1326,9 @@ window.addEventListener("authchange", async ({ detail }) => {
     look = null;
     $("groups").replaceChildren();
     $("saved-list").replaceChildren();
+    $("hologram-pieces").replaceChildren();
+    $("hologram-more").hidden = true;
+    window.__hologram?.destroy();
     panel(sharedToken ? "shared-panel" : "input-panel");
     return;
   }

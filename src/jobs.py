@@ -46,7 +46,8 @@ async def advance(store, jid, uid, uploads):
         if job["stage"] == "searching":
             if request.get("image_url"):
                 groups, filters = await asyncio.wait_for(
-                    search.image(request["image_url"]), timeout=140
+                    search.image(request["image_url"], request.get("focus")),
+                    timeout=140,
                 )
             else:
                 # No reference photo: start from the user's chosen pieces only; the
@@ -76,13 +77,11 @@ async def advance(store, jid, uid, uploads):
             if request.get("seed"):
                 seed = request["seed"]
                 seed["id"] = "seed"
-                # A seed is deliberately included as a separate editable category.
-                remaining = [g for g in groups if g["category"] != seed["category"]]
-                if len(remaining) >= 8:
-                    raise McpError(
-                        "The saved piece would add a ninth category. Use a reference photo with fewer pieces.",
-                        code="TOO_MANY_ITEMS",
-                    )
+                # A seed is deliberately included as a separate editable category;
+                # keep it and trim the ranked image groups to the eight-category limit.
+                remaining = [
+                    g for g in groups if g["category"] != seed["category"]
+                ][:7]
                 groups = remaining + [seed]
                 if request.get("schema_version") == 2:
                     groups = enrich_groups(groups)

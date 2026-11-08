@@ -11,16 +11,24 @@
 - [x] Saved looks, optimistic revision checks, owned/selected/locked persistence.
 - [x] Revocable selected-outfit snapshots and independent personal versions.
 - [x] New look seeded by a saved or owned piece.
+- [x] Rebuilt 3D hologram mannequin with parametric six-slot garments.
+- [x] Optional person focus box for image searches.
+- [x] Authenticated garment endpoint and label/image colour fallbacks.
 - [x] Hosted browser verification and runtime storage checks (record below).
 
 ## Modules and configuration
 
-`products.py` validates AISUM products and normalizes prices. `selection.py` searches at
-most eight categories with six candidates each. `search.py` coordinates AISUM.
-`refinement.py` makes at most one bounded model call to propose short text queries;
-model failure uses literal category descriptions. `jobs.py` owns persisted stages and
-leases. `store.py` uses Firestore exclusively. `uploads.py` owns private image access.
-`looks.py` enforces edits and projects narrow public snapshots. `main.py` wires routes.
+`products.py` validates AISUM products, normalizes prices and ranks the main
+detections. `selection.py` searches at most eight categories with six candidates each.
+`search.py` coordinates AISUM. `refinement.py` makes at most one bounded model call to
+propose short text queries; model failure uses literal category descriptions.
+`jobs.py` owns persisted stages and leases. `store.py` uses Firestore exclusively.
+`uploads.py` owns private image access. `garments.py` sanitizes one selected product
+image for colour extraction. `looks.py` enforces edits and projects narrow public
+snapshots. `static/hologram-slots.js` maps a look to body slots;
+`static/garment-templates.js` maps every category to a template and label colour;
+`static/hologram.js` owns the Three.js scene, rebuilt mannequin, parametric garments
+and the static fallback. `main.py` wires routes.
 
 Existing environment variables remain unchanged. Additional server variables:
 
@@ -75,6 +83,94 @@ permission; revoking it invalidates access immediately. Personal versions have a
 owner/ID and no inherited share permission. Do not put personal information in a name
 intended for sharing.
 
+## 3D hologram preview and parametric garments
+
+The look board has a third, sticky preview column on wide screens. It shows a
+procedurally built display mannequin rotating through 360° in about 12 seconds,
+wearing template garments for the selected pieces. It is illustrative; it is not an
+exact garment or a size/fit representation.
+
+**Shared skeleton and body.** `static/hologram.js` defines one landmark skeleton
+(base top, ankle, knee, hip, waist, chest, shoulder, neck, head centre/top) and
+male/female radii. The body uses smooth lathe torso/hip profiles, tapered lathe legs
+and arms, capsule feet and hands, shoulder caps and an egg-shaped head. The pieces are
+transformed into place, normals are recomputed, and `BufferGeometryUtils` merges them
+into one body surface when the addon is available (otherwise the parts draw as a
+group). The figure is about 7.5–8 heads tall; the male has broader shoulders and a
+straighter torso, the female a narrower waist and wider hips; the arms rest slightly
+away from the torso and the feet have flat soles on a square plinth. The mannequin
+rotates around the vertical axis through the base centre. The camera auto-frames the
+full figure and base with about 8% clear on each side at every panel size.
+
+**Hologram body.** The body keeps a cyan hologram shader (fresnel rim, scanlines and
+reduced-motion-aware flicker) over a low-opacity solid inner pass; the square base has
+a pulsing additive emitter ring. The body is deliberately lower opacity than the
+garments so the outfit reads. Garment materials use a lighter hologram tint, mostly
+opaque colour, `renderOrder` and `polygonOffset` to avoid sorting and z-fighting. Drag
+rotates; auto-spin resumes after three seconds. Reduced motion stops auto-spin and
+flicker. One renderer is created lazily, capped at `min(devicePixelRatio, 2)`, and
+paused when the panel/tab is hidden or off-screen; `ResizeObserver` reframes it.
+Sign-out disposes geometries/materials. A failed CDN or WebGL context shows the
+same-panel static image fallback.
+
+**Main-detection ranking and slots.** `products.main_detections` deduplicates by
+category, keeps the highest product score, ranks main outfit categories ahead of
+accessories, and keeps at most eight categories. The incoming provider guard still
+requires reference review above sixteen raw/focused detections; the optional focus box
+filters by detection-box centre first. The legacy seed path trims to seven image
+groups plus the seed. `static/hologram-slots.js` maps included groups with a usable
+selection to `head` (hat/headband/hair), `face` (glasses), `torso`, `outer`, `full`,
+`legs` and `feet`; accessories are not drawn. One piece per slot and up to six slots
+are shown; a full piece fills torso+legs. The returned piece includes `label` so the
+garment colour can use the detection wording.
+
+**Parametric garment library.** `static/garment-templates.js` maps every category in
+`products.CATEGORIES` to a template or to “not drawn”. Templates cover t-shirt,
+shirt/blouse, sweater/sweatshirt, cardigan, jacket (open front and lapels), coat, vest,
+tank, dress (flared skirt), jumpsuit, pants, shorts, skirt, leggings, shoe, hat
+(crown+brim) and glasses (thin frames). Each template is a set of inflated shells
+fitted to the shared skeleton: torso lathes, tapered sleeves/legs, collars, cuffs,
+lapels, flared skirts, shoe shapes, hats and frames. The result is a recognizable
+silhouette and colour for every drawable slot even when no product image can load.
+Colour priority is: a colour word in the group label (about fifty common fashion
+shades, including navy, burgundy, olive, camel, charcoal, cream and denim); otherwise
+the dominant colour of the sanitized product image (64 px canvas, ignore
+near-white/transparent pixels, k-means k=3, largest cluster); otherwise neutral grey.
+The colour is cached per product id. Simple material hints were not added; the
+hologram tint and lighting carry the look.
+
+**Garment endpoint.** `GET /api/looks/{lid}/garment/{product_id}` requires
+`Depends(require_user)`, checks the product is a candidate in the owned look, and
+fetches only the stored AISUM `image_url` (no retailer page scraping, no browser
+emulation, no MCP/LLM calls). It enforces HTTPS, globally routable hosts, no redirects,
+a 10-second timeout, a 5 MB stream cap and JPEG/PNG/WebP only; Pillow downscales to
+1024 px, strips metadata and re-encodes PNG. A successful response is
+`Cache-Control: private, max-age=3600`; errors keep `no-store`. The client fetches it
+with the Firebase bearer token for the colour calculation. Product-photo textures are
+not applied: the available AISUM images are often model/lifestyle shots, and the
+conservative clean-product-shot texture path is optional; the template colour path
+always renders.
+
+**Layout and accessibility.** Wide screens use
+`320px | minmax(0, 1fr) | minmax(300px, 360px)` with the preview sticky. At
+1180 px and below the preview spans the top of the look board; at 860 px and below it
+stacks between the reference and board, with a 360/340 px stage. The panel uses the
+existing surface, line and radius tokens; the stage is dark. The toggle is two real
+buttons with `aria-pressed`, keyboard focus uses the existing styles, and the body
+choice is stored in `localStorage` (try/catch, default male). The canvas has
+`role="img"` and an `aria-label` listing the pieces; the text list is the accessible
+equivalent. The note reads "Illustrative preview — not a size or fit representation."
+
+**Limitations.** The preview is a stylized approximation, not a garment reconstruction
+or a fit/size representation. The templates simplify drape, collars, closures, sleeves
+and logos; the silhouette is clothing-appropriate but not the exact product. Colour
+comes from the label or a k-means estimate of a product image, which can be influenced
+by a model, background or lighting; the neutral grey fallback is intentional.
+Product-photo textures are not applied: the available AISUM images are often
+model/lifestyle shots, and the conservative clean-product-shot texture path is
+optional. The focus box filters returned detections but still sends the full photo to
+AISUM. The public shared view is not wired to the preview or garment endpoint.
+
 ## Constraints and limitations
 
 Only USD prices are supported, as specified in AISUM's actual product contract. Missing,
@@ -85,7 +181,11 @@ are preserved exactly. Totals are listed item subtotals, without shipping or tax
 No availability, size, fit, material, stock, or exact-product assertions are made.
 The bounded shortlist may miss a cheaper product elsewhere in the catalog; “minimum”
 means the minimum complete subtotal in the retained shortlist, respecting locks and
-ownership. Photos with more than eight detections are explicitly rejected; use a photo with one person's outfit.
+ownership. Up to sixteen raw/focused detections are accepted; more than sixteen
+requires reference review. The survivors are deduplicated by category, main outfit
+categories rank ahead of accessories, and the highest product score breaks ties; at
+most eight categories are kept. The optional person focus drops detections outside
+its rectangle before that ranking; it does not crop the image sent to AISUM.
 Category corrections relabel the detected group; they do not issue additional searches.
 Personal shared versions initially have just the shared selected products; use a piece
 as a seed for a new photo search to find alternatives.
@@ -171,6 +271,49 @@ The repository remains private; the implementation branch is `codex/outfit-recre
 The PR is reviewable and has not been merged. No required P0/P1 flow remains blocked.
 The refresh-driven execution, shortlist limits, relabel-only category corrections,
 reference deletion policy, and absence of a deletion UI remain documented limitations.
+
+## 3D preview verification
+
+Verified November 7, 2026 on `feature/hologram-v2`, rebuilt from upstream `849ed89`
+(optional reference photo + Inspiration page). The port commit is `90e7e5c`; the
+mannequin rebuild and endpoint simplification are the later working change. Nothing
+was deployed. The full suite passed 136 tests, including the garment-endpoint security
+cases (401, cross-owner 404, product-not-in-look 404, non-image, private-IP, declared
+and streamed oversize), the category/template coverage, colour-word extraction,
+slot-mapping tests through Node against the real modules, and the existing upstream
+costume/recovery tests. `compileall`, `git diff --check`, and `node --check` on every
+`static/*.js` passed.
+
+In Chrome at `http://localhost:8000`, the preview auto-framed the full figure and base.
+The male and female toggles produced the intended broad-shouldered/straight male and
+narrow-waist/wider-hip female silhouettes; the pieces were the same across the toggle.
+The saved look (hat, top, trousers, shoes) and a six-slot synthetic look (hat, glasses,
+shirt, open jacket, trousers, shoes) rendered with one canvas and no app/WebGL/shader
+console errors. The six-slot look showed the glasses frames, the open jacket with the
+red shirt strip, the hat, trousers and shoes. A dress synthetic look rendered the
+bodice and flared skirt. An image-failure synthetic look (fake product ids, no label
+colour) rendered neutral solid-colour templates instead of failing. Swapping the
+shirt from the hoodie candidate to the black tee changed the garment from dark red to
+black with the same single canvas, confirming the productId diff path. A drag rotated
+the mannequin and auto-spin resumed after three seconds.
+
+Reduced motion was measured in an offscreen same-origin frame using the real module:
+silhouette alpha was identical after 2.6 s with reduce (delta 0.000) and changed
+without it (0.464), confirming auto-spin stopped. The WebGL-off test overrode
+`HTMLCanvasElement.getContext` to return null: no canvas was created, the fallback note
+appeared, and the four selected images stacked head-to-feet. A 390 × 844 same-origin
+frame using the real stylesheet reported `clientWidth = scrollWidth = 371`, a 340 px
+stage, static preview, and reference → preview → board order. Front/side/back
+screenshots were captured for both mannequins (six images). The browser window resize
+tool does not change this tab's viewport in this environment, so the mobile check used
+the same-origin frame rather than full device emulation.
+
+Gateway budget: two final reads reported $2.73 and then $2.84 spent (app key +
+Claude Code key together). The preview, endpoint and template code make no MCP or LLM
+calls, and no AISUM search or model request was made for these checks. The observed
+spend reflects this coding session on the shared Claude Code key, not the feature; it
+is an observation, not proof about concurrent teammate use. No infrastructure, IAM, Cloud
+Run or Firebase setting was changed.
 
 ## Event verification
 
