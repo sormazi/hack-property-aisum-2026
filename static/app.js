@@ -1346,6 +1346,13 @@ async function fidelityAction(route, body) {
     look = result;
     render();
     saveState("All changes saved");
+    message(
+      route === "/feedback"
+        ? body.action === "reset"
+          ? "Reference feedback reset."
+          : "Reference feedback saved for this look only."
+        : "Basket choice saved.",
+    );
   } catch (e) {
     if (look?.id !== id || !window.__auth?.user) return;
     try {
