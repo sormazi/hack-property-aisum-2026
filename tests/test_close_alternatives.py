@@ -517,3 +517,53 @@ class PlainTopSurfaceSafeguard(unittest.TestCase):
 
         p, g = self.surface("plain_visible", "text", relation="conflicting")
         self.assertEqual(check(p, g)["reason"], "unrequested_visible_marking")
+
+
+class ModelUnknownFromUnreadableReference(unittest.TestCase):
+    def occluded(self):
+        return dict(
+            attribute="chest graphic/text",
+            severity="unknown",
+            reference_observation="tiny mark, unreadable",
+            candidate_observation="plain chest",
+            visibility_basis="occluded_or_unknown",
+        )
+
+    def test_model_unknown_with_only_unobservable_reference_detail_is_close(self):
+        g = evidence(
+            piece("sweatshirt"),
+            status="UNKNOWN",
+            reference={"graphics": "unknown"},
+            differences=[self.occluded(), minor("gray tone", "pale gray", "heather")],
+        )
+        g["candidates"][0]["visual"]["c"]["status"] = "uncertain"
+        verdict = component(g["candidates"][0], g)
+        self.assertEqual(verdict["status"], "MATCH")
+        self.assertEqual(
+            verdict["reason"],
+            "supported_close_alternative_reference_detail_unobservable",
+        )
+        self.assertIn("chest graphic/text", verdict["unknowns"])
+
+    def test_observed_but_ungraded_difference_keeps_it_unverified(self):
+        seen = dict(self.occluded(), visibility_basis="observed_same_region")
+        g = evidence(
+            piece("sweatshirt"),
+            status="UNKNOWN",
+            reference={"graphics": "unknown"},
+            differences=[seen],
+        )
+        self.assertEqual(component(g["candidates"][0], g)["status"], "UNKNOWN")
+
+    def test_model_unknown_without_any_unobservable_reference_detail_stays(self):
+        g = evidence(piece("pants"), status="UNKNOWN")
+        self.assertEqual(component(g["candidates"][0], g)["status"], "UNKNOWN")
+
+    def test_never_overrides_contradiction(self):
+        g = evidence(
+            piece("sweatshirt"),
+            status="CONTRADICTION",
+            reference={"graphics": "unknown"},
+            differences=[self.occluded()],
+        )
+        self.assertNotEqual(component(g["candidates"][0], g)["status"], "MATCH")

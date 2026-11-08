@@ -371,9 +371,7 @@ def component(product, group):
             critical_conflicts=critical,
         )
     elif (
-        e["status"] == "MATCH"
-        and v.get("status") == "assessed"
-        and e["same_visible_region"] is True
+        e["same_visible_region"] is True
         and enough_checks
         and (visual_value(product, group) or 0) >= 2
         and e["checked_attributes"]
@@ -382,10 +380,25 @@ def component(product, group):
         and ref["visibility"] != "insufficient"
         and cand["visibility"] != "insufficient"
         and not unresolved_observed
+        and (
+            (e["status"] == "MATCH" and v.get("status") == "assessed")
+            or (
+                # The model's own top-level verdict flips to UNKNOWN when a REFERENCE
+                # detail is unreadable (observed live: same plain sweatshirt, MATCH
+                # one run, UNKNOWN the next). If its itemised evidence attributes
+                # every unknown to an unobservable area and lists no conflict, the
+                # unreadable detail is not a requirement. Never overrides CONTRADICTION.
+                e["status"] == "UNKNOWN"
+                and v.get("status") in {"assessed", "uncertain"}
+                and (occluded_unknowns or ref.get("graphics") == "unknown")
+            )
+        )
     ):
         answer.update(
             status="MATCH",
-            reason="supported_close_alternative"
+            reason="supported_close_alternative_reference_detail_unobservable"
+            if e["status"] == "UNKNOWN"
+            else "supported_close_alternative"
             if answer["minor_differences"]
             else "supported_visible_correspondence",
         )
