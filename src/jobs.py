@@ -44,9 +44,18 @@ async def advance(store, jid, uid, uploads):
         request = job["request"]
         budget = request["budget_cents"]
         if job["stage"] == "searching":
-            groups, filters = await asyncio.wait_for(
-                search.image(request["image_url"]), timeout=140
-            )
+            if request.get("image_url"):
+                groups, filters = await asyncio.wait_for(
+                    search.image(request["image_url"]), timeout=140
+                )
+            else:
+                # No reference photo: start from the user's chosen pieces only; the
+                # refinement stage below finds products for them by text search.
+                groups, filters = [], dict(
+                    provider="aisum",
+                    status="no_reference",
+                    note="No reference photo. Products were searched from the pieces you chose.",
+                )
             if request.get("schema_version") == 2:
                 groups = search.prepare_components(groups, request.get("components"))
             if request.get("seeds"):
@@ -78,7 +87,8 @@ async def advance(store, jid, uid, uploads):
                 groups=groups, filters=[filters], stage="selecting", lease_until=0
             )
             await run_in_threadpool(store.put, "jobs", jid, job)
-            await run_in_threadpool(uploads.erase, request["image_url"], uid)
+            if request.get("image_url"):
+                await run_in_threadpool(uploads.erase, request["image_url"], uid)
             return job
         groups = job["groups"]
         intent = request.get("character_intent", {})
@@ -111,7 +121,7 @@ async def advance(store, jid, uid, uploads):
             uid=uid,
             name="Untitled look",
             reference_url=None
-            if "/api/reference/" in request["image_url"]
+            if "/api/reference/" in (request.get("image_url") or "/api/reference/")
             else request["image_url"],
             budget_cents=budget,
             initial_budget_cents=budget,
@@ -156,7 +166,8 @@ async def advance(store, jid, uid, uploads):
     await run_in_threadpool(store.put, "jobs", jid, job)
     await run_in_threadpool(store.release, job)
     if job["stage"] == "failed":
-        await run_in_threadpool(uploads.erase, job["request"]["image_url"], uid)
+        if job["request"].get("image_url"):
+            await run_in_threadpool(uploads.erase, job["request"]["image_url"], uid)
     return job
 
 

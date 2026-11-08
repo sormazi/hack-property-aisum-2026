@@ -50,6 +50,8 @@ async function env() {
   });
   const w = dom.window;
   w.CSS = { escape: (s) => s };
+  w.scrollTo = () => {};
+  w.eval(fs.readFileSync("static/inspo.js", "utf8"));
   w.HTMLElement.prototype.getClientRects = function () {
     return [{}];
   };
@@ -328,5 +330,59 @@ test("failed recovery reloads reserved revision before next edit", async () => {
   assert.equal(h.getLook().revision, 2);
   assert.equal(h.getLook().groups[0].selected_id, "p");
   assert.equal(h.busy(), false);
+  dom.window.close();
+});
+
+
+test("simple piece picker submits without requiring an image", async () => {
+  const { w, dom, $ } = await env();
+  $("new-look").click();
+  [...$("piece-chips").children].find(b => b.textContent === "+ Bag").click();
+  $("pieces").querySelector("input").value = "red shoulder bag";
+  let request;
+  w.fetch = async (path, options) => {
+    if (path === "/api/me/looks") return {ok:true,status:200,json:async()=>[]};
+    if (path === "/api/looks") { request=JSON.parse(options.body); return {ok:true,status:202,json:async()=>({id:"new-job"})}; }
+    return {ok:true,status:200,json:async()=>({stage:"failed",error:"fixture stop"})};
+  };
+  await $("create-form").onsubmit({preventDefault(){}});
+  assert(request);
+  assert.equal(request.image_url, undefined);
+  assert.equal(request.components[0].category,"bag");
+  assert.equal(request.components[0].label,"red shoulder bag");
+  dom.window.close();
+});
+
+test("advanced component picker also permits a no-photo request", async () => {
+  const { w, dom, $ } = await env();
+  $("new-look").click();
+  $("add-component").click();
+  $("component-inputs").querySelector("select").value="bag";
+  let request;
+  w.fetch = async (path, options) => {
+    if (path === "/api/me/looks") return {ok:true,status:200,json:async()=>[]};
+    if (path === "/api/looks") { request=JSON.parse(options.body); return {ok:true,status:202,json:async()=>({id:"new-job"})}; }
+    return {ok:true,status:200,json:async()=>({stage:"failed",error:"fixture stop"})};
+  };
+  await $("create-form").onsubmit({preventDefault(){}});
+  assert(request);
+  assert.equal(request.components[0].category,"bag");
+  assert.equal(request.image_url, undefined);
+  dom.window.close();
+});
+
+test("inspiration filtering and choosing a photo retain recovery UI", async () => {
+  const { w, dom, $ } = await env();
+  $("inspo-nav").click();
+  assert.equal($("inspo-panel").hidden,false);
+  assert.equal($("editor").open,false);
+  assert($("inspo-grid").children.length > 0);
+  [...$("inspo-filters").children].find(b=>b.textContent === "Minimal").click();
+  assert([...$("inspo-grid").querySelectorAll(".inspo-tag")].every(n=>n.textContent === "Minimal"));
+  $("inspo-grid").querySelector(".inspo-pick").click();
+  assert.equal($("input-panel").hidden,false);
+  assert($("image-url").value.startsWith("https://images.unsplash.com/"));
+  assert($("editor-controls"));
+  assert($("component-inputs"));
   dom.window.close();
 });
