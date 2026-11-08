@@ -147,6 +147,18 @@ CALIBRATION = (
 )
 
 
+def envelope_text(text):
+    """The JSON object in a model answer: fenced or with stray prose around it."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+    if not text.startswith("{"):
+        first, last = text.find("{"), text.rfind("}")
+        if first != -1 and last > first:
+            text = text[first : last + 1]
+    return text
+
+
 def image_supported():
     return config.MODEL == "deepseek-v4.1-flash" and config.OPENAI_BASE_URL.startswith(
         "https://acts.aedi.ai/"
@@ -553,55 +565,73 @@ class VisualSession:
                 {"type": "text", "text": "candidate_id: " + p["id"]},
                 {"type": "image_url", "image_url": {"url": data_url(raw)}},
             ]
-        async with self.model_sem:
-            if self.is_current and not await self.is_current():
-                raise RuntimeError("Superseded visual comparison")
-            remaining = self.deadline - (time.monotonic() - self.start)
-            if remaining <= 0:
-                return out + [
-                    (p, None, "visual_allowance_exhausted") for p, _, _ in pending
-                ]
-            self.failed.update(fp for _, _, fp in pending)
-            self.telemetry["model_calls"] += 1
-            request_started = time.monotonic()
-            request_record = dict(
-                component_id=g["id"],
-                candidate_ids=[p["id"] for p, _, _ in pending],
-                status="started",
-            )
-            self.telemetry.setdefault("comparison_requests", []).append(request_record)
+        expected = {p["id"] for p, _, _ in pending}
+        parsed = None
+        for attempt in (1, 2):
+            async with self.model_sem:
+                if self.is_current and not await self.is_current():
+                    raise RuntimeError("Superseded visual comparison")
+                remaining = self.deadline - (time.monotonic() - self.start)
+                if remaining <= 0:
+                    return out + [
+                        (p, None, "visual_allowance_exhausted") for p, _, _ in pending
+                    ]
+                self.failed.update(fp for _, _, fp in pending)
+                self.telemetry["model_calls"] += 1
+                request_started = time.monotonic()
+                request_record = dict(
+                    component_id=g["id"],
+                    candidate_ids=[p["id"] for p, _, _ in pending],
+                    status="started",
+                    attempt=attempt,
+                )
+                self.telemetry.setdefault("comparison_requests", []).append(
+                    request_record
+                )
+                try:
+                    result = await asyncio.wait_for(
+                        chat(
+                            messages,
+                            max_tokens=10000,
+                            timeout=min(self.call_seconds, remaining),
+                        ),
+                        timeout=min(self.call_seconds + 2, remaining),
+                    )
+                    request_record["status"] = "returned"
+                except Exception as error:
+                    request_record.update(
+                        status="failed", error_type=type(error).__name__
+                    )
+                    raise
+                finally:
+                    request_record["elapsed_ms"] = round(
+                        (time.monotonic() - request_started) * 1000
+                    )
+            if result.get("usage"):
+                self.telemetry.setdefault("reported_token_usage", []).append(
+                    result["usage"]
+                )
+            if result.get("finish_reason") == "length":
+                raise ValueError("Truncated visual judgment")
+            text = result["message"].get("content", "") or ""
             try:
-                result = await asyncio.wait_for(
-                    chat(
-                        messages,
-                        max_tokens=10000,
-                        timeout=min(self.call_seconds, remaining),
-                    ),
-                    timeout=min(self.call_seconds + 2, remaining),
+                parsed = Envelope.model_validate_json(envelope_text(text))
+                byid = {j.get("candidate_id"): j for j in parsed.judgments}
+                if set(byid) != expected or len(byid) != len(parsed.judgments):
+                    raise ValueError("Visual candidate IDs mismatch")
+                break
+            except ValueError as error:
+                # Malformed output is unverified, never a pass. Keep a short excerpt
+                # for internal diagnosis and re-ask once while allowance remains.
+                request_record.update(
+                    status="malformed",
+                    error_type=type(error).__name__,
+                    excerpt=text.strip()[:160],
                 )
-                request_record["status"] = "returned"
-            except Exception as error:
-                request_record.update(status="failed", error_type=type(error).__name__)
-                raise
-            finally:
-                request_record["elapsed_ms"] = round(
-                    (time.monotonic() - request_started) * 1000
-                )
-        if result.get("usage"):
-            self.telemetry.setdefault("reported_token_usage", []).append(
-                result["usage"]
-            )
-        if result.get("finish_reason") == "length":
-            raise ValueError("Truncated visual judgment")
-        text = result["message"].get("content", "").strip()
-        if text.startswith("```"):
-            text = text.split("\n", 1)[1].rsplit("```", 1)[0]
-        parsed = Envelope.model_validate_json(text)
+                retry_room = self.deadline - (time.monotonic() - self.start)
+                if attempt == 2 or retry_room < 25:
+                    raise
         byid = {j.get("candidate_id"): j for j in parsed.judgments}
-        if set(byid) != {p["id"] for p, _, _ in pending} or len(byid) != len(
-            parsed.judgments
-        ):
-            raise ValueError("Visual candidate IDs mismatch")
         for p, _, fingerprint in pending:
             try:
                 source_row = deepcopy(byid[p["id"]])
@@ -757,6 +787,7 @@ class VisualSession:
                 )
         tasks = []
         owners = []
+        pools = []
         for g in targets:
             eligible = [
                 p
@@ -805,11 +836,17 @@ class VisualSession:
                     + eligible[: self.max_candidates]
                 }.values()
             )[: self.max_candidates]
-            for i in range(0, len(pool), self.batch_size):
-                tasks.append(
-                    self.compare(g, pool[i : i + self.batch_size], reference, intent)
-                )
-                owners.append((g, pool[i : i + self.batch_size]))
+            pools.append((g, pool))
+        # Spread a small cohort over idle model slots (one component's four recovery
+        # candidates become two parallel calls), while a full three-component wave
+        # keeps the configured batch size. Never more than batch_size per call.
+        total = sum(len(pool) for _, pool in pools)
+        slots = max(1, self.model_sem._value)
+        size = max(1, min(self.batch_size, -(-total // slots))) if total else 1
+        for g, pool in pools:
+            for i in range(0, len(pool), size):
+                tasks.append(self.compare(g, pool[i : i + size], reference, intent))
+                owners.append((g, pool[i : i + size]))
         results = await asyncio.gather(*tasks, return_exceptions=True)
         for (g, compared), rows in zip(owners, results):
             if isinstance(rows, Exception):

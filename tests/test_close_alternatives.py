@@ -227,21 +227,35 @@ class BatchReferenceObservedOnce(unittest.IsolatedAsyncioTestCase):
                 ),
             )
 
+        calls = []
+
         async def chat(messages, **kwargs):
-            body = dict(reference=item, judgments=[row("a"), row("b")])
+            ids = [
+                part["text"].split(": ", 1)[1]
+                for part in messages[1]["content"]
+                if part.get("type") == "text"
+                and part["text"].startswith("candidate_id: ")
+            ]
+            calls.append(ids)
+            body = dict(reference=item, judgments=[row(i) for i in ids])
             return {"finish_reason": "stop", "message": {"content": json.dumps(body)}}
 
         with (
             patch("src.visual.image_supported", return_value=True),
             patch("src.visual.chat", new=chat),
         ):
+            images = {
+                "https://example.com/a.png": png("blue"),
+                "https://example.com/b.png": png("green"),
+            }
             async with VisualSession(png(), max_candidates=2, batch_size=2) as s:
-                s.fetch = AsyncMock(return_value=png("blue"))
+                s.fetch = AsyncMock(side_effect=lambda url: images[url])
                 groups, record = await s.rank([g])
         for p in groups[0]["candidates"]:
             v = p["visual"]["c"]
             self.assertEqual(v["precision"]["reference"]["garment_type"], "sweater")
-        self.assertEqual(record["model_calls"], 1)
+        # Two candidates on an idle three-slot model run as two parallel calls.
+        self.assertEqual(sorted(calls), [["a"], ["b"]])
 
     async def test_missing_reference_is_invalid_not_a_pass(self):
         from src.visual import AXES, VisualSession
@@ -283,3 +297,100 @@ class BatchReferenceObservedOnce(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class UnverifiedPoolsRecover(unittest.TestCase):
+    def test_failed_comparisons_lead_to_recovery_not_a_dead_end(self):
+        from src.basket import solve
+        from src.quality import evaluate
+
+        g = piece("sweater")
+        for p in g["candidates"]:
+            p["visual_unavailable"] = {"c": "comparison_failed"}
+        a = evaluate([g], solve([g], 15000), attempted=["c"])[0]
+        self.assertEqual(a["action"], "REFINE_QUERY")
+        self.assertEqual(a["reason"], "retained_candidates_unverified")
+        self.assertTrue(a["unresolved"])
+
+    def test_assessed_rejections_are_not_relabelled_unverified(self):
+        from src.basket import solve
+        from src.quality import evaluate
+
+        g = evidence(
+            piece("skirt"),
+            differences=[critical("plaid colors", "blue/pink", "red/black")],
+        )
+        a = evaluate([g], solve([g], 15000), attempted=["c"])[0]
+        self.assertNotEqual(a["reason"], "retained_candidates_unverified")
+        self.assertIsNone(
+            next(r for r in solve([g], 15000)["groups"] if r["id"] == "c").get(
+                "selected_id"
+            )
+        )
+
+
+class MalformedAnswers(unittest.IsolatedAsyncioTestCase):
+    def test_json_object_extracted_from_fences_or_prose(self):
+        from src.visual import envelope_text
+
+        self.assertEqual(envelope_text('```json\n{"a": 1}\n```'), '{"a": 1}')
+        self.assertEqual(envelope_text('Here you go: {"a": 1} done'), '{"a": 1}')
+        self.assertEqual(envelope_text("no json"), "no json")
+
+    async def test_one_retry_then_verdict_or_unverified(self):
+        from src.visual import AXES, VisualSession
+
+        def answer(cid):
+            item = dict(garment_type="sweater", visibility="adequate")
+            return json.dumps(
+                dict(
+                    reference=item,
+                    judgments=[
+                        dict(
+                            candidate_id=cid,
+                            status="assessed",
+                            grade="close",
+                            axes={k: "similar" for k in AXES},
+                            foreground_isolated=True,
+                            precision=dict(
+                                status="MATCH",
+                                same_visible_region=True,
+                                candidate=item,
+                                checked_attributes=["silhouette"],
+                            ),
+                        )
+                    ],
+                )
+            )
+
+        for replies, expect_verdict in (
+            (["not json at all", None], True),
+            (["not json", "still not json"], False),
+        ):
+            g = piece("sweater")
+            g["candidates"][0]["image_url"] = "https://example.com/a.png"
+            cid = g["candidates"][0]["id"]
+            queue = list(replies)
+
+            async def chat(messages, **kwargs):
+                text = queue.pop(0)
+                return {
+                    "finish_reason": "stop",
+                    "message": {"content": text if text else answer(cid)},
+                }
+
+            with (
+                patch("src.visual.image_supported", return_value=True),
+                patch("src.visual.chat", new=chat),
+            ):
+                async with VisualSession(png(), max_candidates=1, batch_size=1) as s:
+                    s.fetch = AsyncMock(return_value=png("blue"))
+                    groups, record = await s.rank([g])
+            p = groups[0]["candidates"][0]
+            self.assertEqual(record["model_calls"], 2)
+            self.assertEqual(bool(p.get("visual", {}).get("c")), expect_verdict)
+            if not expect_verdict:
+                self.assertEqual(p["visual_unavailable"]["c"], "comparison_failed")
+                self.assertTrue(
+                    all("excerpt" in r for r in record["comparison_requests"])
+                )
