@@ -11,15 +11,17 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
     />
     <title>Outfit looks</title>
-    <link rel="stylesheet" href="/static/style.css?v=ui-2" />
-    <script type="module" src="/static/auth.js?v=ui-2"></script>
-    <script defer src="/static/app.js?v=ui-2"></script>
+    <link rel="stylesheet" href="/static/style.css?v=ui-3" />
+    <script type="module" src="/static/auth.js?v=ui-3"></script>
+    <script defer src="/static/inspo.js?v=ui-3"></script>
+    <script defer src="/static/app.js?v=ui-3"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">◐</span>Outfit looks</a>
       <nav>
-        <button id="new-look" class="ghost" type="button">New look</button
+        <button id="inspo-nav" class="ghost" type="button">Inspiration</button
+        ><button id="new-look" class="ghost" type="button">New look</button
         ><button id="library" class="ghost" type="button">Saved looks</button
         ><span id="whoami" hidden></span
         ><button id="signout" class="ghost" hidden>Sign out</button
@@ -39,15 +41,15 @@
         <div class="intro">
           <h1>Create a look</h1>
           <p class="lede">
-            Add an outfit photo and a budget. We'll find similar real products
-            that fit it.
+            Add an outfit photo, or pick the pieces you want, and set a budget.
+            We'll find similar real products that fit it.
           </p>
         </div>
         <button id="continue" class="continue" type="button" hidden></button>
         <form id="create-form">
           <div class="input-grid">
             <div>
-              <span class="step-label"><b>1</b>Reference outfit photo</span>
+              <span class="step-label"><b>1</b>Reference outfit photo <span class="opt">optional</span></span>
               <label for="photo" id="dropzone" class="dropzone">
                 <input id="photo" type="file" accept="image/jpeg,image/png" />
                 <img
@@ -68,6 +70,9 @@
                 minutes; uploads are deleted after processing. Recovery copies
                 may remain for 7 days.
               </p>
+              <button id="browse-inspo" type="button" class="text-link">
+                Need ideas? Browse inspiration →
+              </button>
               <details id="url-details">
                 <summary>Use a direct image URL</summary>
                 <label for="image-url">Public HTTPS image URL</label
@@ -80,6 +85,20 @@
                   The link must open a JPEG or PNG directly. The image will be
                   sent to AISUM.
                 </p>
+              </details>
+              <details class="pieces" id="pieces-box">
+                <summary id="pieces-title">No photo? Pick the pieces you want</summary>
+                <p class="muted">
+                  Needed without a photo. With a photo, we'll look only for these
+                  pieces.
+                </p>
+                <div
+                  class="chips"
+                  id="piece-chips"
+                  role="group"
+                  aria-labelledby="pieces-title"
+                ></div>
+                <div id="pieces"></div>
               </details>
             </div>
             <div>
@@ -292,6 +311,28 @@
         <p class="eyebrow">Your closet</p>
         <h1>Saved looks</h1>
         <div id="saved-list" class="saved-grid"></div>
+      </section>
+      <section id="inspo-panel" hidden>
+        <div class="inspo-head">
+          <h1>Inspiration</h1>
+          <p class="lede">
+            Find a look you like, then recreate it with real products on your
+            budget.
+          </p>
+        </div>
+        <div class="chips" id="inspo-filters" role="group" aria-label="Filter by aesthetic"></div>
+        <div id="inspo-grid" class="inspo-grid"></div>
+        <p class="inspo-end">
+          That's everything for now. Have your own photo?
+          <button id="inspo-own" type="button" class="text-link">
+            Start a look with it →
+          </button>
+        </p>
+        <p class="muted">
+          Photos from <a href="https://unsplash.com/?utm_source=outfit_looks&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>,
+          credited to each photographer. Recreated looks use similar products,
+          not the exact items in the photo.
+        </p>
       </section>
       <section id="shared-panel" hidden>
         <div class="look-toolbar">

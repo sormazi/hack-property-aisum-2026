@@ -68,6 +68,9 @@ async def refine(groups, budget, occasion, intent=None, policy=None):
     try:
         included = [g for g in groups if g["included"]]
         eligible = [g for g in included if not g["locked"] and not g["owned"]]
+        # Normally 3 searches; pieces with no products yet (e.g. a look without a
+        # reference photo) each need one, up to 6, so none is left empty.
+        limit = max(3, min(6, sum(1 for g in eligible if not g["candidates"])))
         targets = sorted(
             eligible,
             key=lambda g: (
@@ -76,7 +79,7 @@ async def refine(groups, budget, occasion, intent=None, policy=None):
                 not not g["candidates"],
                 -min((p["price_cents"] for p in g["candidates"]), default=10**9),
             ),
-        )[:3]
+        )[:limit]
         search_ceiling = budget + (
             policy.get("max_increase_cents", 0)
             if policy.get("allow_higher_budget")

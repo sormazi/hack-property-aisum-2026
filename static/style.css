@@ -1613,3 +1613,196 @@ footer a {
     flex-basis: 100%;
   }
 }
+
+/* ---------- Pieces picker (no-photo looks) ---------- */
+.text-link {
+  text-align: left;
+  min-height: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.text-link:hover:not(:disabled) {
+  background: none;
+  text-decoration-color: currentColor;
+}
+.pieces .muted {
+  margin: 0;
+}
+#piece-chips button {
+  font-weight: 500;
+}
+#pieces {
+  display: grid;
+  gap: 8px;
+}
+#pieces:not(:empty) {
+  margin-top: 12px;
+}
+.piece {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.piece strong {
+  font-size: 13px;
+}
+.piece input {
+  min-height: 40px;
+  font-size: 14px;
+}
+.piece-remove {
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+}
+
+/* ---------- Inspiration page ---------- */
+.inspo-head {
+  margin-bottom: 18px;
+}
+.inspo-head h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 40px;
+  margin: 0 0 6px;
+}
+#inspo-filters {
+  margin: 0 0 20px;
+}
+.inspo-grid {
+  columns: 4 220px;
+  column-gap: 16px;
+}
+.inspo-card {
+  break-inside: avoid;
+  margin: 0 0 18px;
+}
+.inspo-pick {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-2);
+  min-height: 0;
+}
+.inspo-pick:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.inspo-pick:active:not(:disabled) {
+  transform: none;
+}
+.inspo-pick img,
+.inspo-pick .img-missing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+.inspo-cta {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.inspo-pick:hover .inspo-cta,
+.inspo-pick:focus-visible .inspo-cta {
+  opacity: 1;
+}
+@media (hover: none) {
+  /* Touch: always visible, small, top corner so it doesn't hide the shoes. */
+  .inspo-cta {
+    opacity: 1;
+    top: 8px;
+    right: 8px;
+    bottom: auto;
+    left: auto;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+.inspo-card figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.inspo-tag {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.inspo-card figcaption a {
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspo-end {
+  margin: 12px 0 6px;
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .inspo-grid {
+    columns: 2;
+    column-gap: 10px;
+  }
+  .inspo-head h1 {
+    font-size: 32px;
+  }
+  .piece {
+    grid-template-columns: 64px 1fr auto;
+  }
+}
+@media (max-width: 480px) {
+  /* Four nav items don't fit beside the logo on small phones: let the nav row
+     scroll sideways on its own instead of widening the page. */
+  header {
+    gap: 8px;
+  }
+  .brand {
+    flex: none;
+  }
+  nav {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  nav::-webkit-scrollbar {
+    display: none;
+  }
+  nav button {
+    flex: none;
+  }
+}
+.pieces .chips button {
+  background: var(--surface);
+  border-color: var(--line);
+}
+#progress:has(.scan[hidden]) {
+  grid-template-columns: 1fr;
+  max-width: 560px;
+}

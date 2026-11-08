@@ -508,3 +508,90 @@ class RefinedCandidateValidation(unittest.TestCase):
             ),
             [],
         )
+
+
+class NoReferencePhoto(unittest.IsolatedAsyncioTestCase):
+    """A look can be created from chosen pieces alone, found by text search."""
+
+    def test_create_requires_photo_or_pieces(self):
+        from pydantic import ValidationError
+        from src.main import Create
+
+        base = dict(budget="100", request_key="request-key-123")
+        with self.assertRaises(ValidationError):
+            Create(**base)
+        Create(**base, image_url="https://example.com/a.jpg")
+        Create(**base, components=[dict(id="c0", category="pants")])
+
+    async def test_job_without_photo_searches_every_chosen_piece(self):
+        from src.components import ComponentSpec
+        from src.refinement import PlannerPlan, PlannedQuery
+
+        pieces = {
+            "jacket": "classic denim jacket",
+            "t-shirt": "white cotton t-shirt",
+            "pants": "black straight pants",
+            "shoe": "white leather shoe",
+        }
+        specs = [
+            ComponentSpec(id=f"c{i}", category=c, label=l).model_dump()
+            for i, (c, l) in enumerate(pieces.items())
+        ]
+        s = MemoryStore()
+        s.put(
+            "jobs",
+            "j",
+            dict(
+                id="j",
+                uid="alice",
+                request=dict(budget_cents=50000, schema_version=2, components=specs),
+                stage="queued",
+                lease_until=0,
+            ),
+        )
+
+        async def planned(targets, *args, **kwargs):
+            return (
+                PlannerPlan(
+                    queries=[
+                        PlannedQuery(component_id=g["id"], kind="attributes", query=g["label"])
+                        for g in targets
+                    ]
+                ),
+                "complete",
+            )
+
+        async def text_search(client, name, args):
+            return {
+                "results": [
+                    dict(
+                        p_key="p-" + args["query"],
+                        product_name=args["query"].title(),
+                        product_price=40,
+                        img_url="https://e.com/i.jpg",
+                        click_url="https://e.com/p",
+                    )
+                ]
+            }
+
+        uploads = type("Uploads", (), {"erase": AsyncMock()})()
+        client = type("Client", (), {"aclose": AsyncMock()})()
+        with (
+            patch("src.search.image", new=AsyncMock()) as image_search,
+            patch("src.search.McpClient", return_value=client),
+            patch("src.search.call", side_effect=text_search) as calls,
+            patch("src.search.plan_queries", side_effect=planned),
+        ):
+            self.assertEqual((await advance(s, "j", "alice", uploads))["stage"], "selecting")
+            self.assertEqual((await advance(s, "j", "alice", uploads))["stage"], "complete")
+        image_search.assert_not_awaited()
+        uploads.erase.assert_not_called()
+        # Four pieces exceed the normal three searches; each still gets one.
+        self.assertEqual(calls.call_count, 4)
+        look = s.get("looks", "j", "alice")
+        self.assertIsNone(look["reference_url"])
+        self.assertEqual(
+            sorted(g["category"] for g in look["groups"]), sorted(pieces)
+        )
+        self.assertTrue(all(g["selected_id"] for g in look["groups"]))
+        self.assertTrue(look["feasible"])
