@@ -362,6 +362,12 @@ def reconcile_inner_layers(groups):
             {p["id"]: p for p in generic["candidates"] + target["candidates"]}.values()
         )
         for p in target["candidates"]:
+            from .eligibility import type_matches, title_conflicts_with_type
+
+            if not type_matches(
+                p, target["category"]
+            ) and not title_conflicts_with_type(p, target["category"]):
+                p["query_type_unconfirmed"] = target["category"]
             if not p.get("bundle"):
                 p["coverage"] = {target["id"]: 1}
         absorbed.add(generic["id"])

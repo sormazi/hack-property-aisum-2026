@@ -652,3 +652,18 @@ class NativeReferenceRegion(unittest.IsolatedAsyncioTestCase):
                 with Image.open(io.BytesIO(packed(native, [0.4, 0.4, 0.5, 0.5]))) as im:
                     self.assertEqual(im.size, (160, 120))
                 self.assertEqual(len(calls), 1)
+
+
+class ImageBackedGenericTop(unittest.TestCase):
+    def test_generic_top_can_use_image_confirmed_inner_shirt_but_not_outerwear(self):
+        from src.eligibility import type_matches
+
+        g = evidence(
+            group(
+                "top", "top", [product("p", "top", 500, name="Style 42", evidence={})]
+            ),
+            candidate=dict(garment_type="T-shirt"),
+        )
+        self.assertTrue(type_matches(g["candidates"][0], "top"))
+        g["candidates"][0]["name"] = "Blazer Jacket"
+        self.assertFalse(type_matches(g["candidates"][0], "top"))

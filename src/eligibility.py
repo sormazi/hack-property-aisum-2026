@@ -190,7 +190,18 @@ def type_matches(product, category):
             and v.get("variant_id") == product.get("variant_id")
             and v.get("foreground_isolated")
             and observed.get("visibility") in {"adequate", "partial"}
-            and category_match({"name": observed.get("garment_type") or ""}, category)
+            and (
+                category_match({"name": observed.get("garment_type") or ""}, category)
+                or (
+                    category == "top"
+                    and any(
+                        category_match(
+                            {"name": observed.get("garment_type") or ""}, inner
+                        )
+                        for inner in ("shirt", "t-shirt", "blouse", "tank top")
+                    )
+                )
+            )
         ):
             return True
     if category in TYPE_PATTERNS:
