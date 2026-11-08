@@ -68,7 +68,7 @@ async function env() {
   });
   w.eval(
     source +
-      "\nwindow.h={patch,edit,openEditor,render,setLook(v){look=v},getLook(){return look},busy(){return busy}}",
+      "\nwindow.h={patch,edit,recoverComponent,openEditor,render,setLook(v){look=v},getLook(){return look},busy(){return busy}}",
   );
   await new Promise((r) => setImmediate(r));
   w.h.setLook(look());
@@ -285,5 +285,48 @@ test("Tab and Shift+Tab explicitly wrap within the drawer", async () => {
     }),
   );
   assert.equal(w.document.activeElement, last);
+  dom.window.close();
+});
+
+test("missing-piece recovery sends revision without changing budget", async () => {
+  const { w, dom, h } = await env();
+  const before = look();
+  before.groups[0].candidates = [];
+  before.groups[0].selected_id = null;
+  before.groups[0].retrieval_state = "candidates_rejected";
+  before.missing_components = [
+    { component_id: "bag", category: "bag", missing_quantity: 1 },
+  ];
+  before.feasible = false;
+  h.setLook(before);
+  h.render();
+  assert.match(w.document.body.textContent, /Returned listings were rejected/);
+  let request;
+  w.fetch = async (url, options) => {
+    request = { url, body: JSON.parse(options.body) };
+    return { ok: true, json: async () => look(3) };
+  };
+  await h.recoverComponent("bag");
+  assert.equal(request.url, "/api/looks/fixture/recover");
+  assert.deepEqual(request.body, { revision: 1, component_id: "bag" });
+  assert.equal(h.getLook().budget_cents, 2000);
+  assert.equal(h.busy(), false);
+  dom.window.close();
+});
+test("failed recovery reloads reserved revision before next edit", async () => {
+  const { w, dom, h } = await env();
+  let calls = 0;
+  w.fetch = async () =>
+    ++calls === 1
+      ? {
+          ok: false,
+          status: 503,
+          json: async () => ({ detail: "Search timed out" }),
+        }
+      : { ok: true, json: async () => look(2) };
+  await h.recoverComponent("bag");
+  assert.equal(h.getLook().revision, 2);
+  assert.equal(h.getLook().groups[0].selected_id, "p");
+  assert.equal(h.busy(), false);
   dom.window.close();
 });

@@ -59,3 +59,5 @@ npm --prefix tests/frontend test
 
 [Integration validation and access limits](docs/integration-validation.md) ·
 [Initial benchmark and review requirements](benchmarks/README.md)
+
+[Reference inventory, missing-piece recovery, and real bag regression evaluation](docs/reference-recovery.md)

@@ -18,7 +18,7 @@ class PlannedQuery(StrictModel):
 
 
 class PlannerPlan(StrictModel):
-    queries: list[PlannedQuery] = Field(max_length=6)
+    queries: list[PlannedQuery] = Field(max_length=32)
     bundle_query: str | None = Field(default=None, max_length=500)
 
 
@@ -153,6 +153,8 @@ async def plan_queries(groups, occasion="", intent=None, backend=None):
                                             "unit",
                                             "attributes",
                                             "must_match",
+                                            "reference_features",
+                                            "required",
                                         ]
                                     }
                                     for g in groups
@@ -165,7 +167,7 @@ async def plan_queries(groups, occasion="", intent=None, backend=None):
                         ),
                     },
                 ],
-                max_tokens=2048,
+                max_tokens=4000,
                 timeout=20,
             ),
             timeout=22,

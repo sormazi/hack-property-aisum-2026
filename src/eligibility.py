@@ -36,6 +36,7 @@ COLORS = [
     "black",
     "white",
     "red",
+    "burgundy",
     "orange",
     "yellow",
     "green",
@@ -229,6 +230,54 @@ def assess(product, group, intent=None, policy=None, *, type_checked=False):
     for key in group.get("must_match", []):
         if key in ["character", "version"] and not expected.get(key):
             reasons.append("must_match_unconfirmed:" + key)
+    # These are listing-title claims compared with tentative reference observations,
+    # never a visual similarity score or identity verification.
+    features = group.get("reference_features", {})
+    title = product.get("name", "").lower()
+    patterns = {
+        "color": {c: r"\b" + re.escape(c) + r"\b" for c in COLORS},
+    }
+    if group["category"] == "bag":
+        patterns.update(
+            {
+                "strap_style": {
+                    "shoulder": r"\b(shoulder|underarm)\b",
+                    "backpack": r"\bbackpack\b",
+                    "handheld": r"\b(clutch|handheld)\b",
+                },
+                "proportions": {
+                    "small": r"\b(small|mini|compact)\b",
+                    "large": r"\b(large|oversized|large capacity)\b",
+                },
+                "shape": {
+                    "tote": r"\btote\b",
+                    "crescent": r"\b(crescent|half.moon)\b",
+                    "bucket": r"\bbucket\b",
+                },
+            }
+        )
+    for key, vocabulary in patterns.items():
+        desired = features.get(key)
+        if not desired or (key == "color" and expected.get("color")):
+            continue
+        reference = [k for k, p in vocabulary.items() if re.search(p, desired, re.I)]
+        claims = [
+            k
+            for k, p in vocabulary.items()
+            if re.search(p, title)
+            and not re.search(r"\b(?:not|without)\s+" + re.escape(k), title)
+        ]
+        attribute = "reference_" + key
+        if len(reference) != 1:
+            unknown.append(attribute)
+        elif reference[0] in claims and len(claims) == 1:
+            matched.append(attribute)
+        elif len(claims) == 1:
+            deviations.append(
+                dict(attribute=attribute, requested=desired, found=claims[0])
+            )
+        else:
+            unknown.append(attribute)
     purchase = PurchaseEvidence.model_validate(
         product.get("purchase") or {}
     ).model_dump()

@@ -223,7 +223,7 @@ def _row(lines, coverage, required, policy):
             missing_quantity=g["quantity"] - coverage.get(c, 0),
         )
         for c, g in required.items()
-        if coverage.get(c, 0) < g["quantity"]
+        if g.get("required", True) and coverage.get(c, 0) < g["quantity"]
     ]
     if missing:
         purchase = {
@@ -254,7 +254,7 @@ def _row(lines, coverage, required, policy):
         if identity
         else "similar_alternatives",
         quality=_quality(lines),
-        covered=sum(coverage.values()),
+        covered=sum(n * required[c].get("importance", 1) for c, n in coverage.items()),
     )
 
 
@@ -363,9 +363,12 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
         next_states = []
         for cov, ls, keys in states:
             missing = [c for c, g in required.items() if cov.get(c, 0) < g["quantity"]]
+            mandatory_missing = [
+                c for c in missing if required[c].get("required", True)
+            ]
+            if not mandatory_missing and not fixed_missing:
+                completed.append(_row(ls, cov, required, policy))
             if not missing:
-                if not fixed_missing:
-                    completed.append(_row(ls, cov, required, policy))
                 continue
             # Missing fixed pieces and empty slots do not erase other attainable parts.
             fillable = [
@@ -378,7 +381,14 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
             if not fillable:
                 partials.append(_row(ls, cov, required, policy))
                 continue
-            cid = min(fillable, key=lambda c: sum(c in o["coverage"] for o in offers))
+            cid = min(
+                fillable,
+                key=lambda c: (
+                    not required[c].get("required", True),
+                    -required[c].get("importance", 1),
+                    sum(c in o["coverage"] for o in offers),
+                ),
+            )
             expanded = False
             for offer in offers:
                 if cid not in offer["coverage"] or any(
@@ -629,7 +639,16 @@ def residual_caps(groups, budget, intent=None, policy=None):
             0,
             budget
             - spent
-            - int(sum((v for c, v in minima.items() if c != g["id"]), Fraction(0))),
+            - int(
+                sum(
+                    (
+                        v
+                        for c, v in minima.items()
+                        if c != g["id"] and required[c].get("required", True)
+                    ),
+                    Fraction(0),
+                )
+            ),
         )
         for g in remaining
     }
