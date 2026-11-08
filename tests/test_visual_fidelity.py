@@ -453,7 +453,11 @@ class SavedListingDowngrade(unittest.TestCase):
         data["groups"][0]["candidates"][0]["name"] = (
             "Sterling Silver Post Flat Back Earrings"
         )
+        data["minimum_cents"] = 900
+        data["groups"][0]["recovery_stop_reason"] = "eligible_complete_basket_found"
         result = present_look(data)
+        self.assertIsNone(result["minimum_cents"])
+        self.assertEqual(result["groups"][0]["recovery_stop_reason"], "saved_selection_rejected_on_review")
         self.assertFalse(result["feasible"])
         self.assertEqual(result["match_status"], "incomplete")
         self.assertIsNone(result["groups"][0]["selected_id"])

@@ -1,0 +1,499 @@
+{
+  "comparison_engine_hosted_commit": "4f2c8da69d7fc55d823d8b27bf9d5d0996238c69",
+  "final_tested_source_commit": "fa239fe45018b80817518e599c845247843eedc8",
+  "final_deployment_status": "pending verification",
+  "timings": {
+    "original_assess_after_upload_response_s": 86.33781099994667,
+    "cosplay_after_upload_response_s": 166.00173799996264,
+    "everyday_after_upload_response_s": 132.62861300003715
+  },
+  "temporary_uploaded_reference_HTTP_after_completion": {
+    "cosplay": 404,
+    "everyday": 404
+  },
+  "spend_before": {
+    "shared_gateway_usd": 2.729499172000001,
+    "infrastructure_usd": null
+  },
+  "spend_after": {
+    "shared_gateway_usd": 3.050140072000002,
+    "infrastructure_usd": null
+  },
+  "cases": {
+    "original": {
+      "provider_image_search": "searched",
+      "image_stage_timings": null,
+      "retained_components": 7,
+      "original_budget_cents": 15000,
+      "recorded_subtotal_cents": 10802,
+      "recorded_feasible": true,
+      "recorded_match_status": "similar_alternatives",
+      "selected": [
+        {
+          "category": "pants",
+          "description": "blue pants",
+          "product_id": "1505_B0FH2KNRHX",
+          "name": "Women High Rise Loose Straight Jeans Wide Leg Pants (Medium Blue)",
+          "price_cents": 3999
+        },
+        {
+          "category": "t-shirt",
+          "description": "white t-shirt",
+          "product_id": "1555_sz25070929441927929",
+          "name": "Chic Heart Letter Printed T-Shirts Women Loose O-Neck Half Sleeve Oversize Female Tee 2025 Summer Fashion Lady Outwears",
+          "price_cents": 1200
+        },
+        {
+          "category": "bag",
+          "description": "red bag",
+          "product_id": "1505_B0FK2L31GV",
+          "name": "Small Leather Crossbody Shoulder Bag: Red Evening Purse Handbag Suitable for Evening Parties Shopping and Daily Outings",
+          "price_cents": 2399
+        },
+        {
+          "category": "earring",
+          "description": "gold earring",
+          "product_id": "1505_B00M5WTZA2",
+          "name": "Gold Crystal Earring",
+          "price_cents": 1199
+        },
+        {
+          "category": "glasses",
+          "description": "dark sunglasses pushed up on head",
+          "product_id": "1505_B001U92KSU",
+          "name": "Locs Dark Sunglasses 6018",
+          "price_cents": 1195
+        },
+        {
+          "category": "bracelet",
+          "description": "thin chain bracelet on viewer-left wrist",
+          "product_id": "1505_B0GT8X4K87",
+          "name": "Silver Plated Floral Chain Bracelet for Women Adjustable Lightweight Dainty Jewelry Minimalist Silvery Design for Party & Daily Wear",
+          "price_cents": 211
+        },
+        {
+          "category": "bracelet",
+          "description": "bracelet on viewer-right wrist",
+          "product_id": "1505_B0G1RK2K7W",
+          "name": "Silver Bracelets for Women Non Tarnish Silver Plated Clover Bracelet",
+          "price_cents": 599
+        }
+      ],
+      "visual_passes": [
+        {
+          "status": "completed_with_limits",
+          "elapsed_ms": 84723,
+          "model_calls": 6,
+          "image_downloads": 23,
+          "comparison_component_ids": [
+            "1",
+            "0",
+            "2"
+          ],
+          "uncompared_required_component_ids": [
+            "3",
+            "vision_4",
+            "vision_5",
+            "vision_6"
+          ],
+          "errors": [
+            {
+              "component_id": "1",
+              "candidate_id": "1555_sz260225161544922639642",
+              "error_type": "ValidationError",
+              "schema_fields": [
+                "axes.silhouette_fit"
+              ]
+            }
+          ]
+        }
+      ],
+      "current_read_guard_local_replay": {
+        "feasible": true,
+        "missing_components": [],
+        "subtotal_cents": 10802
+      },
+      "human_reviewed_complete_outfit": false
+    },
+    "cosplay": {
+      "provider_image_search": "searched",
+      "image_stage_timings": {
+        "reference_inventory_ms": 44419,
+        "image_provider_ms": 3434
+      },
+      "retained_components": 12,
+      "original_budget_cents": 15000,
+      "recorded_subtotal_cents": 11242,
+      "recorded_feasible": true,
+      "recorded_match_status": "similar_alternatives",
+      "selected": [
+        {
+          "category": "shoe",
+          "description": "black shoe",
+          "product_id": "1505_B0B9M15BFD",
+          "name": "HEUIVZAR Women Shoes Extra fee Black",
+          "price_cents": 510
+        },
+        {
+          "category": "jacket",
+          "description": "black jacket",
+          "product_id": "1555_sz251126799928971869",
+          "name": "Fashionable Sleeveless Stand Collar Camisole, Asymmetric Hem And Ruffle Trim, Solid Color (YY1125)",
+          "price_cents": 600
+        },
+        {
+          "category": "dress",
+          "description": "gray dress",
+          "product_id": "1505_B0FCBSD1TX",
+          "name": "Kawaii Y2K Cute Print Hoodies For Women Short Sleeves Cat Ears Hoodie Kawaii Zip Up Casual Slim Fit Outfits",
+          "price_cents": 1800
+        },
+        {
+          "category": "shoe",
+          "description": "black shoe",
+          "product_id": "1555_sx260904154118070831086",
+          "name": "Ladies' Thin Heeled Thick Soled High Top Boots With Round Toe Fashionable Sponge Cake Boots For Autumn",
+          "price_cents": 400
+        },
+        {
+          "category": "dress",
+          "description": "gray dress",
+          "product_id": "1505_B0B9BTN5FL",
+          "name": "Kawaii Slimming Swimsuit Aesthetic Swimsuit for Women Ruffled One-Piece Swimsuit SwimsuitTeen Period Swimsuit (Pink,M)",
+          "price_cents": 2600
+        },
+        {
+          "category": "wig",
+          "description": "Long turquoise wig",
+          "product_id": "1555_sc260912084298090112205",
+          "name": "Clip-On Ponytail Extension Fashion Wig For Women, Long Hair, Large Grab Clip,High Ponytail,Multi-Color,Black,Beige, High-Layered,18 Inch Straight Hair",
+          "price_cents": 670
+        },
+        {
+          "category": "vest",
+          "description": "Gray sleeveless vest with turquoise trim",
+          "product_id": "1555_sz260904120575030281188",
+          "name": "Women's Casual & Comfortable Minimalist Camisole Top, Non-Detachable Padded, Grey Sleeveless Vest, Fitted Slim Fit Ribbed Crew Neck Backless Design",
+          "price_cents": 748
+        },
+        {
+          "category": "tie",
+          "description": "Turquoise necktie",
+          "product_id": "1505_B0CZLB4T7X",
+          "name": "Btilasif Turquoise Bolo Tie for Men Western Cowboy Celtic Knot Leather Necktie Necklace Halloween Costume Accessories",
+          "price_cents": 999
+        },
+        {
+          "category": "glove",
+          "description": "Black detached arm warmer, raised arm",
+          "product_id": "1505_B0FPWR1PKT",
+          "name": "1 Pair Black Arm Warmers for Woman Knit Fingerless Gloves Fleece Lined Arm Sleeves with Thumbhole Long Cozy Mittens for Cold Weather Outdoor Indoor Use",
+          "price_cents": 699
+        },
+        {
+          "category": "glove",
+          "description": "Black detached arm warmer, extended arm",
+          "product_id": "1505_B0DDK6MWBX",
+          "name": "GSHLLO Knitted Arm Warmers Winter Long Fingerless Gloves Arm Driving Mittens Soft Arm Socks Thumb Hole Arm Sleeves for Lady Black",
+          "price_cents": 699
+        },
+        {
+          "category": "skirt",
+          "description": "Black pleated skirt with turquoise hem",
+          "product_id": "1555_sz260710142235210575098",
+          "name": "Women's Solid Color Black Pleated Simple Casual Mid-Length Skirt Winter Spring",
+          "price_cents": 1318
+        },
+        {
+          "category": "sock",
+          "description": "Black thigh-high sock",
+          "product_id": "1505_B0HGRJT1Y7",
+          "name": "Women Black Cable Knit Thigh High Socks Over Knee Warm Knitted Socks",
+          "price_cents": 199
+        }
+      ],
+      "visual_passes": [
+        {
+          "status": "completed_with_limits",
+          "elapsed_ms": 44427,
+          "model_calls": 2,
+          "image_downloads": 7,
+          "comparison_component_ids": [
+            "0",
+            "vision_10",
+            "vision_11"
+          ],
+          "uncompared_required_component_ids": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "vision_5",
+            "vision_6",
+            "vision_7",
+            "vision_8",
+            "vision_9"
+          ],
+          "errors": [
+            {
+              "schema_fields": [
+                "axes.pattern_texture_hardware"
+              ],
+              "candidate_id": "1555_sx2411075355065879",
+              "error_type": "ValidationError",
+              "component_id": "0"
+            },
+            {
+              "schema_fields": [
+                "axes.pattern_texture_hardware"
+              ],
+              "candidate_id": "1555_sx25081336184654948",
+              "error_type": "ValidationError",
+              "component_id": "0"
+            }
+          ]
+        },
+        {
+          "status": "completed_with_limits",
+          "elapsed_ms": 40576,
+          "model_calls": 7,
+          "image_downloads": 26,
+          "comparison_component_ids": [
+            "0",
+            "vision_10",
+            "vision_11"
+          ],
+          "uncompared_required_component_ids": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "vision_5",
+            "vision_6",
+            "vision_7",
+            "vision_8",
+            "vision_9"
+          ],
+          "errors": [
+            {
+              "schema_fields": [
+                "axes.pattern_texture_hardware"
+              ],
+              "candidate_id": "1555_sx2411075355065879",
+              "error_type": "ValidationError",
+              "component_id": "0"
+            },
+            {
+              "schema_fields": [
+                "axes.pattern_texture_hardware"
+              ],
+              "candidate_id": "1555_sx25081336184654948",
+              "error_type": "ValidationError",
+              "component_id": "0"
+            },
+            {
+              "error_type": "TimeoutError",
+              "component_id": "vision_11"
+            },
+            {
+              "error_type": "TimeoutError",
+              "component_id": "vision_11"
+            }
+          ]
+        }
+      ],
+      "current_read_guard_local_replay": {
+        "feasible": false,
+        "missing_components": [
+          {
+            "component_id": "0",
+            "category": "shoe",
+            "missing_quantity": 1
+          }
+        ],
+        "subtotal_cents": 10732
+      },
+      "human_reviewed_complete_outfit": false
+    },
+    "everyday": {
+      "provider_image_search": "searched",
+      "image_stage_timings": {
+        "reference_inventory_ms": 27408,
+        "image_provider_ms": 3822
+      },
+      "retained_components": 9,
+      "original_budget_cents": 15000,
+      "recorded_subtotal_cents": 11582,
+      "recorded_feasible": true,
+      "recorded_match_status": "similar_alternatives",
+      "selected": [
+        {
+          "category": "jacket",
+          "description": "black jacket",
+          "product_id": "1555_sz251206564985710878",
+          "name": "Women's Faux Leather Crop Bomber Jacket Casual Motorcycle PU Leather Jacket",
+          "price_cents": 3500
+        },
+        {
+          "category": "pants",
+          "description": "black pants",
+          "product_id": "1555_sz260514092277343743417",
+          "name": "2026 New Loose Straight Leg Jeans For Women, Vintage Distressed Washed Design, Elegant Y2K Streetwear Style, Non-Stretch Casual Fabric, Suitable For S",
+          "price_cents": 2700
+        },
+        {
+          "category": "ring",
+          "description": "silver ring",
+          "product_id": "1505_B0H82SVKZ3",
+          "name": "Sterling Silver Post Flat Back Earrings for Men Women AAAAA+ Cubic Zirconia",
+          "price_cents": 1100
+        },
+        {
+          "category": "belt",
+          "description": "black belt",
+          "product_id": "1505_B00N5BSECM",
+          "name": "Tiger Claw Martial Arts Black Belt",
+          "price_cents": 699
+        },
+        {
+          "category": "shirt",
+          "description": "Blue-and-white striped button-up shirt",
+          "product_id": "1505_B0FL6KBFQ7",
+          "name": "Generic Men's Striped Button Casual Up Shirt",
+          "price_cents": 439
+        },
+        {
+          "category": "belt",
+          "description": "Black belt with rectangular silver buckle",
+          "product_id": "1505_B09DS6F8DM",
+          "name": "Women's Black Fashion Belt with Fixed Silver M Buckle 1.2 Wide",
+          "price_cents": 1199
+        },
+        {
+          "category": "watch",
+          "description": "Black wrist accessory on raised wrist",
+          "product_id": "1505_B0CGWZ1DPG",
+          "name": "Watch black strap 10093317 16 mm STR-300 STR-300C STR-300C-1V STR-300 STR-300C-1VVC STR-300C-1VVD STR-300C-1VVE",
+          "price_cents": 1500
+        },
+        {
+          "category": "glasses",
+          "description": "Sunglasses held in raised hand",
+          "product_id": "1505_B0GNF6WZHC",
+          "name": "A Pair of Stylish Sunglasses Fashion Accessories Sunglasses",
+          "price_cents": 172
+        },
+        {
+          "category": "earring",
+          "description": "Small stud earring, one visible",
+          "product_id": "1505_B0FLCCGRHJ",
+          "name": "Small Dainty Stud Earrings for Women Noble Jewelry for Daily Life",
+          "price_cents": 273
+        }
+      ],
+      "visual_passes": [
+        {
+          "status": "completed_with_limits",
+          "elapsed_ms": 64262,
+          "model_calls": 4,
+          "image_downloads": 13,
+          "comparison_component_ids": [
+            "1",
+            "vision_4",
+            "0"
+          ],
+          "uncompared_required_component_ids": [
+            "2",
+            "3",
+            "vision_5",
+            "vision_6",
+            "vision_7",
+            "vision_8"
+          ],
+          "errors": [
+            {
+              "schema_fields": [
+                "axes.color_placement"
+              ],
+              "component_id": "1",
+              "candidate_id": "1555_sz25082233666184228",
+              "error_type": "ValidationError"
+            }
+          ]
+        },
+        {
+          "status": "completed_with_limits",
+          "elapsed_ms": 20743,
+          "model_calls": 8,
+          "image_downloads": 24,
+          "comparison_component_ids": [
+            "1",
+            "vision_4",
+            "0"
+          ],
+          "uncompared_required_component_ids": [
+            "2",
+            "3",
+            "vision_5",
+            "vision_6",
+            "vision_7",
+            "vision_8"
+          ],
+          "errors": [
+            {
+              "schema_fields": [
+                "axes.color_placement"
+              ],
+              "component_id": "1",
+              "candidate_id": "1555_sz25082233666184228",
+              "error_type": "ValidationError"
+            },
+            {
+              "component_id": "vision_4",
+              "error_type": "TimeoutError"
+            },
+            {
+              "component_id": "vision_4",
+              "error_type": "TimeoutError"
+            },
+            {
+              "component_id": "0",
+              "error_type": "TimeoutError"
+            }
+          ]
+        }
+      ],
+      "current_read_guard_local_replay": {
+        "feasible": false,
+        "missing_components": [
+          {
+            "component_id": "2",
+            "category": "ring",
+            "missing_quantity": 1
+          }
+        ],
+        "subtotal_cents": 10482
+      },
+      "human_reviewed_complete_outfit": false
+    }
+  },
+  "observed_shared_gateway_delta_usd": 0.3206409000000008,
+  "limits": [
+    "Original reference user pair label is available; full inventories and outfit preference are not independently human-reviewed.",
+    "Two licensed upload journeys fixed provider transport failures but did not establish visual fidelity.",
+    "Observed post-upload response times are not time to a human-quality-approved outfit.",
+    "Shared-gateway spend includes this window; concurrent activity and infrastructure charges are not attributable.",
+    "Final importance ordering and listing guards have fixture/real-pool validation; full fresh end-to-end model journeys used the earlier comparison-engine commit."
+  ],
+  "final_deployment": {
+    "status": "verified",
+    "revision": "app-visual-0d526de",
+    "traffic_percent": 100,
+    "code_commit": "0d526de27ed409ec3d889e1f92b7b930c8d11d8d",
+    "rollback_revision": "app-visual-fa239fe",
+    "runtime_environment_unchanged": true,
+    "original_photo_reload_total_cents": 10802,
+    "budget_cents": 15000,
+    "fresh_final_model_journeys": false
+  }
+}

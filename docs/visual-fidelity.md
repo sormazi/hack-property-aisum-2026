@@ -1,7 +1,9 @@
 # Image-to-reference fidelity and recommendation ranking
 
 Base: main `9ed04db`; PR #7 (optional photos/inspiration) merged during implementation
-and main `849ed89` was integrated before deployment. Both photo and pieces-only
+and main `849ed89` was integrated before deployment. Main later advanced through
+PR #10 and the 107-photo Inspiration updates; final source also incorporates `14aa56f`.
+Both photo and pieces-only
 creation, Inspiration navigation and teammate tests are preserved. This branch adapts the merged recovery, quantities, bundles, ownership,
 locking, budget consent, saved looks and drawer flows; it does not replace them.
 
@@ -154,6 +156,17 @@ informs item-level candidate evaluation; it does not validate bags, jewelry, cos
 our catalog or this product. Published scores are not transferred. No Google Lens
 comparison, second independent reviewer or fine-tuning is claimed. The user reference
 is a diagnostic tuning case; held-out evaluation and broader datasets remain pending.
+
+## Final hosted outcome
+
+Normal hosted comparison selected the $12 lip shirt and $23.99 plain shoulder bag in
+an unchanged $150 basket totaling $108.02. The higher subtotal includes a $39.99 pants
+choice; those extra visual judgments remain tentative. Two licensed upload journeys
+retrieved products successfully but exposed real inventory/style failures, a fee
+listing and a ring/earring mismatch. Final guards reject those listings and downgrade
+invalid saved results rather than silently swapping items or claiming completeness.
+Final source passed 124 backend and 15 UI tests. See [exact hosted timings, costs,
+remaining failures and release status](visual-hosted-validation.md).
 
 ## Run locally
 
