@@ -129,3 +129,15 @@ SHA256 `5e8aac1c21ae73b0d041e66154549d00f6a6143a075e6ecddad7616bd8ad4c3d`
 for src/looks.py before deployment. It clears stale complete-subtotal and search-stop
 messages when a saved selection is rejected. Later report/test commits do not change
 runtime code.
+
+## Subsequent teammate integration
+
+Main advanced again to `084035a` with hologram/garment features after deployment.
+The follow-up PR includes that main via integration commit `0dedf32`; conflicts were
+resolved by preserving garment caching and root/shared HTML no-store behavior, and
+bumping asset versions. The combined checkout passes 157 backend and 15 frontend
+tests, fatal lint, JS syntax and whitespace checks. That later hologram integration
+is not included in the observed `app-visual-0d526de` deployment and was not exercised
+by the three hosted visual journeys. This distinction prevents reporting later main
+as live without evidence. The live final everyday reload shows the rejected ring
+missing at $104.82 with no stale complete-subtotal claim.

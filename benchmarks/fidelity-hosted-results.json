@@ -495,5 +495,12 @@
     "original_photo_reload_total_cents": 10802,
     "budget_cents": 15000,
     "fresh_final_model_journeys": false
+  },
+  "subsequent_main_integration": {
+    "main_commit": "084035af4cf3d57ddc87817ec09afac8f7c048ac",
+    "integration_commit": "0dedf32",
+    "backend_tests_passed": 157,
+    "frontend_tests_passed": 15,
+    "deployed": false
   }
 }
