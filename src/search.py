@@ -2,7 +2,7 @@
 
 import asyncio
 from copy import deepcopy
-from .products import detections, normalize, category_match
+from .products import detections, normalize
 from .refinement import plan_queries
 from .mcp_client import McpClient, McpError
 from .providers import AisumProvider, attach_coverage
@@ -25,21 +25,48 @@ async def call(client, name, args):
 
 
 async def image(url):
+    from .inventory import inspect_reference, build
+
     c = McpClient()
     try:
-        payload = await AisumProvider(c, call).search_image(url)
-        if len(payload.get("detections", [])) > 8:
-            raise McpError(
-                "More than eight fashion pieces were detected. Use a photo with fewer pieces.",
-                code="TOO_MANY_ITEMS",
-            )
-        return detections(payload), dict(
-            provider="aisum",
-            status="searched",
-            applied_filters=payload.get("applied_filters", {}),
-            ignored_filters=payload.get("ignored_filters", []),
-            note=payload.get("note", ""),
+        results = await asyncio.gather(
+            AisumProvider(c, call).search_image(url),
+            inspect_reference(url),
+            return_exceptions=True,
         )
+        payload, observation = results
+        if isinstance(observation, Exception):
+            observation = dict(status="unavailable", components=[])
+        if isinstance(payload, Exception):
+            if not observation.get("components"):
+                raise payload
+            groups = []
+            metadata = dict(
+                provider="aisum",
+                status="search_failed",
+                error_type=type(payload).__name__,
+            )
+        else:
+            if len(payload.get("detections", [])) > 16:
+                raise McpError(
+                    "More than sixteen detections require reference review; no complete result can be claimed.",
+                    code="TOO_MANY_ITEMS",
+                )
+            groups = detections(payload)
+            metadata = dict(
+                provider="aisum",
+                status="searched",
+                applied_filters=payload.get("applied_filters", {}),
+                ignored_filters=payload.get("ignored_filters", []),
+                note=payload.get("note", ""),
+            )
+        groups = build(groups, observation)
+        metadata["independent_inventory"] = observation
+        metadata["crop_search"] = dict(
+            status="unsupported",
+            reason="Verified image-tool schema has image_url but no crop/region argument; no crop hosting adapter is active",
+        )
+        return groups, metadata
     finally:
         await c.aclose()
 
@@ -49,126 +76,409 @@ def prepare_components(image_groups, specs=None):
     if specs is not None:
         products = [p for g in image_groups for p in g["candidates"]]
         for g in groups:
+            matching = [x for x in image_groups if x["category"] == g["category"]]
+            g["reference_detected"] = bool(matching)
+            g["reference_detection_ids"] = [x["id"] for x in matching]
+            if not matching:
+                g["reference_provenance"] = "user_requested_component"
+            if len(matching) == 1:
+                for key in [
+                    "crop",
+                    "reference_features",
+                    "reference_provenance",
+                    "reference_detection_ids",
+                    "reference_uncertainties",
+                ]:
+                    if key in matching[0] and (key != "crop" or not g.get("crop")):
+                        g[key] = deepcopy(matching[0][key])
             g["candidates"] = attach_coverage(
                 [p for p in products if type_matches(p, g["category"])], groups, g["id"]
             )[:12]
     else:
         for g in groups:
             g["candidates"] = attach_coverage(g["candidates"], groups, g["id"])
-    return groups
+    from .inventory import build
+
+    return build(groups)
 
 
-async def refine(groups, budget, occasion, intent=None, policy=None):
-    groups = deepcopy(groups)
-    c = McpClient()
-    filters = []
-    intent = intent or {}
-    policy = policy or {}
-    modern = any(g.get("_basket_v2") for g in groups)
-    try:
-        included = [g for g in groups if g["included"]]
-        eligible = [g for g in included if not g["locked"] and not g["owned"]]
-        # Normally 3 searches; pieces with no products yet (e.g. a look without a
-        # reference photo) each need one, up to 6, so none is left empty.
-        limit = max(3, min(6, sum(1 for g in eligible if not g["candidates"])))
-        targets = sorted(
-            eligible,
-            key=lambda g: (
-                -len(g.get("must_match", [])),
-                -g.get("importance", 1),
-                not not g["candidates"],
-                -min((p["price_cents"] for p in g["candidates"]), default=10**9),
-            ),
-        )[:limit]
-        search_ceiling = budget + (
-            policy.get("max_increase_cents", 0)
-            if policy.get("allow_higher_budget")
-            else 0
+def eligible_counts(groups, intent=None, policy=None):
+    from .basket import _offers
+
+    required, offers, rejected, _ = _offers(
+        enrich_groups(groups), intent or {}, policy or {}
+    )
+    return {
+        cid: len({o["key"] for o in offers if cid in o["coverage"]}) for cid in required
+    }, rejected
+
+
+def recovery_queries(group, planned, intent):
+    from .refinement import literal_query
+    import re
+
+    queries = list(dict.fromkeys(planned + [literal_query(group, intent=intent)]))
+    f = group.get("reference_features", {})
+    color = group.get("attributes", {}).get("color") or f.get("color")
+    if not color:
+        found = re.findall(
+            r"\b(red|blue|black|white|burgundy|brown|pink)\b", group["label"].lower()
         )
-        caps = (
-            residual_caps(groups, search_ceiling, intent, policy)
-            if modern
-            else residual_caps(enrich_groups(groups), budget)
+        color = found[0] if len(set(found)) == 1 else None
+    if group["category"] == "bag":
+        strap = (f.get("strap_style") or "").lower()
+        shoulder = (
+            "shoulder" in strap
+            or "underarm" in strap
+            or "shoulder" in group["label"].lower()
         )
-        plan, status = await plan_queries(
-            targets,
-            occasion,
-            intent,
-            dict(original_budget_cents=budget, residual_component_caps=caps),
+        nouns = (
+            ["shoulder bag", "small shoulder handbag", "underarm bag"]
+            if shoulder
+            else ["handbag", "bag"]
         )
-        filters.append(
-            dict(
-                refinement_model=status,
-                planner_schema="component_queries_v1",
-                budget_strategy="residual_with_remaining_minimum_reserves",
-            )
+        variants = [" ".join(v for v in [color, n] if v) for n in nouns]
+        queries = variants + queries if shoulder else queries + variants
+        if color and "burgundy" in color.lower():
+            queries += ["burgundy shoulder bag"]
+    anchors = (
+        [intent.get("character"), intent.get("version")]
+        if intent.get("confirmed")
+        else []
+    )
+    anchors += [
+        group.get("attributes", {}).get(k) for k in group.get("must_match", [])
+    ] + [group.get("subtype")]
+    out = []
+    for query in queries:
+        # Broadening optional wording never drops a confirmed hard anchor.
+        query = " ".join(
+            [str(a) for a in anchors if a and str(a).lower() not in query.lower()]
+            + [query]
+        )[:300]
+        if query not in out:
+            out.append(query)
+    return out[:4]
+
+
+async def refine(
+    groups,
+    budget,
+    occasion,
+    intent=None,
+    policy=None,
+    *,
+    target_ids=None,
+    max_calls=32,
+    time_limit=95,
+):
+    from .inventory import area
+    from .selection import select
+    import time
+
+    groups = enrich_groups(deepcopy(groups))
+    intent, policy = intent or {}, policy or {}
+    included = [g for g in groups if g["included"]]
+    counts, _ = eligible_counts(groups, intent, policy)
+    eligible = [
+        g
+        for g in included
+        if not g["locked"]
+        and not g["owned"]
+        and (target_ids is None or g["id"] in target_ids)
+    ]
+    targets = sorted(
+        eligible,
+        key=lambda g: (
+            counts.get(g["id"], 0) > 0,
+            not g.get("required", True),
+            -g.get("importance", 1),
+            -area(g.get("crop")),
+        ),
+    )
+    for g in targets:
+        g.pop("recovery_stop_reason", None)
+    ceiling = budget + (
+        policy.get("max_increase_cents", 0) if policy.get("allow_higher_budget") else 0
+    )
+    caps = residual_caps(groups, ceiling, intent, policy)
+    plan, status = await plan_queries(
+        targets,
+        occasion,
+        intent,
+        dict(original_budget_cents=budget, residual_component_caps=caps),
+    )
+    filters = [
+        dict(
+            refinement_model=status,
+            planner_schema="component_queries_v2",
+            budget_strategy="residual_with_remaining_minimum_reserves",
         )
-        provider = AisumProvider(c, call)
-        requests = [
+    ]
+    query_lists = {
+        g["id"]: recovery_queries(
+            g, [q.query for q in plan.queries if q.component_id == g["id"]], intent
+        )
+        for g in targets
+    }
+    if plan.bundle_query and targets:
+        # One bundle attempt shares the same global allowance; explicit coverage
+        # still passes each component's eligibility checks below.
+        target = next(
             (
-                g,
-                next(q.query for q in plan.queries if q.component_id == g["id"]),
-                caps.get(g["id"], budget),
-            )
-            for g in targets
-        ]
-        # One optional set search; no claimed coverage until the returned title names parts.
-        if modern and plan.bundle_query:
-            requests.append(
-                (
-                    None,
-                    plan.bundle_query,
-                    max(
-                        0,
-                        search_ceiling - fixed_purchase_cost(included),
-                    ),
-                )
-            )
-        for g, query, cap in requests:
-            quantity = g.get("quantity", 1) if g else 1
-            payload = await provider.search_text(query, max_price_cents=cap // quantity)
-            products = normalize(payload.get("results", []))
-            for p in products:
-                p["source"] = "text"
-            if modern:
-                offers = attach_coverage(products, included, g["id"] if g else None)
-                for target in included:
-                    additions = [p for p in offers if target["id"] in p["coverage"]]
-                    existing = target["candidates"]
-                    known = {(p["id"], str(p.get("coverage"))) for p in existing}
-                    merged = existing + [
+                g
+                for g in targets
+                if g["category"]
+                in {
+                    "wig",
+                    "armor",
+                    "shoulder armor",
+                    "prop",
+                    "costume bundle",
+                    "helmet",
+                }
+            ),
+            targets[0],
+        )
+        query_lists[target["id"]].insert(1, plan.bundle_query)
+    initial_missing = {g["id"] for g in targets if not counts.get(g["id"])}
+    attempts = {g["id"]: 0 for g in targets}
+    errors = {}
+    calls = 0
+    start = time.monotonic()
+    c = McpClient()
+    try:
+        provider = AisumProvider(c, call)
+        # Round-robin: every missing component gets a first attempt before any gets
+        # its second. Missing requirements precede optional/evidence upgrades.
+        for round_index in range(5):
+            for g in targets:
+                cid = g["id"]
+                if round_index >= len(query_lists[cid]):
+                    continue
+                current, _ = eligible_counts(groups, intent, policy)
+                basket = select(groups, budget, intent, policy)
+                selected_group = next(x for x in basket["groups"] if x["id"] == cid)
+                selected_product = next(
+                    (
                         p
-                        for p in additions
-                        if (p["id"], str(p.get("coverage"))) not in known
-                    ]
-                    # Retain visual and inexpensive candidates; the basket engine bounds larger pools.
-                    keep = merged[:8]
-                    for p in sorted(merged, key=lambda p: p["price_cents"]):
-                        if p not in keep:
-                            keep.append(p)
-                        if len(keep) >= 16:
-                            break
-                    target["candidates"] = keep
+                        for p in selected_group["candidates"]
+                        if p["id"] == selected_group["selected_id"]
+                    ),
+                    None,
+                )
+                from .eligibility import assess
+
+                reference_resolved = True
+                if selected_product:
+                    assessment = assess(
+                        selected_product,
+                        g,
+                        intent,
+                        policy,
+                        type_checked=bool(selected_product.get("bundle")),
+                    )
+                    reference_resolved = not any(
+                        x.startswith("reference_") for x in assessment["unknown"]
+                    ) and not any(
+                        x["attribute"].startswith("reference_")
+                        for x in assessment["deviations"]
+                    )
+                if (
+                    (round_index or (cid not in initial_missing and target_ids is None))
+                    and current.get(cid)
+                    and basket["feasible"]
+                    and reference_resolved
+                ):
+                    g["recovery_stop_reason"] = "eligible_complete_basket_found"
+                    continue
+                if calls >= max_calls or time.monotonic() - start >= time_limit:
+                    g["recovery_stop_reason"] = "search_allowance_exhausted"
+                    continue
+                # Do not spend an extra search on an already-covered minor slot while
+                # a missing required target has not had its first attempt.
+                if cid not in initial_missing and (
+                    round_index > 1
+                    or any(
+                        not current.get(x["id"]) and x.get("required", True)
+                        for x in targets
+                    )
+                ):
+                    continue
+                query = query_lists[cid][round_index]
+                cap = residual_caps(groups, ceiling, intent, policy).get(cid, ceiling)
+                quantity = g.get("quantity", 1)
+                if query == plan.bundle_query:
+                    cap = max(0, ceiling - fixed_purchase_cost(groups))
+                    quantity = 1
+                log = dict(
+                    provider="aisum",
+                    component_id=cid,
+                    category=g["category"],
+                    query=query,
+                    max_price_cents=cap // quantity,
+                    round=round_index + 1,
+                )
+                calls += 1
+                attempts[cid] += 1
+                t = time.monotonic()
+                try:
+                    payload = await asyncio.wait_for(
+                        provider.search_text(query, max_price_cents=cap // quantity),
+                        timeout=min(
+                            12, max(0.01, time_limit - (time.monotonic() - start))
+                        ),
+                    )
+                    if not isinstance(payload, dict) or not isinstance(
+                        payload.get("results", []), list
+                    ):
+                        raise McpError(
+                            "Malformed provider results", code="INVALID_RESPONSE"
+                        )
+                    products = normalize(payload.get("results", []))
+                    for p in products:
+                        p["source"] = "text"
+                    offers = attach_coverage(products, included, cid)
+                    # Rejection diagnostics are logged; only eligible additions are
+                    # retained ahead of bounded shortlist pruning.
+                    additions = []
+                    reasons = []
+                    for p in offers:
+                        a = assess(
+                            p, g, intent, policy, type_checked=bool(p.get("bundle"))
+                        )
+                        if p.get("bundle"):
+                            for covered in included:
+                                if covered["id"] in p["coverage"]:
+                                    check = assess(
+                                        p, covered, intent, policy, type_checked=True
+                                    )
+                                    if not check["eligible"]:
+                                        a = dict(
+                                            eligible=False,
+                                            reasons=a["reasons"] + check["reasons"],
+                                        )
+                        if a["eligible"]:
+                            additions.append(p)
+                        else:
+                            reasons.append(
+                                dict(product_id=p["id"], reasons=a["reasons"])
+                            )
+                    for target in included:
+                        new = [p for p in offers if target["id"] in p["coverage"]]
+                        pool = {p["id"]: p for p in target["candidates"]}
+                        for p in new:
+                            pool.setdefault(p["id"], p)
+                        valid = []
+                        invalid = []
+                        for p in pool.values():
+                            a = assess(
+                                p,
+                                target,
+                                intent,
+                                policy,
+                                type_checked=bool(p.get("bundle")),
+                            )
+                            (valid if a["eligible"] else invalid).append(p)
+                        fixed = [
+                            p
+                            for p in valid
+                            if p["id"] == target["selected_id"]
+                            and (target["locked"] or target["owned"])
+                        ]
+
+                        def evidence_order(p):
+                            a = assess(
+                                p,
+                                target,
+                                intent,
+                                policy,
+                                type_checked=bool(p.get("bundle")),
+                            )
+                            return (
+                                -len(a["matched_attributes"]),
+                                len(a["deviations"]),
+                                len(a["unknown"]),
+                                p["price_cents"],
+                            )
+
+                        valid.sort(key=evidence_order)
+                        keep = list({p["id"]: p for p in fixed + valid[:8]}.values())
+                        for p in (
+                            sorted(valid, key=lambda p: p["price_cents"]) + invalid
+                        ):
+                            if p not in keep:
+                                keep.append(p)
+                            if len(keep) >= 24:
+                                break
+                        target["candidates"] = keep
+                    errors.pop(cid, None)
+                    log.update(
+                        status="searched",
+                        raw_candidate_count=len(products),
+                        eligible_candidate_count=len(additions),
+                        rejections=reasons,
+                        applied_filters=payload.get("applied_filters", {}),
+                        ignored_filters=payload.get("ignored_filters", []),
+                    )
+                except (McpError, TimeoutError) as e:
+                    errors[cid] = type(e).__name__
+                    log.update(
+                        status="search_failed",
+                        error_type=type(e).__name__,
+                        error_code=getattr(e, "code", None),
+                    )
+                log["elapsed_ms"] = round((time.monotonic() - t) * 1000)
+                filters.append(log)
+        current, _ = eligible_counts(groups, intent, policy)
+        result = select(groups, budget, intent, policy)
+        for g in included:
+            cid = g["id"]
+            g["recovery_attempts"] = g.get("recovery_attempts", 0) + attempts.get(
+                cid, 0
+            )
+            if current.get(cid):
+                selected = next(x for x in result["groups"] if x["id"] == cid)
+                g["retrieval_state"] = (
+                    "matched"
+                    if selected.get("selected_id")
+                    and (result.get("total_cents") or 0) <= budget
+                    else "blocked_by_budget"
+                    if not result["missing_components"]
+                    or min((p["price_cents"] for p in g["candidates"]), default=0)
+                    > budget
+                    else "eligible_match_not_selected"
+                )
+            elif errors.get(cid):
+                g["retrieval_state"] = "search_failed"
+            elif attempts.get(cid) or (cid in initial_missing and g["candidates"]):
+                g["retrieval_state"] = (
+                    "candidates_rejected"
+                    if g["candidates"]
+                    or any(
+                        l.get("rejections")
+                        for l in filters
+                        if l.get("component_id") == cid
+                    )
+                    else "no_eligible_match_found"
+                )
             else:
-                new = [p for p in products if category_match(p, g["category"])]
-                merged = g["candidates"] + [
-                    p for p in new if p["id"] not in {x["id"] for x in g["candidates"]}
-                ]
-                keep = merged[:3]
-                for p in sorted(merged, key=lambda p: p["price_cents"]):
-                    if p["id"] not in {x["id"] for x in keep}:
-                        keep.append(p)
-                    if len(keep) == 6:
-                        break
-                g["candidates"] = keep
+                g["retrieval_state"] = (
+                    "detected_but_not_searched"
+                    if g.get("reference_detected", True)
+                    else "not_detected"
+                )
+            g.setdefault(
+                "recovery_stop_reason",
+                "queries_exhausted" if attempts.get(cid) else "not_targeted",
+            )
             filters.append(
                 dict(
-                    provider="aisum",
-                    status="searched",
-                    category=g["category"] if g else "costume bundle",
-                    max_price_cents=cap // quantity,
-                    applied_filters=payload.get("applied_filters", {}),
-                    ignored_filters=payload.get("ignored_filters", []),
+                    component_id=cid,
+                    status=g["retrieval_state"],
+                    stopping_reason=g["recovery_stop_reason"],
+                    attempts=attempts.get(cid, 0),
+                    eligible_count=current.get(cid, 0),
                 )
             )
         return groups, filters

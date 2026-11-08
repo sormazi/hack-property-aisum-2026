@@ -10,6 +10,7 @@ let look = null,
   seed = null,
   localReference = null,
   categories = [],
+  providerStatuses = [],
   busy = false,
   pollGeneration = 0;
 const sharedToken = location.pathname.startsWith("/shared/")
@@ -34,12 +35,14 @@ function image(url, alt) {
   n.loading = "lazy";
   n.referrerPolicy = "no-referrer";
   // Keep the layout intact: swap a broken image for a same-sized placeholder.
-  n.onerror = () => n.replaceWith(node("span", "Image unavailable", "img-missing"));
+  n.onerror = () =>
+    n.replaceWith(node("span", "Image unavailable", "img-missing"));
   return n;
 }
 let noticeTimer;
 // Toast at the bottom of the screen. `action` ({text, fn}) adds a button such as Undo.
 function message(text, isError = false, action) {
+  placeNotice();
   const n = $("notice");
   clearTimeout(noticeTimer);
   n.replaceChildren(node("span", text));
@@ -52,6 +55,7 @@ function message(text, isError = false, action) {
     );
   n.className = isError ? "notice error" : "notice";
   n.hidden = false;
+  if (isError || action) return; // Keep errors and Undo available until acted on.
   noticeTimer = setTimeout(
     () => {
       n.classList.add("leaving");
@@ -59,6 +63,12 @@ function message(text, isError = false, action) {
     },
     isError ? 12000 : action ? 7000 : 3500,
   );
+}
+function placeNotice() {
+  const parent = $("editor").open
+    ? $("editor-feedback")
+    : document.querySelector("main");
+  parent.append($("notice"));
 }
 $("notice").onclick = (e) => {
   if (e.target === $("notice")) $("notice").hidden = true;
@@ -119,11 +129,13 @@ async function api(path, body, method) {
     try {
       v = await r.json();
     } catch {}
-    throw new Error(
+    const failure = new Error(
       typeof v?.detail === "string"
         ? v.detail
         : `Request failed (${r.status}). Please try again.`,
     );
+    failure.status = r.status;
+    throw failure;
   }
   return r.status === 204 ? null : r.json();
 }
@@ -151,29 +163,72 @@ function setBusy(on) {
   busy = on;
   $("create").disabled = on;
   $("look-panel").inert = on;
+  $("editor-controls").disabled = on;
+  $("editor").setAttribute("aria-busy", String(on));
+  for (const b of $("notice").querySelectorAll("button")) b.disabled = on;
 }
 function saveState(text) {
   $("save-state").textContent = text;
+  $("editor-save-state").textContent = text;
 }
 // Every edit is saved immediately. `undo` is the PATCH body that restores the previous
 // values; when given, the confirmation toast offers an Undo button.
 async function patch(data, undo, label) {
-  if (!signed() || busy) return;
+  if (!signed()) return;
+  if (busy) {
+    render();
+    message(
+      "A save is in progress. Wait until saving finishes, then try your edit again.",
+      true,
+    );
+    return;
+  }
+  const lookId = look.id;
   setBusy(true);
   saveState("Saving…");
   try {
-    look = await api(
+    const confirmed = await api(
       "/api/looks/" + look.id,
       { revision: look.revision, ...data },
       "PATCH",
     );
+    if (!look || look.id !== lookId || !window.__auth?.user) return;
+    look = confirmed;
     render();
     saveState("All changes saved");
     if (label)
       message(label, false, undo && { text: "Undo", fn: () => patch(undo) });
   } catch (e) {
-    saveState("Not saved");
-    throw e;
+    if (!look || look.id !== lookId || !window.__auth?.user) return;
+    // Failed controls must never look persisted. A conflict reloads the server's
+    // newer revision; never replay an old draft over somebody else's changes.
+    if (e.status === 409) {
+      try {
+        look = await api("/api/looks/" + lookId);
+        render();
+        saveState("Latest saved version loaded");
+        message(
+          "Your edit was not saved: " +
+            e.message +
+            ". Review the latest saved values and try again.",
+          true,
+        );
+      } catch {
+        render();
+        saveState("Could not load latest version");
+        message(
+          "Conflict: close and reopen this look to load its latest saved version.",
+          true,
+        );
+      }
+    } else {
+      render();
+      saveState("Not saved — restored last confirmed values");
+      message(e.message || "Save failed.", true, {
+        text: "Retry",
+        fn: () => (look?.id === lookId ? patch(data, undo, label) : undefined),
+      });
+    }
   } finally {
     setBusy(false);
   }
@@ -192,6 +247,8 @@ function openEditor(id) {
   openGroup = id;
   fillEditor();
   if (!$("editor").open) $("editor").showModal();
+  placeNotice();
+  $("editor-controls").disabled = busy;
 }
 function fillEditor() {
   const g = look?.groups.find((x) => x.id === openGroup);
@@ -201,7 +258,8 @@ function fillEditor() {
     return;
   }
   $("editor-title").textContent = g.label;
-  $("editor-total").textContent = `Total ${money(look.total_cents)} of ${money(look.budget_cents)}`;
+  $("editor-total").textContent =
+    `Total ${money(look.total_cents)} of ${money(look.budget_cents)}`;
   $("editor-body").replaceChildren(section);
   // Re-rendering replaces the focused control; keep focus inside the open drawer.
   if ($("editor").open && !$("editor").contains(document.activeElement))
@@ -258,7 +316,7 @@ function render() {
   const t = $("totals");
   const spent =
     look.budget_basis === "delivered"
-      ? look.purchase_verification?.delivered_total_cents ?? look.total_cents
+      ? (look.purchase_verification?.delivered_total_cents ?? look.total_cents)
       : look.total_cents;
   const ratio = look.budget_cents ? spent / look.budget_cents : 0;
   const meter = node(
@@ -270,7 +328,14 @@ function render() {
   meter.setAttribute("aria-label", "Budget used");
   meter.setAttribute("aria-valuemin", "0");
   meter.setAttribute("aria-valuemax", "100");
-  meter.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+  meter.setAttribute(
+    "aria-valuenow",
+    String(Math.max(0, Math.min(100, Math.round(ratio * 100)))),
+  );
+  meter.setAttribute(
+    "aria-valuetext",
+    `${Math.round(ratio * 100)}% of budget${ratio > 1 ? `; ${money(spent - look.budget_cents)} over budget` : ""}`,
+  );
   const fill = node("span");
   fill.style.width = Math.min(100, ratio * 100) + "%";
   meter.append(fill);
@@ -368,10 +433,18 @@ function render() {
     }
     cat.value = g.category;
     cat.onchange = () =>
-      edit(g, { category: cat.value }, `Category changed to ${cat.value}.`).catch(error);
+      edit(
+        g,
+        { category: cat.value },
+        `Category changed to ${cat.value}.`,
+      ).catch(error);
     head.append(
       check("Include in look", g.included, (v) =>
-        edit(g, { included: v }, v ? "Piece included." : "Piece excluded from the total."),
+        edit(
+          g,
+          { included: v },
+          v ? "Piece included." : "Piece excluded from the total.",
+        ),
       ),
       cat,
     );
@@ -396,6 +469,64 @@ function render() {
     if (look.schema_version === 2) {
       const settings = node("details", null, "component-settings");
       settings.append(node("summary", "Quantity and must-match details"));
+      settings.append(
+        check("Required in complete outfit", g.required !== false, (v) =>
+          edit(g, { required: v }, "Outfit requirement saved."),
+        ),
+      );
+      const referenceLabel = document.createElement("input");
+      referenceLabel.value = g.label;
+      referenceLabel.maxLength = 160;
+      referenceLabel.setAttribute(
+        "aria-label",
+        "Reference description for " + g.label,
+      );
+      const features = {};
+      for (const key of [
+        "color",
+        "shape",
+        "proportions",
+        "strap_style",
+        "pattern",
+        "placement",
+      ]) {
+        const input = document.createElement("input");
+        input.value = g.reference_features?.[key] || "";
+        input.maxLength = 160;
+        input.placeholder = "Unknown";
+        input.setAttribute(
+          "aria-label",
+          "Reference " + key.replaceAll("_", " "),
+        );
+        features[key] = input;
+        settings.append(
+          node("label", "Observed " + key.replaceAll("_", " ")),
+          input,
+        );
+      }
+      settings.append(
+        referenceLabel,
+        button("Save reference correction", () =>
+          patch(
+            {
+              groups: [
+                {
+                  id: g.id,
+                  label: referenceLabel.value,
+                  reference_features: Object.fromEntries(
+                    Object.entries(features).map(([k, v]) => [
+                      k,
+                      v.value.trim() || null,
+                    ]),
+                  ),
+                },
+              ],
+            },
+            null,
+            "Reference correction saved. Use Search again to recover this piece.",
+          ),
+        ),
+      );
       const quantity = document.createElement("input");
       quantity.type = "number";
       quantity.min = "1";
@@ -444,23 +575,27 @@ function render() {
       }
       settings.append(
         button("Apply component details", () =>
-          patch({
-            groups: [
-              {
-                id: g.id,
-                quantity: Number(quantity.value),
-                attributes: Object.fromEntries(
-                  Object.entries(inputs).map(([k, n]) => [
-                    k,
-                    n.value.trim() || null,
-                  ]),
-                ),
-                must_match: Object.entries(musts)
-                  .filter(([k, n]) => n.checked)
-                  .map(([k]) => k),
-              },
-            ],
-          }, null, "Component details applied."),
+          patch(
+            {
+              groups: [
+                {
+                  id: g.id,
+                  quantity: Number(quantity.value),
+                  attributes: Object.fromEntries(
+                    Object.entries(inputs).map(([k, n]) => [
+                      k,
+                      n.value.trim() || null,
+                    ]),
+                  ),
+                  must_match: Object.entries(musts)
+                    .filter(([k, n]) => n.checked)
+                    .map(([k]) => k),
+                },
+              ],
+            },
+            null,
+            "Component details applied.",
+          ),
         ),
       );
       section.append(
@@ -512,7 +647,14 @@ function render() {
       );
       info.append(actions);
       section.append(card);
-      const alts = g.candidates.filter((x) => x.id !== p.id);
+      const rejected = new Set(
+        (look.rejected_candidates || [])
+          .filter((r) => r.component_id === g.id && r.reasons?.length)
+          .map((r) => r.product_id),
+      );
+      const alts = g.candidates.filter(
+        (x) => x.id !== p.id && !rejected.has(x.id),
+      );
       section.append(
         node(
           "h3",
@@ -600,6 +742,7 @@ function render() {
   $("filters").textContent = JSON.stringify(
     {
       sources: look.filters,
+      provider_access: providerStatuses,
       rejections: look.rejected_candidates || [],
       bounds: look.search_bounds,
     },
@@ -683,7 +826,7 @@ $("create-form").onsubmit = async (e) => {
         message("Uploading photo with temporary access…");
         url = (await api("/api/uploads", data)).image_url;
       }
-      if (!url && !$("pieces").childElementCount && !seed) {
+      if (!url && !$("pieces").childElementCount && !$("component-inputs").childElementCount && !seed) {
         $("pieces-box").open = true;
         throw new Error("Add a photo, or pick at least one piece you want.");
       }
@@ -725,7 +868,11 @@ $("photo").onchange = () => {
 };
 $("image-url").oninput = () => {
   if (!$("photo").files[0])
-    showPreview(/^https:\/\/\S+$/.test($("image-url").value.trim()) ? $("image-url").value.trim() : null);
+    showPreview(
+      /^https:\/\/\S+$/.test($("image-url").value.trim())
+        ? $("image-url").value.trim()
+        : null,
+    );
 };
 // Drag and drop onto the photo zone.
 const dz = $("dropzone");
@@ -752,13 +899,17 @@ dz.addEventListener("drop", (e) => {
 // Paste (Ctrl/Cmd+V) an image, or an image link, anywhere on the create screen.
 document.addEventListener("paste", (e) => {
   if ($("input-panel").hidden) return;
-  const file = [...e.clipboardData.files].find((f) => f.type.startsWith("image/"));
+  const file = [...e.clipboardData.files].find((f) =>
+    f.type.startsWith("image/"),
+  );
   if (file) {
     e.preventDefault();
     return usePhoto(file);
   }
   const text = e.clipboardData.getData("text").trim();
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(
+    document.activeElement?.tagName,
+  );
   if (!typing && /^https:\/\/\S+$/.test(text)) {
     e.preventDefault();
     $("url-details").open = true;
@@ -769,7 +920,10 @@ document.addEventListener("paste", (e) => {
 // Quick-pick chips.
 function syncBudgetChips() {
   for (const b of $("budget-chips").children)
-    b.classList.toggle("on", Number(b.dataset.value) === Number($("budget").value));
+    b.classList.toggle(
+      "on",
+      Number(b.dataset.value) === Number($("budget").value),
+    );
 }
 $("budget-chips").onclick = (e) => {
   if (!e.target.dataset.value) return;
@@ -825,14 +979,44 @@ $("share").onclick = async () => {
     error(e);
   }
 };
+// Keep Tab within the modal even when the browser would move focus to its chrome.
+$("editor").addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const controls = [
+    ...$("editor").querySelectorAll(
+      "button, input, select, textarea, a[href], [tabindex='0']",
+    ),
+  ].filter((n) => !n.matches(":disabled") && n.getClientRects().length);
+  const first = controls[0],
+    last = controls.at(-1);
+  if (!first) return;
+  if (
+    e.shiftKey &&
+    (document.activeElement === first ||
+      !$("editor").contains(document.activeElement))
+  ) {
+    e.preventDefault();
+    last.focus();
+  } else if (
+    !e.shiftKey &&
+    (document.activeElement === last ||
+      !$("editor").contains(document.activeElement))
+  ) {
+    e.preventDefault();
+    first.focus();
+  }
+});
 $("editor-close").onclick = () => $("editor").close();
 // Clicking the dimmed backdrop (the dialog element itself, outside its content) closes it.
 $("editor").onclick = (e) => {
   if (e.target === $("editor")) $("editor").close();
 };
 $("editor").onclose = () => {
+  placeNotice();
   // Return keyboard focus to the tile that opened the drawer.
-  document.querySelector(`.tile[data-id="${CSS.escape(openGroup || "")}"]`)?.focus();
+  document
+    .querySelector(`.tile[data-id="${CSS.escape(openGroup || "")}"]`)
+    ?.focus();
   openGroup = null;
 };
 $("native-share").onclick = () =>
@@ -939,6 +1123,7 @@ window.addEventListener("authchange", async ({ detail }) => {
   try {
     const c = await api("/api/capabilities");
     categories = c.categories;
+    providerStatuses = c.providers || [];
     if (look) render();
     if (!c.uploads) {
       $("photo").disabled = true;
@@ -965,7 +1150,8 @@ window.addEventListener("authchange", async ({ detail }) => {
         card.append(product(p.product).card);
         $("shared-pieces").append(card);
       }
-      $("shared-total").textContent = `${s.pieces.length} piece${s.pieces.length === 1 ? "" : "s"} · ${money(s.listed_total_cents)} listed subtotal`;
+      $("shared-total").textContent =
+        `${s.pieces.length} piece${s.pieces.length === 1 ? "" : "s"} · ${money(s.listed_total_cents)} listed subtotal`;
     }
   } catch (e) {
     error(e);
@@ -1119,7 +1305,119 @@ async function acceptBudget(proposal) {
     setBusy(false);
   }
 }
+async function recoverComponent(componentId) {
+  if (!signed() || busy) return;
+  const id = look.id;
+  setBusy(true);
+  saveState("Searching for missing pieces…");
+  try {
+    const result = await api("/api/looks/" + id + "/recover", {
+      revision: look.revision,
+      component_id: componentId,
+    });
+    if (look?.id !== id || !window.__auth?.user) return;
+    look = result;
+    render();
+    saveState("Search finished");
+    message(
+      "Search finished. Review remaining missing pieces and listing details.",
+    );
+  } catch (e) {
+    if (look?.id !== id || !window.__auth?.user) return;
+    // The search reserves a revision even when the provider fails.
+    try {
+      look = await api("/api/looks/" + id);
+    } catch {
+      /* Reopen to refresh. */
+    }
+    render();
+    saveState("Search unavailable");
+    message(
+      e.message || "Could not search. Reopen this look to refresh it.",
+      true,
+    );
+  } finally {
+    setBusy(false);
+  }
+}
+
 function showEvidence(state) {
+  const searched = [
+    ...new Set(
+      (look.filters || [])
+        .filter((f) => f.status === "searched" && f.provider)
+        .map((f) => f.provider),
+    ),
+  ];
+  state.append(
+    node(
+      "p",
+      searched.length
+        ? "Sources searched for this look: " + searched.join(", ") + "."
+        : "Source search history is unavailable for this saved look.",
+      "muted",
+    ),
+  );
+  const pending = providerStatuses
+    .filter((p) => p.status === "pending")
+    .map((p) => p.provider);
+  if (pending.length)
+    state.append(
+      node(
+        "p",
+        pending.join(", ") + ": pending approved API access; not searched.",
+        "muted",
+      ),
+    );
+  const inventoryStatus = (look.filters || []).find(
+    (f) => f.independent_inventory,
+  )?.independent_inventory?.status;
+  if (inventoryStatus)
+    state.append(
+      node(
+        "p",
+        "Independent image inventory: " +
+          inventoryStatus.replaceAll("_", " ") +
+          ". Observations need review.",
+        "muted",
+      ),
+    );
+  if (signed()) {
+    const add = node("details");
+    add.append(node("summary", "Add a missing reference piece"));
+    const type = document.createElement("select");
+    type.setAttribute("aria-label", "Missing piece type");
+    for (const c of categories) {
+      const o = document.createElement("option");
+      o.value = c;
+      o.textContent = c;
+      type.append(o);
+    }
+    const label = document.createElement("input");
+    label.maxLength = 160;
+    label.placeholder = "Describe the visible piece";
+    label.setAttribute("aria-label", "Missing piece description");
+    add.append(
+      type,
+      label,
+      button("Add required piece", () =>
+        patch(
+          {
+            add_components: [
+              {
+                id: "manual_" + Date.now(),
+                category: type.value,
+                label: label.value.trim() || type.value,
+              },
+            ],
+          },
+          null,
+          "Piece added. Use Search again to find it.",
+        ),
+      ),
+    );
+    state.append(add);
+  }
   const status = look.match_status || "similar_alternatives";
   state.append(
     node("p", "Match: " + status.replaceAll("_", " "), "status-line"),
@@ -1132,7 +1430,7 @@ function showEvidence(state) {
       "p",
       "Purchase verification: " +
         purchase.status.replaceAll("_", " ") +
-        ". Size, shipping, tax and US delivery are unconfirmed unless explicitly verified.",
+        ". Stock, size, shipping, tax and US delivery are unconfirmed unless explicitly verified.",
       "status-line",
     ),
   );
@@ -1152,8 +1450,79 @@ function showEvidence(state) {
     }
     state.append(node("p", "Basket purchase lines (counted once):"), list);
   }
-  for (const m of look.missing_components || [])
-    state.append(node("p", `Missing ${m.missing_quantity} × ${m.category}.`));
+  const explanations = {
+    not_detected: "Not detected by image search; added for reference review.",
+    detected_but_not_searched: "Detected; no recovery search attempted.",
+    search_failed: "The search provider failed or timed out.",
+    candidates_rejected:
+      "Returned listings were rejected by component or confirmed-detail checks.",
+    no_eligible_match_found: "No eligible match found in the searched sources.",
+    eligible_match_not_selected:
+      "Eligible listings found, but no compatible complete basket was found within search bounds.",
+    blocked_by_budget:
+      "Eligible listings found, but no selected basket within the current budget.",
+  };
+  for (const m of look.missing_components || []) {
+    const g = look.groups.find((g) => g.id === m.component_id);
+    state.append(
+      node(
+        "p",
+        `Missing ${m.missing_quantity} × ${m.category}. ` +
+          (explanations[g?.retrieval_state] ||
+            "Search details unavailable for this saved result."),
+      ),
+    );
+    if (g?.recovery_stop_reason)
+      state.append(
+        node(
+          "p",
+          "Search stopped: " + g.recovery_stop_reason.replaceAll("_", " "),
+          "muted",
+        ),
+      );
+    if (signed() && g)
+      state.append(
+        button("Search again for " + g.label, () => recoverComponent(g.id)),
+      );
+  }
+  if (look.reference_inventory) {
+    state.append(
+      node(
+        "p",
+        "Reference completeness is not verified. Review missing pieces and uncertain detections.",
+        "muted",
+      ),
+    );
+    for (const r of look.reference_inventory.relationships || []) {
+      const [a, b] = r.component_ids.map((id) =>
+        look.groups.find((g) => g.id === id),
+      );
+      if (!a || !b) continue;
+      state.append(
+        node(
+          "p",
+          `Review ${a.label} (${a.id}) and ${b.label} (${b.id}): nearby regions may be stacked items or repeated detections.`,
+        ),
+      );
+      if (signed())
+        state.append(
+          button("Keep these as separate items", () =>
+            patch(
+              { groups: [{ id: a.id, distinct_from: [b.id] }] },
+              null,
+              "Kept as distinct items.",
+            ),
+          ),
+          button("These show the same single item", () =>
+            patch(
+              { groups: [{ id: a.id, merge_with: b.id }] },
+              null,
+              "Confirmed as one visible item.",
+            ),
+          ),
+        );
+    }
+  }
   for (const d of look.deviations || [])
     state.append(
       node(

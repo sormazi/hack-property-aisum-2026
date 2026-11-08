@@ -21,6 +21,7 @@ from .components import (
     COMPONENT_TYPES,
     enrich_groups,
 )
+from .providers import provider_statuses
 from .looks import present_look, clone_snapshot
 from .looks import owned, apply_patch, public_snapshot
 from .store import Store
@@ -82,12 +83,27 @@ class GroupEdit(Strict):
     owned: bool | None = None
     selected_id: str | None = None
     pair_with: str | None = Field(default=None, max_length=40)
+    label: str | None = Field(default=None, min_length=1, max_length=160)
+    reference_features: dict[str, str | None] | None = None
+    required: bool | None = None
+    merge_with: str | None = None
+    distinct_from: list[str] | None = Field(default=None, max_length=16)
     quantity: int | None = Field(default=None, ge=1, le=10, strict=True)
     unit: str | None = None
     subtype: str | None = Field(default=None, max_length=60)
     importance: int | None = Field(default=None, ge=1, le=5, strict=True)
     attributes: dict[str, str | None] | None = None
     must_match: list[str] | None = Field(default=None, max_length=8)
+
+    @model_validator(mode="after")
+    def valid_reference(self):
+        if self.reference_features is not None:
+            from .inventory import Observation
+
+            self.reference_features = Observation(
+                category="unknown", label="correction", features=self.reference_features
+            ).features
+        return self
 
 
 class Edit(Strict):
@@ -98,6 +114,11 @@ class Edit(Strict):
     add_components: list[ComponentSpec] = Field(default_factory=list, max_length=16)
     character_intent: CharacterIntent | None = None
     search_policy: SearchPolicy | None = None
+
+
+class RecoveryRequest(Strict):
+    revision: int
+    component_id: str | None = Field(default=None, max_length=40)
 
 
 class BudgetConsent(Strict):
@@ -159,6 +180,7 @@ def firebase_config():
 def capabilities():
     return dict(
         uploads=bool(BUCKET),
+        providers=provider_statuses(),
         currency="USD",
         categories=COMPONENT_TYPES,
         component_attributes=[
@@ -332,6 +354,88 @@ def edit(lid: str, req: Edit, uid: str = Depends(require_user)):
         return new
 
     return present_look(store().mutate("looks", lid, update))
+
+
+@app.post("/api/looks/{lid}/recover")
+async def recover(lid: str, req: RecoveryRequest, uid: str = Depends(require_user)):
+    from . import search
+    from .selection import select
+
+    def claim(old):
+        data = owned(old, uid)
+        if (
+            data["revision"] != req.revision
+            or data.get("recovery_lease_until", 0) > time.time()
+        ):
+            raise HTTPException(
+                409, "This look changed or a search is already running. Reopen it."
+            )
+        if req.component_id and req.component_id not in {
+            g["id"] for g in data["groups"]
+        }:
+            raise HTTPException(422, "Unknown component")
+        if data.get("manual_recovery_runs", 0) >= 3:
+            raise HTTPException(
+                429, "This look's additional search allowance is exhausted."
+            )
+        data.pop("recovery_conflict", None)
+        data["manual_recovery_runs"] = data.get("manual_recovery_runs", 0) + 1
+        data["recovery_lease_until"] = time.time() + 150
+        data["revision"] += 1
+        return data
+
+    data = await run_in_threadpool(store().mutate, "looks", lid, claim)
+    try:
+        groups, logs = await search.refine(
+            data["groups"],
+            data["budget_cents"],
+            data.get("occasion", ""),
+            data.get("character_intent"),
+            data.get("search_policy"),
+            target_ids={req.component_id} if req.component_id else None,
+        )
+    except Exception:
+
+        def release(current):
+            current = owned(current, uid)
+            current["recovery_lease_until"] = 0
+            return current
+
+        await run_in_threadpool(store().mutate, "looks", lid, release)
+        raise HTTPException(
+            503, "Recovery was unavailable. Your saved selections are unchanged."
+        )
+
+    conflict = False
+
+    def finish(current):
+        nonlocal conflict
+        current = owned(current, uid)
+        if current["revision"] != data["revision"]:
+            current["recovery_lease_until"] = 0
+            conflict = True
+            return current
+        current.update(
+            select(
+                groups,
+                current["budget_cents"],
+                current.get("character_intent"),
+                current.get("search_policy"),
+            )
+        )
+        current["filters"] = (current.get("filters", []) + logs)[-200:]
+        current["recovery_lease_until"] = 0
+        current["revision"] += 1
+        current["updated_at"] = time.time()
+        return current
+
+    result = await run_in_threadpool(store().mutate, "looks", lid, finish)
+    if conflict:
+        raise HTTPException(
+            409,
+            "The look changed during recovery. Newer selections were preserved; reopen it.",
+        )
+    return present_look(result)
 
 
 @app.post("/api/looks/{lid}/budget-consent")

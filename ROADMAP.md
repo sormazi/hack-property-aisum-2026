@@ -26,3 +26,12 @@ Future work requiring verified external data:
 
 See [behavior, local setup, tests and limitations](docs/costume-search.md).
 No deployment, merge or model fine-tuning is part of this branch.
+
+Integration follow-up: preserve PR #5 UI, repair drawer save/conflict/feedback handling,
+track unknown stock, and disclose pending providers. The initial 20-reference run
+failed image downloads and still needs human-reviewed annotations; see benchmarks/README.md.
+
+Reference recovery follow-up (stacked on integration reliability): structured tentative
+inventory, bounded recovery of every missing eligible slot, reference-supported query
+variants, explicit jewelry review and saved-look retry/correction controls. See
+[implementation and real regression evaluation](docs/reference-recovery.md).

@@ -49,3 +49,15 @@ Budgets remain unchanged until the user acts; match quality and purchase verific
 are reported separately. AISUM remains the only active provider.
 See [local usage, API behavior and limitations](docs/costume-search.md) and
 [ROADMAP.md](ROADMAP.md). The tests above run offline with fixture providers.
+
+Frontend regression checks (Node >=20.19):
+
+```sh
+npm --prefix tests/frontend ci --ignore-scripts
+npm --prefix tests/frontend test
+```
+
+[Integration validation and access limits](docs/integration-validation.md) ·
+[Initial benchmark and review requirements](benchmarks/README.md)
+
+[Reference inventory, missing-piece recovery, and real bag regression evaluation](docs/reference-recovery.md)

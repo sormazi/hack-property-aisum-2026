@@ -166,7 +166,8 @@ async def advance(store, jid, uid, uploads):
     await run_in_threadpool(store.put, "jobs", jid, job)
     await run_in_threadpool(store.release, job)
     if job["stage"] == "failed":
-        await run_in_threadpool(uploads.erase, job["request"]["image_url"], uid)
+        if job["request"].get("image_url"):
+            await run_in_threadpool(uploads.erase, job["request"]["image_url"], uid)
     return job
 
 

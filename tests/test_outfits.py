@@ -595,3 +595,16 @@ class NoReferencePhoto(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(all(g["selected_id"] for g in look["groups"]))
         self.assertTrue(look["feasible"])
+
+    async def test_no_photo_failure_does_not_attempt_upload_cleanup(self):
+        from src.mcp_client import McpError
+        s = MemoryStore()
+        s.put('jobs', 'j', dict(id='j', uid='alice', request=dict(
+            budget_cents=10000, schema_version=2,
+            components=[dict(id='bag', category='bag', label='red bag')]),
+            stage='queued', lease_until=0))
+        uploads = type('Uploads', (), {'erase': AsyncMock()})()
+        with patch('src.search.prepare_components', side_effect=McpError('fixture failure')):
+            result = await advance(s, 'j', 'alice', uploads)
+        self.assertEqual(result['stage'], 'failed')
+        uploads.erase.assert_not_called()

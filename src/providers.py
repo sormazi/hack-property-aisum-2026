@@ -64,3 +64,34 @@ def attach_coverage(products, groups, slot_id=None):
             continue
         out.append(p)
     return out
+
+
+def provider_statuses():
+    return [
+        dict(
+            provider="aisum",
+            status="available",
+            note="Existing adapter; only per-look search records prove it was searched.",
+        ),
+        *[
+            dict(provider=name, status="pending", dependency=dependency)
+            for name, dependency in [
+                (
+                    "aliexpress",
+                    "Approved Affiliate/Open Platform application credentials and verified product API responses",
+                ),
+                (
+                    "ebay",
+                    "Approved developer application credentials, OAuth token and verified Browse API responses",
+                ),
+                (
+                    "taobao",
+                    "Approved Taobao Open Platform application and product API permission with verified responses",
+                ),
+                (
+                    "temu",
+                    "Approved partner product-search API access, credentials and verified responses",
+                ),
+            ]
+        ],
+    ]
