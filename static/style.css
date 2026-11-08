@@ -1,15 +1,20 @@
 /* ---------- Tokens ---------- */
 :root {
-  --bg: #f6ede2;
-  --surface: #fffaf3;
-  --surface-2: #f1e4d4;
-  --ink: #1f1914;
-  --ink-2: #4d4239;
-  --muted: #6a5d51;
-  --line: #eadccb;
-  --line-strong: #d9c5ae;
-  --accent: #a63d1b;
-  --accent-soft: #f9dccd;
+  /* Wine theme: blush / dusty rose / deep wine, with an orange splash. */
+  --bg: #f7eeee;
+  --surface: #fffafa;
+  --surface-2: #f0dfe0;
+  --ink: #4a1d26;
+  --ink-2: #6b3a43;
+  --muted: #7a5a5f;
+  --line: #ead5d7;
+  --line-strong: #d9b8bc;
+  --rose: #c48e93;
+  --wash: #efd2d5;
+  --accent: #a84a18;
+  --accent-soft: #fbe3d3;
+  --splash: #e8742c;
+  --on-splash: #2a1015;
   --ok: #2a6e4c;
   --ok-soft: #e3f2ea;
   --warn: #b7791f;
@@ -35,16 +40,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #18130f;
-    --surface: #221b15;
-    --surface-2: #2c241c;
-    --ink: #f5eee6;
-    --ink-2: #d3c7ba;
-    --muted: #a39585;
-    --line: #3a3027;
-    --line-strong: #4d4135;
-    --accent: #f07a52;
-    --accent-soft: #3a231a;
+    --bg: #1c0f12;
+    --surface: #261519;
+    --surface-2: #321c21;
+    --ink: #f7eeee;
+    --ink-2: #e0c9cc;
+    --muted: #b0959a;
+    --line: #43272d;
+    --line-strong: #5a353c;
+    --wash: #3a1a21;
+    --accent: #f08a4b;
+    --accent-soft: #3d2117;
+    --splash: #f08a4b;
+    --on-splash: #2a1015;
     --ok: #5cc38f;
     --ok-soft: #1a2e23;
     --danger: #f08070;
@@ -63,7 +71,7 @@ body {
   margin: 0;
   /* A soft, static warm wash so the page isn't flat. */
   background:
-    radial-gradient(1200px 600px at 0% 0%, var(--accent-soft), transparent 70%),
+    radial-gradient(1200px 600px at 0% 0%, var(--wash), transparent 70%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -166,6 +174,13 @@ button:disabled {
   border-color: var(--ink);
   box-shadow: var(--shadow);
   transform: translateY(-1px);
+}
+/* The orange splash: the main Create button. */
+.primary.cta,
+.primary.cta:hover:not(:disabled) {
+  background: var(--splash);
+  border-color: var(--splash);
+  color: var(--on-splash);
 }
 .ghost {
   border-color: transparent;
