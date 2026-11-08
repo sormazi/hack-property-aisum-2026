@@ -119,7 +119,9 @@ class BoundedModelConcurrency(unittest.IsolatedAsyncioTestCase):
                 release.set()
                 result, record = await task
         self.assertEqual(peak, 3)
-        self.assertEqual(record["model_calls"], 4)
+        self.assertEqual(record["model_calls"], 8)
+        self.assertEqual(record["repair_attempts"], 4)
+        self.assertEqual(record["validation_failures"], 8)
         self.assertTrue(
             all(r["status"] == "returned" for r in record["comparison_requests"])
         )

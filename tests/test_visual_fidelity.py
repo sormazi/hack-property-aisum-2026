@@ -246,6 +246,29 @@ class ImageExecution(unittest.IsolatedAsyncioTestCase):
                                     matching_details=["Same shape"],
                                     uncertain_details=[],
                                     foreground_isolated=True,
+                                    precision=dict(
+                                        status="UNKNOWN",
+                                        same_visible_region=True,
+                                        reference=dict(
+                                            garment_type="t-shirt",
+                                            visibility="adequate",
+                                        ),
+                                        candidate=dict(
+                                            garment_type="t-shirt",
+                                            visibility="adequate",
+                                        ),
+                                        checked_attributes=["type_structure"],
+                                        unknowns=["Fixture evidence only"],
+                                    ),
+                                    surface=dict(
+                                        reference="unknown",
+                                        candidate="unknown",
+                                        relation="unknown",
+                                        neckline="similar",
+                                        sleeves="unknown",
+                                        silhouette="similar",
+                                        visibility="visible_region_only",
+                                    ),
                                 )
                                 for i in ids
                             ]
@@ -457,7 +480,10 @@ class SavedListingDowngrade(unittest.TestCase):
         data["groups"][0]["recovery_stop_reason"] = "eligible_complete_basket_found"
         result = present_look(data)
         self.assertIsNone(result["minimum_cents"])
-        self.assertEqual(result["groups"][0]["recovery_stop_reason"], "saved_selection_rejected_on_review")
+        self.assertEqual(
+            result["groups"][0]["recovery_stop_reason"],
+            "saved_selection_rejected_on_review",
+        )
         self.assertFalse(result["feasible"])
         self.assertEqual(result["match_status"], "incomplete")
         self.assertIsNone(result["groups"][0]["selected_id"])

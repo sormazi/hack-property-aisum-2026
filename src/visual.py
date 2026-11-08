@@ -89,6 +89,11 @@ def comparison_schema(category):
         judgment["required"].remove(key)
     from .fidelity import UPPER
 
+    judgment["required"].append("precision")
+    judgment["properties"]["precision"] = {"$ref": "#/$defs/PrecisionEvidence"}
+    if category in UPPER:
+        judgment["required"].append("surface")
+        judgment["properties"]["surface"] = {"$ref": "#/$defs/SurfaceEvidence"}
     if category not in UPPER:
         judgment["properties"].pop("surface", None)
     fields = schema["$defs"]["ItemEvidence"]["properties"]
@@ -304,6 +309,7 @@ class VisualSession:
         self.reference_urls = {reference} if isinstance(reference, str) else set()
         self.results = {}
         self.failed = set()
+        self.contract_repairs = set()
         self.download_sem = asyncio.Semaphore(4)
         self.model_sem = asyncio.Semaphore(concurrency)
         self.telemetry = {
@@ -311,6 +317,9 @@ class VisualSession:
             "model": config.MODEL,
             "version": VERSION,
             "model_calls": 0,
+            "validation_failures": 0,
+            "repair_attempts": 0,
+            "repair_recovered_candidates": 0,
             "cache_hits": 0,
             "image_downloads": 0,
             "errors": [],
@@ -477,6 +486,7 @@ class VisualSession:
                 + ",".join(AXES)
                 + ". Schema: "
                 + json.dumps(comparison_schema(g["category"]))
+                + ' Root must be an object {"judgments": [...]}, with every supplied candidate ID exactly once. precision is non-null for every candidate; upper garments also require non-null surface evidence. Omit optional inapplicable fields or mark their evidence unknown; never invent observations to fill a required field.'
                 + " Output concisely: omit OPTIONAL ItemEvidence fields whose value would be null or the default unknown, rather than repeating not-applicable neckline/sleeve/watch fields for every object. Keep every required field, every axis, attributable observations and all critical differences. Required unknown values must remain explicitly unknown. Use short factual phrases and avoid repeating the same fact in multiple explanation arrays. A shorter answer must never turn uncertainty into MATCH.",
             },
             {
@@ -510,112 +520,150 @@ class VisualSession:
                 {"type": "text", "text": "candidate_id: " + p["id"]},
                 {"type": "image_url", "image_url": {"url": data_url(raw)}},
             ]
-        async with self.model_sem:
-            if self.is_current and not await self.is_current():
-                raise RuntimeError("Superseded visual comparison")
-            remaining = self.deadline - (time.monotonic() - self.start)
-            if remaining <= 0:
-                return out + [
-                    (p, None, "visual_allowance_exhausted") for p, _, _ in pending
-                ]
-            self.failed.update(fp for _, _, fp in pending)
-            self.telemetry["model_calls"] += 1
-            request_started = time.monotonic()
-            request_record = dict(
-                component_id=g["id"],
-                candidate_ids=[p["id"] for p, _, _ in pending],
-                status="started",
-            )
-            self.telemetry.setdefault("comparison_requests", []).append(request_record)
-            try:
-                result = await asyncio.wait_for(
-                    chat(
-                        messages,
-                        max_tokens=10000,
-                        timeout=min(self.call_seconds, remaining),
-                    ),
-                    timeout=min(self.call_seconds + 2, remaining),
+
+        async def request(messages, candidates, kind):
+            async with self.model_sem:
+                if self.is_current and not await self.is_current():
+                    raise RuntimeError("Superseded visual comparison")
+                remaining = self.deadline - (time.monotonic() - self.start)
+                if remaining <= 0:
+                    return None
+                self.failed.update(fp for _, _, fp in pending)
+                self.telemetry["model_calls"] += 1
+                if kind == "schema_repair":
+                    self.telemetry["repair_attempts"] += 1
+                request_started = time.monotonic()
+                request_record = dict(
+                    component_id=g["id"],
+                    candidate_ids=[p["id"] for p, _, _ in candidates],
+                    kind=kind,
+                    status="started",
                 )
-                request_record["status"] = "returned"
+                self.telemetry.setdefault("comparison_requests", []).append(
+                    request_record
+                )
+                try:
+                    result = await asyncio.wait_for(
+                        chat(
+                            messages,
+                            max_tokens=10000,
+                            timeout=min(self.call_seconds, remaining),
+                        ),
+                        timeout=min(self.call_seconds + 2, remaining),
+                    )
+                    request_record["status"] = "returned"
+                except Exception as error:
+                    request_record.update(
+                        status="failed", error_type=type(error).__name__
+                    )
+                    raise
+                finally:
+                    request_record["elapsed_ms"] = round(
+                        (time.monotonic() - request_started) * 1000
+                    )
+            if isinstance(result, dict) and result.get("usage"):
+                self.telemetry.setdefault("reported_token_usage", []).append(
+                    result["usage"]
+                )
+            return result, request_record
+
+        from .visual_contract import parse_comparison
+
+        accepted = {}
+        remaining_candidates = pending
+        failure_reason = "invalid_visual_schema"
+        for attempt in range(2):
+            kind = "comparison" if attempt == 0 else "schema_repair"
+            try:
+                response = await request(messages, remaining_candidates, kind)
             except Exception as error:
-                request_record.update(status="failed", error_type=type(error).__name__)
-                raise
-            finally:
-                request_record["elapsed_ms"] = round(
-                    (time.monotonic() - request_started) * 1000
-                )
-        if result.get("usage"):
-            self.telemetry.setdefault("reported_token_usage", []).append(
-                result["usage"]
-            )
-        if result.get("finish_reason") == "length":
-            raise ValueError("Truncated visual judgment")
-        text = result["message"].get("content", "").strip()
-        if text.startswith("```"):
-            text = text.split("\n", 1)[1].rsplit("```", 1)[0]
-        parsed = Envelope.model_validate_json(text)
-        byid = {j.get("candidate_id"): j for j in parsed.judgments}
-        if set(byid) != {p["id"] for p, _, _ in pending} or len(byid) != len(
-            parsed.judgments
-        ):
-            raise ValueError("Visual candidate IDs mismatch")
-        for p, _, fingerprint in pending:
-            try:
-                source_row = deepcopy(byid[p["id"]])
-                # The wire format reports each observation once. Reconstruct only
-                # display prose from those same attributed facts, never a verdict.
-                precision = source_row.get("precision")
-                precision = precision if isinstance(precision, dict) else {}
-                source_row.setdefault(
-                    "differences",
-                    [
-                        "Reference: "
-                        + d.get("reference_observation", "")
-                        + "; listing: "
-                        + d.get("candidate_observation", "")
-                        for d in precision.get("differences", [])
-                        if isinstance(d, dict)
-                    ],
-                )
-                source_row.setdefault("matching_details", [])
-                source_row.setdefault(
-                    "uncertain_details", precision.get("unknowns", [])
-                )
-                raw_axes = deepcopy(source_row.get("axes", {}))
-                if isinstance(raw_axes, dict):
-                    source_row["axes"] = {
-                        k: (
-                            "unknown"
-                            if v
-                            in {
-                                "uncertain",
-                                "not_applicable",
-                                "not_visible",
-                                "partially_visible",
-                                "partially_similar",
-                            }
-                            else v
-                        )
-                        for k, v in raw_axes.items()
-                    }
-                j = Judgment.model_validate(source_row)
-                if set(j.axes) != set(AXES):
-                    raise ValueError("Incomplete visual axes")
-            except (ValueError, TypeError) as e:
+                if not attempt or str(error) == "Superseded visual comparison":
+                    raise
                 self.telemetry["errors"].append(
-                    {
-                        "component_id": g["id"],
-                        "candidate_id": p["id"],
-                        "error_type": type(e).__name__,
-                        "schema_fields": [
-                            ".".join(map(str, x["loc"])) for x in e.errors()
-                        ]
-                        if hasattr(e, "errors")
-                        else [],
-                    }
+                    dict(
+                        component_id=g["id"],
+                        stage="schema_repair",
+                        error_type=type(error).__name__,
+                    )
                 )
-                out.append((p, None, "invalid_visual_schema"))
+                break
+            if response is None:
+                failure_reason = "visual_allowance_exhausted"
+                break
+            result, request_record = response
+            valid, issues, normalizations = parse_comparison(
+                result, g["category"], [p["id"] for p, _, _ in remaining_candidates]
+            )
+            accepted.update(valid)
+            request_record.update(
+                validation_status="invalid" if issues else "valid",
+                validation_errors=issues,
+                normalized_fields=normalizations,
+                finish_reason=result.get("finish_reason"),
+            )
+            if attempt:
+                self.telemetry["repair_recovered_candidates"] += len(valid)
+            if not issues:
+                break
+            self.telemetry["validation_failures"] += 1
+            self.telemetry.setdefault("validation_errors", []).extend(issues)
+            self.telemetry["errors"].append(
+                dict(
+                    component_id=g["id"],
+                    stage="schema_validation",
+                    error_type="ComparisonContractError",
+                    validation_errors=issues,
+                )
+            )
+            hard_rejections = {
+                e["candidate_id"]
+                for e in issues
+                if e["code"]
+                in {
+                    "match_with_critical_contradiction",
+                    "match_without_required_visible_evidence",
+                }
+            }
+            remaining_candidates = [
+                r
+                for r in pending
+                if r[0]["id"] not in accepted and r[0]["id"] not in hard_rejections
+            ]
+            if any(
+                e["code"] == "foreign_duplicate_or_invalid_candidate_ids"
+                for e in issues
+            ):
+                break
+            if not remaining_candidates or attempt or g["id"] in self.contract_repairs:
+                break
+            if self.deadline - (time.monotonic() - self.start) <= 0:
+                self.telemetry["repair_stopping_reason"] = "visual_allowance_exhausted"
+                break
+            self.contract_repairs.add(g["id"])
+            # Reassess only invalid/missing candidates against the SAME image region.
+            # Valid rows and critical-conflict judgments are never sent for repair.
+            messages = deepcopy(messages[:2])
+            messages[1]["content"] = messages[1]["content"][:2]
+            for p, raw, _ in remaining_candidates:
+                if p.get("candidate_crop"):
+                    raw = packed(raw, p["candidate_crop"])
+                messages[1]["content"] += [
+                    {"type": "text", "text": "candidate_id: " + p["id"]},
+                    {"type": "image_url", "image_url": {"url": data_url(raw)}},
+                ]
+            messages.append(
+                {
+                    "role": "user",
+                    "content": "One targeted contract repair. Previous output failed validation at: "
+                    + json.dumps(issues)
+                    + ". Return the requested judgments envelope for ONLY the supplied candidate IDs. Use the same actual images for required assessment evidence. Do not invent missing observations or hidden facts, change IDs, or convert uncertainty/conflict into MATCH. Return UNKNOWN when evidence is insufficient. No prose or markdown.",
+                }
+            )
+        for p, _, fingerprint in pending:
+            if p["id"] not in accepted:
+                out.append((p, None, failure_reason))
                 continue
+            j, raw_axes = accepted[p["id"]]
             if j.status == "assessed" and (
                 j.grade == "unassessed" or not j.foreground_isolated
             ):

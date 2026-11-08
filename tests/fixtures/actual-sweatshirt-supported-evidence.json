@@ -1,0 +1,130 @@
+{
+  "provenance": "Sanitized recorded actual-image judgment and listing metadata; not the unavailable original failed response or a new fresh run.",
+  "row": {
+    "candidate_id": "1555_sm261011112206220464703",
+    "status": "uncertain",
+    "grade": "close",
+    "differences": [
+      "Reference: Faint, illegible chest print may be present.; listing: No visible chest graphic or text."
+    ],
+    "matching_details": [],
+    "uncertain_details": [
+      "Whether the faint reference chest print is intended as a distinguishing graphic",
+      "Reference back and lower hem"
+    ],
+    "axes": {
+      "type_structure": "similar",
+      "silhouette_fit": "similar",
+      "color_placement": "similar",
+      "graphic_motif": "unknown",
+      "pattern_texture_hardware": "similar",
+      "distinctive_details": "similar"
+    },
+    "foreground_isolated": true,
+    "surface": {
+      "reference": "unknown",
+      "candidate": "plain_visible",
+      "relation": "unknown",
+      "reference_visible_text": null,
+      "candidate_visible_text": null,
+      "neckline": "similar",
+      "sleeves": "similar",
+      "silhouette": "similar",
+      "visibility": "visible_region_only"
+    },
+    "precision": {
+      "status": "UNKNOWN",
+      "same_visible_region": true,
+      "reference": {
+        "garment_type": "sweatshirt",
+        "construction": "crew_neck_tee",
+        "silhouette": "Relaxed sweatshirt silhouette",
+        "length": "Long, lower hem partly obscured",
+        "proportions": null,
+        "fit": "relaxed",
+        "neckline": "Ribbed crew neck",
+        "collar": null,
+        "sleeves": "Long sleeves with ribbed cuffs",
+        "straps": null,
+        "closures": "None visible",
+        "color": "Light gray",
+        "color_placement": "Mostly uniform light gray",
+        "graphics": "unknown",
+        "motif": "Faint chest print, illegible",
+        "graphic_placement": "Small centered chest area",
+        "graphic_scale": "Small",
+        "pattern": "None visible",
+        "texture": "Fleece-like knit",
+        "hardware": "None visible",
+        "watch_shape": "unknown",
+        "belt_style": "unknown",
+        "visibility": "partial",
+        "unknown_attributes": [
+          "Back construction",
+          "Lower hem extent",
+          "Chest print content"
+        ]
+      },
+      "candidate": {
+        "garment_type": "sweatshirt",
+        "construction": "crew_neck_tee",
+        "silhouette": "Relaxed sweatshirt silhouette",
+        "length": "Long sweatshirt body",
+        "proportions": null,
+        "fit": "relaxed",
+        "neckline": "Ribbed crew neck",
+        "collar": null,
+        "sleeves": "Long sleeves with ribbed cuffs",
+        "straps": null,
+        "closures": "None visible",
+        "color": "Light gray",
+        "color_placement": "Mostly uniform light gray",
+        "graphics": "none_visible",
+        "motif": null,
+        "graphic_placement": null,
+        "graphic_scale": null,
+        "pattern": "None visible",
+        "texture": "Fleece-like knit",
+        "hardware": "None visible",
+        "watch_shape": "unknown",
+        "belt_style": "unknown",
+        "visibility": "adequate",
+        "unknown_attributes": [
+          "Hidden lower hem"
+        ]
+      },
+      "checked_attributes": [
+        "type",
+        "crew neckline",
+        "long sleeves",
+        "rib cuffs",
+        "silhouette",
+        "fit",
+        "color placement",
+        "chest surface"
+      ],
+      "differences": [
+        {
+          "attribute": "Chest surface",
+          "severity": "unknown",
+          "visibility_basis": "observed_same_region",
+          "reference_observation": "Faint, illegible chest print may be present.",
+          "candidate_observation": "No visible chest graphic or text."
+        }
+      ],
+      "unknowns": [
+        "Whether the faint reference chest print is intended as a distinguishing graphic",
+        "Reference back and lower hem"
+      ]
+    }
+  },
+  "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+  "price_cents": 400,
+  "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg",
+  "crop": [
+    0.3198,
+    0.4185,
+    0.6674,
+    0.7632
+  ]
+}
