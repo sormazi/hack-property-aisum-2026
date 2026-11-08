@@ -5,6 +5,7 @@ import ipaddress
 import secrets
 import socket
 import time
+from typing import Literal
 from urllib.parse import urlsplit
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
 from fastapi.responses import FileResponse, Response, JSONResponse
@@ -116,6 +117,31 @@ class Edit(Strict):
 class RecoveryRequest(Strict):
     revision: int
     component_id: str | None = Field(default=None, max_length=40)
+
+
+class FidelityFeedback(Strict):
+    revision: int
+    component_id: str = Field(max_length=40)
+    product_id: str | None = Field(default=None, max_length=250)
+    compared_to: str | None = Field(default=None, max_length=250)
+    action: Literal[
+        "closer",
+        "wrong_graphic",
+        "wrong_shape",
+        "wrong_color",
+        "too_expensive",
+        "reset",
+    ]
+
+
+class VisualRequest(Strict):
+    revision: int
+    image_url: str = Field(max_length=4096)
+
+
+class BasketChoice(Strict):
+    revision: int
+    kind: Literal["closest_within_budget", "lower_cost"]
 
 
 class BudgetConsent(Strict):
@@ -350,6 +376,190 @@ def edit(lid: str, req: Edit, uid: str = Depends(require_user)):
         return new
 
     return present_look(store().mutate("looks", lid, update))
+
+
+@app.post("/api/looks/{lid}/feedback")
+def fidelity_feedback(
+    lid: str, req: FidelityFeedback, uid: str = Depends(require_user)
+):
+    from .selection import select
+
+    def update(old):
+        data = owned(old, uid)
+        if data["revision"] != req.revision:
+            raise HTTPException(409, "This look changed. Reopen it.")
+        groups = enrich_groups(data["groups"])
+        g = next((g for g in groups if g["id"] == req.component_id), None)
+        if not g:
+            raise HTTPException(422, "Unknown component")
+        ids = {p["id"] for p in g["candidates"]}
+        if req.action != "reset" and (
+            req.product_id not in ids
+            or (
+                req.action == "closer"
+                and (req.compared_to not in ids or req.compared_to == req.product_id)
+            )
+        ):
+            raise HTTPException(422, "Choose two different listings for this component")
+        scope = g.setdefault("visual_reference_key", "look:" + lid + ":" + g["id"])
+        feedback = g.get("reference_feedback", {})
+        if feedback.get("reference_key") != scope:
+            feedback = {"reference_key": scope, "pairs": [], "flags": {}}
+        if req.action == "reset":
+            feedback = {"reference_key": scope, "pairs": [], "flags": {}}
+        elif req.action == "closer":
+            feedback["pairs"] = [
+                p
+                for p in feedback["pairs"]
+                if set(p) != {req.product_id, req.compared_to}
+            ]
+            feedback["pairs"].append([req.product_id, req.compared_to])
+            feedback["pairs"] = feedback["pairs"][-40:]
+        else:
+            feedback["flags"][req.product_id] = list(
+                dict.fromkeys(feedback["flags"].get(req.product_id, []) + [req.action])
+            )
+        feedback["scope"] = "this_reference_only"
+        g["reference_feedback"] = feedback
+        data.update(
+            select(
+                groups,
+                data["budget_cents"],
+                data.get("character_intent"),
+                data.get("search_policy"),
+            )
+        )
+        data["schema_version"] = 2
+        data["revision"] += 1
+        data["updated_at"] = time.time()
+        return data
+
+    return present_look(store().mutate("looks", lid, update))
+
+
+@app.post("/api/looks/{lid}/basket-choice")
+def basket_choice(lid: str, req: BasketChoice, uid: str = Depends(require_user)):
+    from copy import deepcopy
+    from .basket import solve
+
+    def update(old):
+        data = owned(old, uid)
+        if data["revision"] != req.revision:
+            raise HTTPException(409, "This look changed. Reopen it.")
+        result = solve(
+            data["groups"],
+            data["budget_cents"],
+            data.get("character_intent"),
+            data.get("search_policy"),
+        )
+        option = next(
+            (o for o in result["basket_options"] if o["kind"] == req.kind), None
+        )
+        if not option:
+            raise HTTPException(409, "This option is no longer available.")
+        groups = deepcopy(result["groups"])
+        flags = {g["id"]: g["locked"] for g in groups}
+        for g in groups:
+            lines = [p for p in option["purchases"] if g["id"] in p["coverage"]]
+            if lines:
+                g["selected_id"] = lines[0]["product_id"]
+                g["selected_purchases"] = [
+                    dict(product_id=p["product_id"], quantity=p["quantity"])
+                    for p in lines
+                ]
+            else:
+                g["selected_id"] = None
+                g["selected_purchases"] = []
+            if lines:
+                g["locked"] = True
+        chosen = solve(
+            groups,
+            data["budget_cents"],
+            data.get("character_intent"),
+            data.get("search_policy"),
+        )
+        if not chosen["feasible"]:
+            raise HTTPException(409, "This basket is no longer feasible.")
+        for g in chosen["groups"]:
+            g["locked"] = flags[g["id"]]
+        chosen["basket_options"] = result["basket_options"]
+        data.update(chosen)
+        data["revision"] += 1
+        data["updated_at"] = time.time()
+        return data
+
+    return present_look(store().mutate("looks", lid, update))
+
+
+@app.post("/api/looks/{lid}/assess")
+async def reassess(lid: str, req: VisualRequest, uid: str = Depends(require_user)):
+    from .visual import VisualSession
+    from .selection import select
+
+    validate_reference(req.image_url, uid)
+
+    def claim(old):
+        data = owned(old, uid)
+        if (
+            data["revision"] != req.revision
+            or data.get("recovery_lease_until", 0) > time.time()
+        ):
+            raise HTTPException(409, "This look changed or a comparison is running.")
+        if data.get("visual_runs", 0) >= 3:
+            raise HTTPException(
+                429, "This look's visual comparison allowance is exhausted."
+            )
+        data["visual_runs"] = data.get("visual_runs", 0) + 1
+        data["revision"] += 1
+        data["recovery_lease_until"] = time.time() + 150
+        return data
+
+    data = await run_in_threadpool(store().mutate, "looks", lid, claim)
+    conflict = False
+    try:
+
+        async def is_current():
+            current = await run_in_threadpool(store().get, "looks", lid, uid)
+            return current["revision"] == data["revision"]
+
+        async with VisualSession(req.image_url, is_current=is_current) as session:
+            groups, logs = await session.rank(
+                data["groups"], data.get("character_intent"), data.get("search_policy")
+            )
+
+        def finish(current):
+            nonlocal conflict
+            current = owned(current, uid)
+            current["recovery_lease_until"] = 0
+            if current["revision"] != data["revision"]:
+                conflict = True
+                return current
+            current.update(
+                select(
+                    groups,
+                    current["budget_cents"],
+                    current.get("character_intent"),
+                    current.get("search_policy"),
+                )
+            )
+            current["filters"] = (current.get("filters", []) + [logs])[-200:]
+            current["revision"] += 1
+            current["updated_at"] = time.time()
+            return current
+
+        result = await run_in_threadpool(store().mutate, "looks", lid, finish)
+        if conflict:
+            raise HTTPException(409, "Newer edits were preserved. Reopen the look.")
+        return present_look(result)
+    finally:
+
+        def release(current):
+            current = owned(current, uid)
+            current["recovery_lease_until"] = 0
+            return current
+
+        await run_in_threadpool(store().mutate, "looks", lid, release)
+        await run_in_threadpool(Uploads(store()).erase, req.image_url, uid)
 
 
 @app.post("/api/looks/{lid}/recover")

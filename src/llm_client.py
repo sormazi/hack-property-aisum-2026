@@ -4,6 +4,7 @@ The gateway (LiteLLM, OpenAI-compatible) is one of the four things a team is giv
 (MCP key, LLM key, Firebase, Cloud Run). This module shows the call shape and nothing
 else: what you do with the model's answer is product design, not wiring.
 """
+
 import httpx
 
 from .config import MODEL, OPENAI_API_KEY, OPENAI_BASE_URL
@@ -17,8 +18,13 @@ class LlmError(RuntimeError):
     pass
 
 
-async def chat(messages: list[dict], tools: list[dict] | None = None,
-               model: str = MODEL, max_tokens: int | None = None, timeout: float = _TIMEOUT) -> dict:
+async def chat(
+    messages: list[dict],
+    tools: list[dict] | None = None,
+    model: str = MODEL,
+    max_tokens: int | None = None,
+    timeout: float = _TIMEOUT,
+) -> dict:
     """POST /chat/completions once and return choices[0]: {message, finish_reason}.
 
     No max_tokens on purpose. The model is a reasoning model and max_tokens caps
@@ -39,8 +45,12 @@ async def chat(messages: list[dict], tools: list[dict] | None = None,
     if r.is_error:
         # The body says which: an unknown model, a key not allowed that model, a bad
         # key, or a team budget that is used up. The status code alone does not.
-        hint = ("team budget used up — run python -m src.budget"
-                if r.status_code == 429 and "budget_exceeded" in r.text
-                else "check OPENAI_BASE_URL / OPENAI_API_KEY / MODEL")
-        raise LlmError(f"LLM gateway answered HTTP {r.status_code}: {r.text[:300]} — {hint}")
+        hint = (
+            "team budget used up — run python -m src.budget"
+            if r.status_code == 429 and "budget_exceeded" in r.text
+            else "check OPENAI_BASE_URL / OPENAI_API_KEY / MODEL"
+        )
+        raise LlmError(
+            f"LLM gateway answered HTTP {r.status_code}: {r.text[:300]} — {hint}"
+        )
     return r.json()["choices"][0]

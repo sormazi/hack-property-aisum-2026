@@ -9,6 +9,7 @@ def select(groups, budget, intent=None, policy=None):
         or any(len(g["candidates"]) > 6 for g in groups)
         or any(
             g.get("_basket_v2")
+            or any(p.get("visual") for p in g["candidates"])
             or g.get("quantity", 1) != 1
             or any(p.get("bundle") for p in g["candidates"])
             for g in groups

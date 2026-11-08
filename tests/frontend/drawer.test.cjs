@@ -330,3 +330,19 @@ test("failed recovery reloads reserved revision before next edit", async () => {
   assert.equal(h.busy(), false);
   dom.window.close();
 });
+
+test("explicit closer feedback is reference scoped and never changes budget", async()=>{
+ const {w,dom,h}=await env();
+ let request;
+ w.fetch=async(url,options)=>{request={url,body:JSON.parse(options.body)};return {ok:true,json:async()=>look(2)}};
+ const closer=Array.from(w.document.querySelectorAll("button")).find(b=>b.textContent==="Wrong graphic");
+ assert.ok(closer);closer.click();await flush();await flush();
+ assert.equal(request.url,"/api/looks/fixture/feedback");
+ assert.equal(request.body.action,"wrong_graphic");
+ assert.equal(request.body.component_id,"bag");
+ assert.equal(request.body.product_id,"p");
+ assert.equal(request.body.revision,1);
+ assert.equal(request.body.budget,undefined);
+ assert.equal(h.getLook().budget_cents,2000);
+ dom.window.close();
+});

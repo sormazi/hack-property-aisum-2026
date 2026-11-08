@@ -35,3 +35,10 @@ Reference recovery follow-up (stacked on integration reliability): structured te
 inventory, bounded recovery of every missing eligible slot, reference-supported query
 variants, explicit jewelry review and saved-look retry/correction controls. See
 [implementation and real regression evaluation](docs/reference-recovery.md).
+
+Image-comparison follow-up: actual cropped reference/candidate comparisons, ordinal
+visual evidence before title/price ranking, private bounded caching/concurrency,
+reference-specific resettable feedback and explicit basket choices. See
+[measured diagnostic failures and remaining evaluation work](docs/visual-fidelity.md).
+Independent human-reviewed everyday/cosplay inventories, held-out visual evaluation
+and robust automatic-ranking agreement remain pending; fixture passes are not accuracy.

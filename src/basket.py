@@ -4,6 +4,7 @@ from math import ceil
 import time
 from .components import enrich_groups, PurchaseEvidence
 from .eligibility import assess
+from .visual import visual_value, visual_details, feedback_value, prominence
 
 BEAM_WIDTH = 192
 PER_COMPONENT_LIMIT = 12
@@ -164,7 +165,34 @@ def _offers(groups, intent, policy):
             signature = (key, tuple(sorted(coverage.items())))
             if any(o["signature"] == signature for o in offers):
                 continue
+            visual = [(c, visual_value(p, required[c])) for c in assessments]
             quality = (
+                sum(
+                    feedback_value(p, required[c]) * prominence(required[c])
+                    for c in assessments
+                ),
+                sum(
+                    (v - 2) * prominence(required[c])
+                    for c, v in visual
+                    if v is not None
+                ),
+                sum(
+                    visual_details(p, required[c]) * prominence(required[c])
+                    for c, v in visual
+                    if v is not None
+                ),
+                sum(
+                    sum(
+                        a["purchase"].get(k) is True
+                        for k in [
+                            "stock_available",
+                            "size_available",
+                            "ships_us",
+                            "variant_verified",
+                        ]
+                    )
+                    for a in assessments.values()
+                ),
                 sum(
                     len(a["matched_attributes"]) * required[c]["importance"]
                     for c, a in assessments.items()
@@ -191,8 +219,8 @@ def _offers(groups, intent, policy):
             rows,
             key=lambda o: (
                 tuple(-v for v in o["quality"]),
-                o["order"],
                 o["product"]["price_cents"],
+                o["order"],
             ),
         )[:8]
         cheapest = sorted(rows, key=lambda o: o["product"]["price_cents"])[:4]
@@ -211,7 +239,7 @@ def _offers(groups, intent, policy):
 
 
 def _quality(lines):
-    return tuple(sum(line["offer"]["quality"][i] for line in lines) for i in range(4))
+    return tuple(sum(line["offer"]["quality"][i] for line in lines) for i in range(8))
 
 
 def _row(lines, coverage, required, policy):
@@ -385,7 +413,7 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
                 fillable,
                 key=lambda c: (
                     not required[c].get("required", True),
-                    -required[c].get("importance", 1),
+                    -prominence(required[c]),
                     sum(c in o["coverage"] for o in offers),
                 ),
             )
@@ -425,8 +453,8 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
         def rank(s):
             return (
                 tuple(-v for v in _quality(s[1])),
-                sum(l["offer"]["order"] for l in s[1]),
                 cost(s),
+                sum(l["offer"]["order"] for l in s[1]),
             )
 
         unique = {
@@ -464,8 +492,8 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
     def order(row):
         return (
             tuple(-v for v in row["quality"]),
-            sum(l["offer"]["order"] for l in row["lines"]),
             row["purchase_verification"]["item_subtotal_cents"],
+            sum(l["offer"]["order"] for l in row["lines"]),
         )
 
     inside = [r for r in completed if amount(r) is not None and amount(r) <= budget]
@@ -520,6 +548,54 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
                 )
                 if len(proposals) == 2:
                     break
+    options = []
+    if best:
+        options.append(
+            dict(
+                kind="closest_within_budget",
+                visual_assessment_status="assessed_tentative"
+                if all(
+                    visual_value(l["product"], required[c]) is not None
+                    for l in best["lines"]
+                    for c in l["offer"]["coverage"]
+                    if not l["owned"]
+                )
+                else "partial_or_unavailable",
+                **_summary(best),
+                uses_confirmed_owned=any(l["owned"] for l in best["lines"]),
+            )
+        )
+        if (
+            minimum
+            and amount(minimum) is not None
+            and amount(minimum) <= budget
+            and amount(minimum) < amount(best)
+        ):
+            diffs = []
+            for line in minimum["lines"]:
+                for cid in line["offer"]["coverage"]:
+                    preferred = next(
+                        (l for l in best["lines"] if cid in l["offer"]["coverage"]),
+                        None,
+                    )
+                    if (
+                        preferred
+                        and preferred["product"]["id"] != line["product"]["id"]
+                    ):
+                        v = line["product"].get("visual", {}).get(cid, {})
+                        diffs.append(
+                            dict(
+                                component_id=cid,
+                                product_id=line["product"]["id"],
+                                differences=v.get("differences")
+                                or [
+                                    "Visual fidelity is unassessed or not proven comparable."
+                                ],
+                            )
+                        )
+            options.append(
+                dict(kind="lower_cost", **_summary(minimum), tradeoffs=diffs)
+            )
     selected = {c: l for l in chosen["lines"] for c in l["offer"]["coverage"]}
     for g in groups:
         if not g["included"]:
@@ -545,6 +621,7 @@ def solve(groups, budget, intent=None, policy=None, beam_width=BEAM_WIDTH):
         else None,
         feasible=best is not None and bool(required),
         best_complete_option=_summary(best),
+        basket_options=options,
         provisional_complete_option=_summary(minimum) if minimum and not best else None,
         optional_budget_alternatives=proposals,
         original_budget_cents=budget,

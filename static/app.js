@@ -470,6 +470,22 @@ function render() {
           edit(g, { required: v }, "Outfit requirement saved."),
         ),
       );
+      const priority = document.createElement("select");
+      priority.setAttribute("aria-label", "Importance for " + g.label);
+      for (let i = 1; i <= 5; i++) {
+        const o = document.createElement("option");
+        o.value = i;
+        o.textContent = "Importance " + i;
+        priority.append(o);
+      }
+      priority.value = g.importance || 1;
+      priority.onchange = () =>
+        edit(
+          g,
+          { importance: Number(priority.value) },
+          "Component importance saved.",
+        );
+      settings.append(priority);
       const referenceLabel = document.createElement("input");
       referenceLabel.value = g.label;
       referenceLabel.maxLength = 160;
@@ -641,7 +657,12 @@ function render() {
           panel("input-panel");
         }),
       );
-      info.append(actions);
+      info.append(actions, visualEvidence(p, g), feedbackControls(g, p));
+      info.append(
+        button("Reset feedback for this reference", () =>
+          fidelityAction("/feedback", { component_id: g.id, action: "reset" }),
+        ),
+      );
       section.append(card);
       const rejected = new Set(
         (look.rejected_candidates || [])
@@ -675,6 +696,7 @@ function render() {
             "delta " + (diff > 0 ? "up" : diff < 0 ? "down" : ""),
           ),
         );
+        c.append(visualEvidence(alt, g), feedbackControls(g, alt, p));
         const other = look.groups.filter((x) => x.included && x.id !== g.id);
         const cost =
           other.reduce(
@@ -1288,6 +1310,134 @@ async function acceptBudget(proposal) {
     setBusy(false);
   }
 }
+async function fidelityAction(route, body) {
+  if (!signed() || busy) return;
+  const id = look.id;
+  setBusy(true);
+  saveState("Updating outfit…");
+  try {
+    const result = await api("/api/looks/" + id + route, {
+      revision: look.revision,
+      ...body,
+    });
+    if (look?.id !== id || !window.__auth?.user) return;
+    look = result;
+    render();
+    saveState("All changes saved");
+  } catch (e) {
+    if (look?.id !== id || !window.__auth?.user) return;
+    try {
+      look = await api("/api/looks/" + id);
+    } catch {}
+    render();
+    saveState("Update unavailable");
+    message(e.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+function feedbackControls(g, p, comparedTo) {
+  const controls = node("div", null, "actions");
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "Feedback for " + p.name);
+  if (comparedTo)
+    controls.append(
+      button("This is closer", () =>
+        fidelityAction("/feedback", {
+          component_id: g.id,
+          product_id: p.id,
+          compared_to: comparedTo.id,
+          action: "closer",
+        }),
+      ),
+    );
+  for (const [action, label] of [
+    ["wrong_graphic", "Wrong graphic"],
+    ["wrong_shape", "Wrong shape"],
+    ["wrong_color", "Wrong color"],
+    ["too_expensive", "Too expensive"],
+  ])
+    controls.append(
+      button(label, () =>
+        fidelityAction("/feedback", {
+          component_id: g.id,
+          product_id: p.id,
+          action,
+        }),
+      ),
+    );
+  return controls;
+}
+function visualEvidence(p, g) {
+  const v = p.visual?.[g.id];
+  const box = node("div", null, "muted");
+  if (
+    !v ||
+    v.reference_key !== g.visual_reference_key ||
+    v.image_url !== p.image_url ||
+    v.variant_id !== p.variant_id
+  ) {
+    box.append(
+      node(
+        "p",
+        "Image comparison unavailable; visual fidelity is unconfirmed.",
+      ),
+    );
+    return box;
+  }
+  box.append(
+    node(
+      "p",
+      `Image comparison: ${v.effective_grade || v.grade} · ${v.status.replaceAll("_", " ")} (tentative, not identity verification).`,
+    ),
+  );
+  for (const difference of v.differences || [])
+    box.append(node("p", difference));
+  if (v.uncertain_details?.length)
+    box.append(node("p", "Uncertain: " + v.uncertain_details.join("; ")));
+  box.append(
+    node(
+      "p",
+      "The listing image does not confirm the purchasable variant, stock or delivery.",
+    ),
+  );
+  return box;
+}
+async function compareSavedPhoto(file) {
+  if (!file || !signed() || busy) return;
+  if (file.size > 5 * 1024 * 1024)
+    return message("Choose a photo under 5 MB.", true);
+  const id = look.id;
+  setBusy(true);
+  saveState("Comparing component images…");
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const upload = await api("/api/uploads", form);
+    const result = await api("/api/looks/" + id + "/assess", {
+      revision: look.revision,
+      image_url: upload.image_url,
+    });
+    if (look?.id !== id || !window.__auth?.user) return;
+    look = result;
+    render();
+    saveState("Comparison finished");
+    message(
+      "Compared retained candidates. Review visible differences and uncertain details.",
+    );
+  } catch (e) {
+    if (look?.id !== id || !window.__auth?.user) return;
+    try {
+      look = await api("/api/looks/" + id);
+    } catch {}
+    render();
+    saveState("Comparison unavailable");
+    message(e.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
 async function recoverComponent(componentId) {
   if (!signed() || busy) return;
   const id = look.id;
@@ -1352,6 +1502,56 @@ function showEvidence(state) {
         "muted",
       ),
     );
+  if (signed()) {
+    const upload = document.createElement("input");
+    upload.type = "file";
+    upload.accept = "image/jpeg,image/png";
+    upload.setAttribute(
+      "aria-label",
+      "Recompare candidates with reference photo",
+    );
+    upload.onchange = () => compareSavedPhoto(upload.files[0]);
+    state.append(
+      node(
+        "p",
+        "Recompare retained candidates with your reference photo. The temporary upload is deleted after comparison.",
+      ),
+      upload,
+    );
+  }
+  for (const option of look.basket_options || []) {
+    const title =
+      option.kind === "lower_cost"
+        ? "Lower-cost alternative"
+        : option.visual_assessment_status === "assessed_tentative"
+          ? "Closest assessed alternative within budget"
+          : "Best retained basket; some image comparisons unavailable";
+    state.append(
+      node(
+        "p",
+        title +
+          ": " +
+          money(option.purchase_verification.item_subtotal_cents) +
+          (option.uses_confirmed_owned
+            ? " · uses your confirmed owned pieces"
+            : ""),
+      ),
+    );
+    for (const t of option.tradeoffs || [])
+      state.append(
+        node(
+          "p",
+          `Component ${t.component_id}: ${t.differences.join("; ")}`,
+          "muted",
+        ),
+      );
+    if (signed())
+      state.append(
+        button("Use " + title.toLowerCase(), () =>
+          fidelityAction("/basket-choice", { kind: option.kind }),
+        ),
+      );
+  }
   const inventoryStatus = (look.filters || []).find(
     (f) => f.independent_inventory,
   )?.independent_inventory?.status;
