@@ -118,7 +118,9 @@ async def run(
     # Preserve old saved data and photo-free requests; locks/ownership remain fixed.
     if request.get("image_url"):
         for g in groups:
-            g["reference_match_required"] = True
+            # Demo fixture picks (src/demo.py) were reviewed by a person.
+            if g.get("reference_provenance") != "demo_fixture":
+                g["reference_match_required"] = True
     matching_mode = request.get("matching_mode", "RECREATE_REFERENCE")
     requested_context = request.get("occasion", "")
     occasion = requested_context if matching_mode == "ADAPT_TO_OCCASION" else ""
