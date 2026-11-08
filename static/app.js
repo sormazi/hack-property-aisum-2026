@@ -476,17 +476,25 @@ function render() {
       );
       const priority = document.createElement("select");
       priority.setAttribute("aria-label", "Importance for " + g.label);
+      const automatic = node("option", "Automatic priority");
+      automatic.value = "auto";
+      priority.append(automatic);
       for (let i = 1; i <= 5; i++) {
         const o = document.createElement("option");
         o.value = i;
         o.textContent = "Importance " + i;
         priority.append(o);
       }
-      priority.value = g.importance || 1;
+      priority.value = g.importance_override ? g.importance || 1 : "auto";
       priority.onchange = () =>
         edit(
           g,
-          { importance: Number(priority.value) },
+          priority.value === "auto"
+            ? { automatic_importance: true }
+            : {
+                importance: Number(priority.value),
+                automatic_importance: false,
+              },
           "Component importance saved.",
         );
       settings.append(priority);

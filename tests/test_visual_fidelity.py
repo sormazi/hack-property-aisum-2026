@@ -501,3 +501,25 @@ class PartialSavedQuantity(unittest.TestCase):
         self.assertEqual(result["missing_components"][0]["missing_quantity"], 1)
         self.assertEqual(result["total_cents"], 900)
         self.assertFalse(result["feasible"])
+
+
+class ProminencePriority(unittest.TestCase):
+    def test_large_costume_wig_precedes_small_shoe_and_override_can_reduce_it(self):
+        from src.visual import prominence, region_area
+
+        wig = group("wig", "wig", crop=[0.05, 0.11, 0.47, 0.97])
+        shoe = group("shoe", "shoe", crop=[0.47, 0.81, 0.74, 1.0])
+        self.assertGreater(prominence(wig), prominence(shoe))
+        wig.update(importance_override=True, importance=1)
+        self.assertEqual(prominence(wig), 1)
+        from src.main import Edit
+        from src.looks import apply_patch
+
+        d = saved([wig])
+        d = apply_patch(
+            d,
+            Edit(revision=1, groups=[dict(id="wig", automatic_importance=True)]),
+            "alice",
+        )
+        self.assertFalse(d["groups"][0]["importance_override"])
+        self.assertGreater(prominence(d["groups"][0]), 1)

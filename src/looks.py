@@ -37,6 +37,7 @@ def apply_patch(look, req, uid):
                     "unit",
                     "subtype",
                     "importance",
+                    "automatic_importance",
                     "attributes",
                     "must_match",
                     "pair_with",
@@ -211,6 +212,8 @@ def apply_patch(look, req, uid):
                     g[key] = getattr(edit, key)
                     if key == "importance":
                         g["importance_override"] = True
+            if edit.automatic_importance is not None:
+                g["importance_override"] = not edit.automatic_importance
             if edit.attributes is not None:
                 g["attributes"].update(edit.attributes)
             spec = ComponentSpec.model_validate(
@@ -283,6 +286,7 @@ def apply_patch(look, req, uid):
                     "unit",
                     "subtype",
                     "importance",
+                    "automatic_importance",
                     "attributes",
                     "must_match",
                     "pair_with",

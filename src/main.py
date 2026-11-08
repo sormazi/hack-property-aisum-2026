@@ -93,6 +93,7 @@ class GroupEdit(Strict):
     unit: str | None = None
     subtype: str | None = Field(default=None, max_length=60)
     importance: int | None = Field(default=None, ge=1, le=5, strict=True)
+    automatic_importance: bool | None = None
     attributes: dict[str, str | None] | None = None
     must_match: list[str] | None = Field(default=None, max_length=8)
 
