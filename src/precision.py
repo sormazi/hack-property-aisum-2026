@@ -432,6 +432,7 @@ def contract(
     mode = policy_mode(policy)
     assessments = selected_assessments(result)
     whole = whole_gate(result, assessments, review)
+    would_recommend = whole["recommended"]
     if mode != "enforce":
         whole["recommended"] = False
         whole["reason"] = (
@@ -473,6 +474,7 @@ def contract(
         sources_searched=searched,
         sources_attempted=attempted,
         policy_version=POLICY_VERSION,
+        would_recommend=would_recommend,
         policy_mode=mode,
         matching_mode=matching_mode,
         inventory=dict(

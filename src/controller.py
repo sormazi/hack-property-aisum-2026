@@ -327,6 +327,12 @@ async def run(
             )
             from .precision import contract, policy_mode, review_scope
 
+            strict = (
+                select(groups, budget, intent, policy, precision_policy="enforce")
+                if policy_mode() == "shadow"
+                else None
+            )
+            review_candidate = strict if strict is not None else result
             whole_started = time.monotonic()
             await publish(
                 "whole_outfit_review",
@@ -335,11 +341,11 @@ async def run(
                 reason="checking_selected_combination",
             )
             whole_review = None
-            if hasattr(session, "review_outfit"):
+            if policy_mode() != "off" and hasattr(session, "review_outfit"):
                 try:
                     whole_review = await asyncio.wait_for(
                         session.review_outfit(
-                            result,
+                            review_candidate,
                             matching_mode=matching_mode,
                             occasion=requested_context,
                         ),
@@ -365,18 +371,24 @@ async def run(
                 budget,
                 matching_mode=matching_mode,
                 occasion=requested_context,
-                review=whole_review,
+                review=whole_review
+                if review_scope(
+                    review_candidate["groups"], matching_mode, requested_context
+                )
+                == review_scope(result["groups"], matching_mode, requested_context)
+                else None,
                 search_records=job.get("filters", []) + logs,
             )
-            if policy_mode() == "shadow":
-                strict = select(
-                    groups, budget, intent, policy, precision_policy="enforce"
+            if strict is not None:
+                result["precision_shadow_review_scope"] = review_scope(
+                    strict["groups"], matching_mode, requested_context
                 )
                 result["precision_shadow"] = contract(
                     strict,
                     budget,
                     matching_mode=matching_mode,
                     occasion=requested_context,
+                    review=whole_review,
                     policy="shadow",
                     search_records=job.get("filters", []) + logs,
                 )

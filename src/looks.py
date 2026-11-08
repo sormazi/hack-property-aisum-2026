@@ -612,7 +612,7 @@ def present_look(look):
             else "suitable_retained_result",
         )
 
-    from .precision import contract, review_scope
+    from .precision import contract, review_scope, policy_mode
 
     prior = look.get("precision_quality", {})
     review = (
@@ -632,6 +632,36 @@ def present_look(look):
         occasion=look.get("occasion", ""),
         review=review,
     )
+    if policy_mode() == "shadow":
+        from .selection import select
+
+        strict = select(
+            look["groups"],
+            look["budget_cents"],
+            look.get("character_intent"),
+            look.get("search_policy"),
+            precision_policy="enforce",
+        )
+        prior_shadow = look.get("precision_shadow", {})
+        shadow_review = (
+            prior_shadow.get("whole_outfit", {}).get("review")
+            if look.get("precision_shadow_review_scope")
+            == review_scope(
+                strict["groups"],
+                look.get("matching_mode", "RECREATE_REFERENCE"),
+                look.get("occasion", ""),
+            )
+            else None
+        )
+        look["precision_shadow"] = contract(
+            strict,
+            look["budget_cents"],
+            matching_mode=look.get("matching_mode", "RECREATE_REFERENCE"),
+            occasion=look.get("occasion", ""),
+            review=shadow_review,
+            policy="shadow",
+            search_records=look.get("filters", []),
+        )
     if (
         not look["precision_quality"]["whole_outfit"]["recommended"]
         and look["match_status"] == "similar_alternatives"

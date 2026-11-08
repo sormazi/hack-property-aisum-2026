@@ -731,9 +731,9 @@ class VisualSession:
                                         "text": json.dumps(
                                             dict(
                                                 matching_mode=matching_mode,
-                                                user_context=occasion
-                                                if matching_mode == "ADAPT_TO_OCCASION"
-                                                else None,
+                                                user_context=occasion,
+                                                adaptation_permitted=matching_mode
+                                                == "ADAPT_TO_OCCASION",
                                             )
                                         ),
                                     }
