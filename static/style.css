@@ -1679,7 +1679,7 @@ footer a {
   margin: 0 0 20px;
 }
 .inspo-grid {
-  columns: 4 220px;
+  columns: 3 300px;
   column-gap: 16px;
 }
 .inspo-card {
