@@ -27,7 +27,7 @@ from .store import Store
 from .uploads import Uploads, MAX_BYTES, BUCKET
 from .garments import fetch as fetch_garment, validate_public_url
 
-app = FastAPI(title="Outfit looks")
+app = FastAPI(title="the fit.")
 app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static")
 
 
