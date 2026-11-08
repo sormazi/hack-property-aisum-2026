@@ -50,11 +50,9 @@ class LoadingContractTests(unittest.TestCase):
         self.assertEqual(data["budget_cents"], 15000)
         self.assertTrue(data["has_reference"])
         self.assertEqual(data["progress_revision"], 12)
-        self.assertEqual(data["reference_components"][0]["crop"], [0.1, 0.2, 0.3, 0.6])
-        self.assertIn(
-            "Exact strap construction unknown",
-            data["reference_components"][0]["uncertainties"],
-        )
+        self.assertNotIn("reference_components", data)
+        self.assertNotIn("reference_relationships", data)
+        self.assertEqual(self.job()["groups"][0]["crop"], [0.1, 0.2, 0.3, 0.6])
         self.assertFalse(data["live_corrections_supported"])
         self.assertFalse(data["provisional_candidates_available"])
         import json
@@ -76,7 +74,7 @@ class LoadingContractTests(unittest.TestCase):
         job = self.job()
         job.pop("groups")
         job["stage"] = "queued"
-        self.assertEqual(view(job)["reference_components"], [])
+        self.assertNotIn("reference_components", view(job))
         self.assertEqual(view(job)["requested_components"][0]["category"], "bag")
         job.update(stage="failed", error="Provider timed out", code="TIMEOUT")
         result = view(job)

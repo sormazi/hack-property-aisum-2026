@@ -23,13 +23,12 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="/static/style.css?v=tf-logo-1" />
-    <script type="module" src="/static/hologram-slots.js?v=tf-logo-1"></script>
-    <script type="module" src="/static/hologram.js?v=tf-logo-1"></script>
-    <script type="module" src="/static/auth.js?v=tf-logo-1"></script>
-    <script defer src="/static/inspo.js?v=tf-logo-1"></script>
-    <script defer src="/static/loading.js?v=tf-logo-1"></script>
-    <script defer src="/static/app.js?v=tf-logo-1"></script>
+    <link rel="stylesheet" href="/static/style.css?v=tf-sweater-1" />
+    <script type="module" src="/static/hologram-slots.js?v=tf-sweater-1"></script>
+    <script type="module" src="/static/hologram.js?v=tf-sweater-1"></script>
+    <script type="module" src="/static/auth.js?v=tf-sweater-1"></script>
+    <script defer src="/static/inspo.js?v=tf-sweater-1"></script>
+    <script defer src="/static/app.js?v=tf-sweater-1"></script>
   </head>
   <body>
     <header>
@@ -334,27 +333,21 @@
               <p id="search-elapsed" class="muted" aria-live="off"></p>
             </div>
             <ol class="steps" id="steps" aria-label="Search stages">
-              <li data-step="queued">Queued</li>
-              <li data-step="searching">Reference inventory</li>
-              <li data-step="selecting">Candidate comparison</li>
-              <li data-step="refining">Recovery &amp; budget</li>
+              <li data-step="queued">Identify pieces</li>
+              <li data-step="searching">Find candidates</li>
+              <li data-step="selecting">Compare details</li>
+              <li data-step="refining">Check budget</li>
             </ol>
             <p id="search-dependency" class="muted">
-              Each stage advances when this page requests it. A request already
-              sent may finish after you leave; later stages need you to return.
-              Closing this tab is not a cancellation.
+              Keep this tab open while we search. You can leave and resume here;
+              leaving does not cancel a request already sent.
             </p>
-            <div id="loading-breakdown"></div>
+
             <div id="search-problem" class="search-problem" hidden>
               <h3 id="search-problem-title"></h3>
               <p id="search-problem-text"></p>
               <button id="retry-search" type="button">Resume saved job</button>
             </div>
-            <p id="waiting-priority" class="waiting-priority">
-              Which detail matters most? You can save a piece or graphic
-              priority once the result is ready. Live job corrections are not
-              supported.
-            </p>
           </div>
         </div>
       </section>
@@ -389,7 +382,7 @@
             until you create a new snapshot.
           </p>
         </div>
-        <div id="result-breakdown"></div>
+
         <div class="look-layout">
           <aside class="panel reference">
             <div id="totals" aria-live="polite"></div>
@@ -418,10 +411,6 @@
               Similar alternatives, not confirmed exact matches. Check size,
               fit, stock, materials, shipping, and taxes at the store.
             </p>
-            <details>
-              <summary>Search details</summary>
-              <pre id="filters"></pre>
-            </details>
           </div>
           <aside
             class="panel hologram-panel"

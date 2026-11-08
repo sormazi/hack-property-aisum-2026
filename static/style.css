@@ -2548,3 +2548,83 @@ footer a {
   font-size: 19px;
   letter-spacing: 0.01em;
 }
+
+/* Quiet editorial progress: reserve status space, with no simulated animation. */
+#progress .search-status {
+  min-height: 88px;
+}
+#progress .search-reference {
+  background: var(--surface);
+  box-shadow: none;
+  border: 0;
+}
+#progress .search-budget strong {
+  font-family: var(--sans, Inter, sans-serif);
+  font-size: 26px;
+}
+#progress .search-header h2 {
+  font-family: var(--sans, Inter, sans-serif);
+  font-size: clamp(26px, 4vw, 36px);
+}
+#progress .steps li {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+#leave-search {
+  min-height: 44px;
+}
+@media (max-width: 650px) {
+  #progress .search-reference {
+    padding: 10px 0;
+  }
+}
+body:has(#progress:not([hidden])) {
+  --bg: #f8f5ef;
+  --surface: #fffdf8;
+  --surface-2: #f1ede5;
+  --ink: #282725;
+  --ink-2: #45423d;
+  --muted: #625e57;
+  --line: #ded9d0;
+  background: var(--bg);
+}
+body:has(#progress:not([hidden])) header nav button {
+  font-family: Inter, sans-serif;
+  min-height: 44px;
+}
+@media (prefers-color-scheme: dark) {
+  body:has(#progress:not([hidden])) {
+    --bg: #191817;
+    --surface: #22211f;
+    --surface-2: #302e2b;
+    --ink: #f8f5ef;
+    --ink-2: #e3ded5;
+    --muted: #bdb7ad;
+    --line: #49453f;
+  }
+}
+@media (max-width: 650px) {
+  body:has(#progress:not([hidden])) header nav button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+body:has(#progress:not([hidden])) header nav button {
+  min-width: 44px;
+  font-size: 14px;
+}
+@media (max-width: 650px) {
+  body:has(#progress:not([hidden])) header nav {
+    gap: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  body:has(#progress:not([hidden])) header nav button {
+    font-size: 12px;
+  }
+  body:has(#progress:not([hidden])) .brand {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

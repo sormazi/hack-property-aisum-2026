@@ -1,5 +1,7 @@
 """Bounded AISUM coordination through the provider adapter; no merchant integrations."""
 
+import re
+
 import asyncio
 from copy import deepcopy
 from .products import detections, main_detections, normalize
@@ -195,6 +197,18 @@ def recovery_queries(group, planned, intent):
             r"\b(red|blue|black|white|burgundy|brown|pink)\b", group["label"].lower()
         )
         color = found[0] if len(set(found)) == 1 else None
+    if group["category"] == "sweater":
+        # Use independently observed construction, never candidate listing prose.
+        shape = f.get("shape") or ""
+        texture = f.get("pattern") or ""
+        construction = " ".join(str(v) for v in [color, shape, texture] if v)
+        synonym = "zip cardigan" if "zip" in shape.lower() else "knit pullover"
+        queries = [construction + " sweater", construction + " " + synonym] + [
+            query
+            if construction.lower() in query.lower()
+            else construction + " " + query
+            for query in queries
+        ]
     if group["category"] == "bag":
         strap = (f.get("strap_style") or "").lower()
         shoulder = (
@@ -529,6 +543,12 @@ async def refine(
                                 -len(a["matched_attributes"]),
                                 len(a["deviations"]),
                                 len(a["unknown"]),
+                                -len(
+                                    set(re.findall(r"[a-z]+", query.lower()))
+                                    & set(
+                                        re.findall(r"[a-z]+", p.get("name", "").lower())
+                                    )
+                                ),
                                 p["price_cents"],
                             )
 

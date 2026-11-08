@@ -4,7 +4,7 @@ from math import ceil
 import time
 from .components import enrich_groups, PurchaseEvidence
 from .eligibility import assess
-from .visual import visual_value, visual_details, feedback_value, prominence
+from .visual import visual_value, visual_details, feedback_value, prominence, defining
 
 BEAM_WIDTH = 192
 PER_COMPONENT_LIMIT = 12
@@ -185,7 +185,9 @@ def _offers(groups, intent, policy, *, require_fidelity=True, precision_policy=N
                             == "user_requested_component"
                             and not required[cid].get("crop")
                         )
-                        if policy_mode(precision_policy) == "enforce" and not text_only:
+                        if required[cid].get("reference_match_required") or (
+                            policy_mode(precision_policy) == "enforce" and not text_only
+                        ):
                             decision = component(p, required[cid])
                             if decision["status"] != "MATCH":
                                 reason.append(
@@ -328,6 +330,11 @@ def _row(lines, coverage, required, policy):
         if identity
         else "similar_alternatives",
         quality=_quality(lines),
+        defining_covered=sum(
+            n
+            for c, n in coverage.items()
+            if required[c].get("required", True) and defining(required[c])
+        ),
         covered=sum(n * required[c].get("importance", 1) for c, n in coverage.items()),
     )
 
@@ -449,12 +456,20 @@ def solve(
             fixed_missing += [
                 g["id"] for g in required.values() if g["selected_id"] == pid
             ]
+    reserved_locked_cents = sum(
+        line["new_purchase_cents"]
+        for line in _fixed_purchase_lines(groups, required)
+        if line["listing_key"] not in {_key(line["product"]) for line in lines}
+    )
     states = [(coverage, lines, used)]
     completed = []
     partials = []
+    reference_recreation = any(g.get("reference_match_required") for g in groups)
     for _ in range(sum(g["quantity"] for g in required.values()) + 1):
         next_states = []
         for cov, ls, keys in states:
+            if reference_recreation:
+                partials.append(_row(ls, cov, required, policy))
             missing = [c for c, g in required.items() if cov.get(c, 0) < g["quantity"]]
             mandatory_missing = [
                 c for c in missing if required[c].get("required", True)
@@ -478,6 +493,7 @@ def solve(
                 fillable,
                 key=lambda c: (
                     not required[c].get("required", True),
+                    not defining(required[c]),
                     -prominence(required[c]),
                     sum(c in o["coverage"] for o in offers),
                 ),
@@ -547,11 +563,13 @@ def solve(
         )
 
     def amount(row):
+        if policy.get("budget_basis") == "delivered" and reserved_locked_cents:
+            return None
         v = row["purchase_verification"]
         return (
             v["delivered_total_cents"]
             if policy.get("budget_basis") == "delivered"
-            else v["item_subtotal_cents"]
+            else v["item_subtotal_cents"] + reserved_locked_cents
         )
 
     def order(row):
@@ -568,10 +586,21 @@ def solve(
         if completed
         else None
     )
+    if reference_recreation:
+        partials = [
+            r for r in partials if amount(r) is not None and amount(r) <= budget
+        ]
     partial = (
-        min(partials, key=lambda r: (-r["covered"], *order(r))) if partials else None
+        min(partials, key=lambda r: (-r["defining_covered"], -r["covered"], *order(r)))
+        if partials
+        else None
     )
-    chosen = best or minimum or partial or _row([], {}, required, policy)
+    chosen = (
+        (best or partial or minimum)
+        if reference_recreation
+        else (best or minimum or partial)
+    )
+    chosen = chosen or _row([], {}, required, policy)
     proposals = []
     if policy.get("allow_higher_budget") and policy.get("max_increase_cents", 0) > 0:
         baseline = best or partial
@@ -683,8 +712,17 @@ def solve(
         if line and all(p["id"] != line["product"]["id"] for p in g["candidates"]):
             g["candidates"].append(line["product"])
     summary = _summary(chosen)
+    if reserved_locked_cents:
+        summary["match_status"] = "unverified_partial"
+        summary["purchase_verification"].update(
+            status="incomplete_basket", delivered_total_cents=None
+        )
+        summary["purchase_verification"]["unknown_fields"].append(
+            "unresolved_locked_purchase_verification"
+        )
     return dict(
         groups=groups,
+        reserved_locked_cents=reserved_locked_cents,
         total_cents=chosen["purchase_verification"]["item_subtotal_cents"]
         if chosen["lines"] or not required
         else None,
@@ -726,9 +764,17 @@ def _fixed_purchase_lines(groups, required):
     for g in groups:
         if not g["included"] or not (g["owned"] or g["locked"]):
             continue
-        selections = g.get("selected_purchases") or [
-            dict(product_id=g["selected_id"], quantity=None)
-        ]
+        pending = g.get("unresolved_user_selection", {})
+        selections = (
+            g.get("selected_purchases")
+            or pending.get("selected_purchases")
+            or [
+                dict(
+                    product_id=g.get("selected_id") or pending.get("selected_id"),
+                    quantity=None,
+                )
+            ]
+        )
         for selection in selections:
             p = next(
                 (p for p in g["candidates"] if p["id"] == selection["product_id"]), None
@@ -747,6 +793,7 @@ def _fixed_purchase_lines(groups, required):
                 ceil(required[c]["quantity"] / n) for c, n in cov.items()
             )
             fixed_lines[_key(p)] = dict(
+                listing_key=_key(p),
                 product_id=p["id"],
                 new_purchase_cents=0 if g["owned"] else p["price_cents"] * qty,
                 coverage=cov,

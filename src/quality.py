@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import Field
 from .components import StrictModel, enrich_groups
 from .basket import _offers
-from .visual import visual_value, prominence
+from .visual import visual_value, prominence, defining
 
 Action = Literal[
     "REJECT_INVALID",
@@ -133,7 +133,11 @@ def evaluate(
         from .precision import component, policy_mode
 
         precision = component(p, g)
-        precision_active = bool(v.get("precision")) or policy_mode() == "enforce"
+        precision_active = (
+            bool(v.get("precision"))
+            or policy_mode() == "enforce"
+            or g.get("reference_match_required", False)
+        )
         action, reason, unresolved = "STOP", "suitable_retained_result", False
         if (
             (g["locked"] or g["owned"])
@@ -175,6 +179,20 @@ def evaluate(
             action, reason, unresolved = (
                 "OPTIMIZE_BASKET",
                 "better_retained_candidate_available",
+                True,
+            )
+        elif (
+            not useful
+            and g.get("crop")
+            and any(
+                visual_value(candidate, g) is None
+                and not candidate.get("visual_unavailable", {}).get(cid)
+                for candidate in pool.values()
+            )
+        ):
+            action, reason, unresolved = (
+                "RERANK",
+                "compare_unassessed_retained_candidates",
                 True,
             )
         elif precision_active and precision["status"] == "CONTRADICTION":
@@ -277,7 +295,7 @@ def evaluate(
 
 def priority(g, assessment):
     return (
-        not (assessment["required"] and assessment["eligible_candidate_count"] == 0),
+        not (assessment["required"] and defining(g)),
         not assessment["required"],
         not bool(g.get("must_match") or g.get("reference_feedback")),
         -prominence(g),

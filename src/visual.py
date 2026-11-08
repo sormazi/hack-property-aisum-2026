@@ -200,6 +200,37 @@ def region_area(g):
     return (box[2] - box[0]) * (box[3] - box[1]) if box else 0
 
 
+def defining(g):
+    """Garments/costume anchors and user-promoted pieces, not a purchase cap."""
+    return g["category"] in {
+        "sweater",
+        "shirt",
+        "t-shirt",
+        "top",
+        "blouse",
+        "tank top",
+        "pants",
+        "skirt",
+        "dress",
+        "jacket",
+        "coat",
+        "cardigan",
+        "vest",
+        "sweatshirt",
+        "bag",
+        "shoe",
+        "wig",
+        "armor",
+        "shoulder armor",
+        "helmet",
+        "prop",
+        "costume bundle",
+    } or bool(
+        g.get("must_match")
+        or (g.get("importance_override") and g.get("importance", 1) >= 4)
+    )
+
+
 def prominence(g):
     if g.get("importance_override"):
         return g["importance"]
@@ -226,7 +257,11 @@ class VisualSession:
         deadline=85,
         concurrency=3,
         is_current=None,
+        batch_size=4,
+        call_seconds=65,
     ):
+        self.batch_size = batch_size
+        self.call_seconds = call_seconds
         self.is_current = is_current
         self.reference = reference
         self.assess_fixed = config.QUALITY_POLICY == "enforce"
@@ -456,8 +491,12 @@ class VisualSession:
             self.failed.update(fp for _, _, fp in pending)
             self.telemetry["model_calls"] += 1
             result = await asyncio.wait_for(
-                chat(messages, max_tokens=10000, timeout=min(65, remaining)),
-                timeout=min(67, remaining),
+                chat(
+                    messages,
+                    max_tokens=10000,
+                    timeout=min(self.call_seconds, remaining),
+                ),
+                timeout=min(self.call_seconds + 2, remaining),
             )
         if result.get("usage"):
             self.telemetry.setdefault("reported_token_usage", []).append(
@@ -631,7 +670,13 @@ class VisualSession:
             # Recovery can prioritize novel retained candidates without dropping older
             # judgments. The same 8-candidate ceiling and cache/variant guards apply.
             fresh = (candidate_ids or {}).get(g["id"], set())
-            eligible.sort(key=lambda p: p["id"] not in fresh)
+            eligible.sort(
+                key=lambda p: (
+                    p["id"] not in fresh,
+                    visual_value(p, g) is not None,
+                    bool(p.get("visual_unavailable", {}).get(g["id"])),
+                )
+            )
             # Keep image-source and text-source candidates; never compare raw cross-call scores.
             selected = next(
                 (p for p in eligible if p["id"] == g.get("selected_id")), None
@@ -639,18 +684,34 @@ class VisualSession:
             pool = list(
                 {
                     p["id"]: p
-                    for p in ([selected] if selected else [])
+                    for p in ([selected] if selected and not fresh else [])
                     + eligible[: self.max_candidates]
                 }.values()
             )[: self.max_candidates]
-            for i in range(0, len(pool), 4):
-                tasks.append(self.compare(g, pool[i : i + 4], reference, intent))
-                owners.append(g)
+            for i in range(0, len(pool), self.batch_size):
+                tasks.append(
+                    self.compare(g, pool[i : i + self.batch_size], reference, intent)
+                )
+                owners.append((g, pool[i : i + self.batch_size]))
         results = await asyncio.gather(*tasks, return_exceptions=True)
-        for g, rows in zip(owners, results):
+        for (g, compared), rows in zip(owners, results):
             if isinstance(rows, Exception):
+                for p in compared:
+                    p.setdefault("visual_unavailable", {})[g["id"]] = (
+                        "comparison_timeout"
+                        if isinstance(rows, (TimeoutError, httpx.TimeoutException))
+                        else "comparison_failed"
+                    )
                 self.telemetry["errors"].append(
-                    {"component_id": g["id"], "error_type": type(rows).__name__}
+                    {
+                        "component_id": g["id"],
+                        "error_type": type(rows).__name__,
+                        "schema_fields": [
+                            ".".join(map(str, error["loc"])) for error in rows.errors()
+                        ]
+                        if hasattr(rows, "errors")
+                        else [],
+                    }
                 )
                 continue
             for p, v, error in rows:

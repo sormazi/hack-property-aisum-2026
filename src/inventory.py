@@ -67,7 +67,7 @@ async def inspect_reference(url):
             [
                 {
                     "role": "system",
-                    "content": "Independently inspect visible outfit components only. Return JSON matching the schema. Keep uncertain details null and describe uncertainty. Preserve separate layers and wrist regions; do not invent hidden parts. Do not identify people, infer shopping availability, or invent similarity scores. Crops are normalized [x1,y1,x2,y2]. Your observations are tentative, not user confirmation. Schema: "
+                    "content": "Independently inspect visible outfit components only. Return JSON matching the schema. Keep uncertain details null and describe uncertainty. Preserve separate layers and wrist regions; do not invent hidden parts. In shape and proportions capture visible neckline, sleeve length, hem/crop length, fitted/loose silhouette, front closure (zip/button/open) and pleated versus flat construction. Pattern includes ribbing, plaid color distribution, stripes and visible graphics. Do not omit defining visible construction. Do not identify people, infer shopping availability, or invent similarity scores. Crops are normalized [x1,y1,x2,y2]. Your observations are tentative, not user confirmation. Schema: "
                     + json.dumps(schema),
                 },
                 {

@@ -271,7 +271,12 @@ class DurableJob(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(j["stage"], "complete")
             await advance(other, "j", "alice", uploads)
             self.assertEqual(call.await_count, 1)
-            self.assertEqual(other.get("looks", "j", "alice")["total_cents"], 500)
+            # Persisting/reopening succeeds, but absent image evidence is not a match.
+            saved = other.get("looks", "j", "alice")
+            self.assertIsNone(saved["total_cents"])
+            self.assertFalse(saved["feasible"])
+            self.assertIsNone(saved["groups"][0]["selected_id"])
+            self.assertEqual(len(saved["groups"][0]["candidates"]), 1)
 
     async def test_failure_and_empty(self):
         for result in [
@@ -352,7 +357,10 @@ class DurableJob(unittest.IsolatedAsyncioTestCase):
         with patch("src.search.refine", new=AsyncMock(side_effect=McpError("failed"))):
             j = await advance(s, "j", "alice", None)
         self.assertEqual(j["stage"], "complete")
-        self.assertEqual(s.get("looks", "j")["minimum_cents"], 500)
+        saved = s.get("looks", "j")
+        self.assertIsNone(saved["minimum_cents"])
+        self.assertFalse(saved["feasible"])
+        self.assertEqual(len(saved["groups"][0]["candidates"]), 1)
 
 
 class Api(unittest.TestCase):

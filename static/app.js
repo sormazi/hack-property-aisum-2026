@@ -382,8 +382,7 @@ function render() {
   $("share-box").hidden = true;
   $("reference").hidden = true;
   const ref = localReference || look.reference_url;
-  $("result-breakdown").append(referenceBoard.root);
-  referenceBoard.result(look, ref);
+
   if (ref) {
     $("reference").src = ref;
     $("reference").hidden = false;
@@ -397,9 +396,11 @@ function render() {
       : "The uploaded reference was deleted after processing. The saved product selections remain available.";
   const t = $("totals");
   const spent =
-    look.budget_basis === "delivered"
-      ? (look.purchase_verification?.delivered_total_cents ?? look.total_cents)
-      : look.total_cents;
+    (look.budget_basis === "delivered"
+      ? (look.purchase_verification?.delivered_total_cents ??
+        look.total_cents ??
+        0)
+      : (look.total_cents ?? 0)) + (look.reserved_locked_cents || 0);
   const ratio = look.budget_cents ? spent / look.budget_cents : 0;
   const meter = node(
     "div",
@@ -427,18 +428,27 @@ function render() {
     node("span", money(look.budget_cents)),
   );
   t.replaceChildren(
-    node("span", "New-purchase subtotal"),
+    node("span", "Matched items subtotal"),
     node("strong", money(look.total_cents)),
     meter,
     legend,
     node(
       "p",
       look.feasible
-        ? `${money(look.budget_cents - (look.budget_basis === "delivered" ? look.purchase_verification.delivered_total_cents : look.total_cents))} remaining`
+        ? `${money(look.budget_cents - spent)} remaining`
         : `Budget: ${money(look.budget_cents)}`,
     ),
     node("p", "Listed prices · excludes shipping and taxes", "muted"),
   );
+  if (look.reserved_locked_cents)
+    t.append(
+      node(
+        "p",
+        money(look.reserved_locked_cents) +
+          " reserved for locked purchases awaiting a match check. This amount still counts against your budget.",
+        "muted",
+      ),
+    );
   if (look.purchase_verification?.delivered_total_cents != null)
     t.append(
       node(
@@ -839,7 +849,7 @@ function render() {
       section.append(
         node(
           "p",
-          "No eligible selected product. Review the component requirements and search details.",
+          "No sufficiently faithful match found. Search again or tell us what needs changing.",
         ),
       );
     sections.set(g.id, section);
@@ -850,16 +860,6 @@ function render() {
     node("span", "Subtotal"),
     node("strong", money(look.total_cents)),
     node("span", "of " + money(look.budget_cents), "muted"),
-  );
-  $("filters").textContent = JSON.stringify(
-    {
-      sources: look.filters,
-      provider_access: providerStatuses,
-      rejections: look.rejected_candidates || [],
-      bounds: look.search_bounds,
-    },
-    null,
-    2,
   );
   $("share").disabled = !look.feasible;
   renderHologram();
@@ -880,41 +880,6 @@ let searchStartedAt = 0,
   searchActive = false;
 let runningPoll = null,
   jobFlight = null;
-const referenceBoard = window.OutfitLoading.create({
-  edit: (id) => openEditor(id),
-  missing: () => {
-    const summary = [...$("result-state").querySelectorAll("summary")].find(
-      (n) => n.textContent === "Add a missing reference piece",
-    );
-    const details =
-      summary?.parentElement || $("result-state").querySelector("details");
-    if (details) {
-      details.open = true;
-      details.querySelector("summary")?.focus();
-      details.scrollIntoView({ block: "nearest" });
-    }
-  },
-  priority: async (id, graphic) => {
-    const g = look?.groups.find((g) => g.id === id);
-    if (!g) return null;
-    return await patch(
-      {
-        groups: [
-          {
-            id,
-            importance: 5,
-            automatic_importance: false,
-            ...(graphic
-              ? { attributes: { ...g.attributes, emblem: graphic } }
-              : {}),
-          },
-        ],
-      },
-      null,
-      "Reference priority saved.",
-    );
-  },
-});
 function updateSearchResume() {
   const id = sessionStorage.getItem("activeJob");
   $("resume-search").hidden = !id || !window.__auth?.user;
@@ -935,7 +900,7 @@ function elapsedSearch() {
   if (seconds >= 45 && !$("search-problem").hidden) return;
   if (seconds >= 45)
     $("search-dependency").textContent =
-      "This is taking longer. The last confirmed stage is shown above; no completion estimate is available. Keep this page open to advance later stages. You may leave and resume the saved job.";
+      "This is taking longer. Keep this tab open while we search, or leave and resume here.";
 }
 function startSearchView(context = {}) {
   searchActive = true;
@@ -949,14 +914,13 @@ function startSearchView(context = {}) {
   $("search-problem").hidden = true;
   $("search-title").textContent = "Recreating your reference";
   if (context.fresh) {
-    referenceBoard.reset();
     $("progress-ref").removeAttribute("src");
     $("progress-ref").hidden = true;
     $("requested-pieces").replaceChildren();
     $("search-dependency").textContent =
-      "Each stage advances when this page requests it. A request already sent may finish after you leave; later stages need you to return. Closing this tab is not a cancellation.";
+      "Keep this tab open while we search. You can leave and resume here; leaving does not cancel a request already sent.";
   }
-  $("loading-breakdown").append(referenceBoard.root);
+
   const ref =
     context.reference || localReference || $("image-url").value.trim();
   if (ref) {
@@ -965,7 +929,7 @@ function startSearchView(context = {}) {
     $("progress-ref").onerror = () => {
       $("progress-ref").hidden = true;
       $("requested-pieces").textContent =
-        "Reference preview unavailable. Actual component regions will be shown only when available.";
+        "Reference preview unavailable. Your search can continue.";
     };
   }
   if (context.budget != null)
@@ -986,8 +950,6 @@ function startSearchView(context = {}) {
           ),
     );
   }
-  if (context.fresh)
-    referenceBoard.update([], { reference: ref, photoFree: !ref });
   $("stage").textContent =
     context.stage ||
     (!context.fresh
@@ -1017,13 +979,22 @@ function showJob(job) {
     searching: hasReference
       ? "Identifying visible pieces and retrieving candidates."
       : "Searching the pieces you requested.",
-    selecting:
-      "Inventory received. Comparing candidates and checking your budget.",
+    selecting: "Comparing candidate details and checking your budget.",
     refining: "Comparing evidence and searching unresolved pieces.",
     complete: "Search finished. Reviewing the saved result.",
     failed: "Search stopped.",
   };
-  const text = stages[job.stage] || "Waiting for the next confirmed stage.";
+  const activeStage =
+    {
+      RERANK: "selecting",
+      RETRIEVE: "searching",
+      REFINE_QUERY: "searching",
+      OPTIMIZE_BASKET: "refining",
+    }[qp.current_action] || job.stage;
+  const text =
+    ["quality_control", "whole_outfit_review"].includes(qp.stage) && qp.message
+      ? qp.message
+      : stages[job.stage] || "Waiting for the next confirmed stage.";
   if ($("stage").textContent !== text) $("stage").textContent = text;
   if (job.budget_cents != null)
     $("progress-budget").textContent = money(job.budget_cents);
@@ -1036,18 +1007,11 @@ function showJob(job) {
       ul.append(node("li", c.label || c.category));
     $("requested-pieces").replaceChildren(node("h3", "Requested pieces"), ul);
   }
-  if (Array.isArray(job.reference_components))
-    referenceBoard.update(job.reference_components, {
-      reference: $("progress-ref").getAttribute("src"),
-      photoFree: !hasReference,
-      activeId: qp.current_component_id,
-      action: qp.current_action,
-      relationships: job.reference_relationships,
-    });
+
   const order = ["queued", "searching", "selecting", "refining"];
   for (const li of $("steps").children) {
     const i = order.indexOf(li.dataset.step),
-      at = order.indexOf(job.stage);
+      at = order.indexOf(activeStage);
     li.className = at < 0 ? "" : i < at ? "done" : i === at ? "active" : "";
     if (i === at) li.setAttribute("aria-current", "step");
     else li.removeAttribute("aria-current");
@@ -1102,7 +1066,6 @@ function poll(id) {
           clearInterval(elapsedTimer);
           sessionStorage.setItem("lastLook", look.id);
           render();
-          referenceBoard.reflow();
           message("Search saved. Review uncertainty and missing pieces.");
           return;
         }
@@ -1111,7 +1074,7 @@ function poll(id) {
         showSearchProblem(
           "Connection interrupted",
           (e.message || "Could not reach the saved job.") +
-            " The last confirmed inventory remains visible. Resume to check its actual state.",
+            " Resume to check the saved search.",
           () => poll(id),
         );
         return;
@@ -1688,7 +1651,6 @@ window.addEventListener("authchange", async ({ detail }) => {
   $("gate-signin").hidden = !!detail.user;
   if (!detail.user) {
     stopSearchView();
-    referenceBoard.reset();
     if (localReference?.startsWith("blob:"))
       URL.revokeObjectURL?.(localReference);
     localReference = null;
@@ -1981,13 +1943,18 @@ function feedbackControls(g, p, comparedTo) {
         }),
       ),
     );
+  const correction = node("details");
+  correction.append(node("summary", "Something wrong?"));
+  const correctionActions = node("div", null, "actions");
+  correction.append(correctionActions);
+  controls.append(correction);
   for (const [action, label] of [
     ["wrong_graphic", "Wrong graphic"],
     ["wrong_shape", "Wrong shape"],
     ["wrong_color", "Wrong color"],
     ["too_expensive", "Too expensive"],
   ])
-    controls.append(
+    correctionActions.append(
       button(label, () =>
         fidelityAction("/feedback", {
           component_id: g.id,
@@ -2027,7 +1994,13 @@ function visualEvidence(p, g) {
   box.append(
     node(
       "p",
-      `Image comparison: ${v.effective_grade || v.grade} · ${v.status.replaceAll("_", " ")} (tentative, not identity verification).`,
+      v.status !== "assessed"
+        ? "The image match is still uncertain."
+        : {
+            close: "A close visual alternative, with differences to check.",
+            partial: "Some visible details differ from your reference.",
+            poor: "This item differs noticeably from your reference.",
+          }[v.effective_grade || v.grade] || "The image match is unconfirmed.",
     ),
   );
   for (const difference of v.differences || [])
@@ -2234,7 +2207,7 @@ function showEvidence(state) {
       state.append(
         node(
           "p",
-          `Component ${t.component_id}: ${t.differences.join("; ")}`,
+          `${look.groups.find((g) => g.id === t.component_id)?.label || "Piece"}: ${t.differences.join("; ")}`,
           "muted",
         ),
       );
@@ -2245,19 +2218,6 @@ function showEvidence(state) {
         ),
       );
   }
-  const inventoryStatus = (look.filters || []).find(
-    (f) => f.independent_inventory,
-  )?.independent_inventory?.status;
-  if (inventoryStatus)
-    state.append(
-      node(
-        "p",
-        "Independent image inventory: " +
-          inventoryStatus.replaceAll("_", " ") +
-          ". Observations need review.",
-        "muted",
-      ),
-    );
   if (signed()) {
     const add = node("details");
     add.append(node("summary", "Add a missing reference piece"));
@@ -2336,7 +2296,9 @@ function showEvidence(state) {
     eligible_match_not_selected:
       "Eligible listings found, but no compatible complete basket was found within search bounds.",
     blocked_by_budget:
-      "Eligible listings found, but no selected basket within the current budget.",
+      "A supported match was found, but it could not fit the selected basket and purchase constraints within your budget.",
+    comparison_unavailable:
+      "Candidate products were found, but their resemblance could not be sufficiently verified. Try this piece again.",
   };
   for (const m of look.missing_components || []) {
     const g = look.groups.find((g) => g.id === m.component_id);
@@ -2352,7 +2314,17 @@ function showEvidence(state) {
       state.append(
         node(
           "p",
-          "Search stopped: " + g.recovery_stop_reason.replaceAll("_", " "),
+          {
+            provider_timeout:
+              "The search provider timed out. Try this piece again.",
+            provider_unavailable:
+              "The search provider was unavailable. Try again shortly.",
+            visual_allowance_exhausted:
+              "We could not finish checking this piece. Search again to continue.",
+            search_allowance_exhausted:
+              "The search limit was reached before this piece was resolved.",
+          }[g.recovery_stop_reason] ||
+            "This search could not verify a sufficiently faithful match.",
           "muted",
         ),
       );
@@ -2361,56 +2333,18 @@ function showEvidence(state) {
         button("Search again for " + g.label, () => recoverComponent(g.id)),
       );
   }
-  if (look.reference_inventory) {
-    state.append(
-      node(
-        "p",
-        "Reference completeness is not verified. Review missing pieces and uncertain detections.",
-        "muted",
-      ),
-    );
-    for (const r of look.reference_inventory.relationships || []) {
-      const [a, b] = r.component_ids.map((id) =>
-        look.groups.find((g) => g.id === id),
-      );
-      if (!a || !b) continue;
-      state.append(
-        node(
-          "p",
-          `Review ${a.label} (${a.id}) and ${b.label} (${b.id}): nearby regions may be stacked items or repeated detections.`,
-        ),
-      );
-      if (signed())
-        state.append(
-          button("Keep these as separate items", () =>
-            patch(
-              { groups: [{ id: a.id, distinct_from: [b.id] }] },
-              null,
-              "Kept as distinct items.",
-            ),
-          ),
-          button("These show the same single item", () =>
-            patch(
-              { groups: [{ id: a.id, merge_with: b.id }] },
-              null,
-              "Confirmed as one visible item.",
-            ),
-          ),
-        );
-    }
-  }
   for (const d of look.deviations || [])
     state.append(
       node(
         "p",
-        `Component ${d.component_id}: requested ${d.attribute} “${d.requested}”; listing says “${d.found}”.`,
+        `${look.groups.find((g) => g.id === d.component_id)?.label || "Piece"}: requested ${d.attribute.replaceAll("_", " ")} “${d.requested}”; listing says “${d.found}”.`,
       ),
     );
   for (const u of look.unknown_details || [])
     state.append(
       node(
         "p",
-        `Component ${u.component_id}: ${u.attribute.replaceAll("_", " ")} is unknown.`,
+        `${look.groups.find((g) => g.id === u.component_id)?.label || "Piece"}: ${u.attribute.replaceAll("_", " ")} is unconfirmed.`,
         "muted",
       ),
     );
@@ -2439,7 +2373,7 @@ function showEvidence(state) {
     state.append(
       node(
         "p",
-        "Search uses a bounded shortlist; this is the best retained basket found, not a catalog-wide optimum.",
+        "These are the best matches verified in this search; other products may exist.",
         "muted",
       ),
     );

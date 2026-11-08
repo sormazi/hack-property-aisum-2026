@@ -373,7 +373,9 @@ class EvidenceFreshness(unittest.TestCase):
 
 
 class BatchedComparison(unittest.IsolatedAsyncioTestCase):
-    async def test_independent_reranks_batched_without_changing_choices(self):
+    async def test_independent_reranks_bounded_per_component_without_changing_choices(
+        self,
+    ):
         gs = [
             group(
                 str(i), "bag", [product("plain", "bag", 500)], crop=[0.0, 0.0, 1.0, 1.0]
@@ -396,8 +398,9 @@ class BatchedComparison(unittest.IsolatedAsyncioTestCase):
 
         Batch.calls = []
         _, r, _, _ = await run(job(gs), session_factory=Batch)
-        self.assertEqual(len(Batch.calls), 1)
-        self.assertEqual(set(Batch.calls[0]), {"0", "1", "2"})
+        self.assertEqual(len(Batch.calls), 3)
+        self.assertTrue(all(len(ids) == 1 for ids in Batch.calls))
+        self.assertEqual({ids[0] for ids in Batch.calls}, {"0", "1", "2"})
         self.assertEqual(r["total_cents"], 1500)
 
 

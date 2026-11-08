@@ -22,12 +22,17 @@ async def run(
     session_factory=VisualSession,
     max_calls=32,
     search_seconds=95,
-    visual_passes=4,
+    visual_passes=6,
 ):
     request = job["request"]
     from .inventory import reconcile_inner_layers
 
     groups = reconcile_inner_layers(enrich_groups(deepcopy(job["groups"])))
+    # New photo recreations require observed matches for every selected item.
+    # Preserve old saved data and photo-free requests; locks/ownership remain fixed.
+    if request.get("image_url"):
+        for g in groups:
+            g["reference_match_required"] = True
     matching_mode = request.get("matching_mode", "RECREATE_REFERENCE")
     requested_context = request.get("occasion", "")
     occasion = requested_context if matching_mode == "ADAPT_TO_OCCASION" else ""
@@ -91,7 +96,12 @@ async def run(
                 else "Quality assessment finished."
                 if final
                 else {
-                    "RERANK": "Comparing retained candidate images.",
+                    "RERANK": "Comparing "
+                    + next(
+                        (g["category"] for g in groups if g["id"] == component),
+                        "candidate",
+                    )
+                    + " details.",
                     "RETRIEVE": "Searching a missing component.",
                     "REFINE_QUERY": "Searching for an observed missing detail.",
                     "OPTIMIZE_BASKET": "Selecting within the confirmed budget.",
@@ -104,7 +114,13 @@ async def run(
 
     result = choose()
     async with session_factory(
-        request.get("image_url"), is_current=is_current
+        request.get("image_url"),
+        is_current=is_current,
+        max_components=1,
+        max_candidates=4,
+        deadline=180,
+        batch_size=2,
+        call_seconds=65,
     ) as session:
         client = McpClient()
         try:
@@ -145,7 +161,7 @@ async def run(
                     actionable,
                     key=lambda a: (
                         priority(mapping[a["component_id"]], a)[:2],
-                        turns.get(a["component_id"], 0),
+                        max(0, turns.get(a["component_id"], 0) - 1),
                         priority(mapping[a["component_id"]], a)[2:],
                     ),
                 )
@@ -162,10 +178,15 @@ async def run(
                     optimized.add(cid)
                     result = choose()
                 elif action == "RERANK":
-                    cohort = sorted(
-                        [x for x in actionable if x["action"] == "RERANK"],
+                    cohort = [a] + sorted(
+                        [
+                            x
+                            for x in actionable
+                            if x["action"] == "RERANK" and x is not a
+                        ],
                         key=lambda x: priority(mapping[x["component_id"]], x),
-                    )[: getattr(session, "max_components", 3)]
+                    )
+                    cohort = cohort[: getattr(session, "max_components", 1)]
                     target_ids = [x["component_id"] for x in cohort]
                     attempted.update(target_ids)
                     if (
@@ -175,10 +196,22 @@ async def run(
                         for target_id in target_ids:
                             stopped[target_id] = "visual_allowance_exhausted"
                         continue
+                    total_allowance = session.deadline
+                    retained_allowance = total_allowance - min(60, total_allowance / 3)
+                    if session.used_seconds >= retained_allowance:
+                        for target_id in target_ids:
+                            stopped[target_id] = "retained_visual_allowance_exhausted"
+                        continue
+                    # Reserve image time for newly retrieved candidates. Initial
+                    # retained pools cannot consume the entire comparison allowance.
                     t = time.monotonic()
-                    groups, record = await session.rank(
-                        groups, intent, policy, target_ids=target_ids
-                    )
+                    session.deadline = retained_allowance
+                    try:
+                        groups, record = await session.rank(
+                            groups, intent, policy, target_ids=target_ids
+                        )
+                    finally:
+                        session.deadline = total_allowance
                     await current()
                     logs.append(record)
                     for g in groups:
@@ -212,6 +245,24 @@ async def run(
                         details.get(k)
                         for k in ("color", "shape", "strap_style", "pattern")
                     ]
+                    # Reuse only attributable observations of the reference, never
+                    # the candidate's properties or free-form comparison reasoning.
+                    for candidate in g["candidates"]:
+                        evidence = candidate.get("visual", {}).get(cid, {})
+                        precision = evidence.get("precision", {})
+                        reference = precision.get("reference", {})
+                        if (
+                            evidence.get("status") == "assessed"
+                            and precision.get("same_visible_region") is True
+                            and reference.get("visibility") == "adequate"
+                        ):
+                            detail_words = [
+                                details.get("color") or reference.get("color"),
+                                details.get("shape") or reference.get("silhouette"),
+                                details.get("pattern") or reference.get("pattern"),
+                                reference.get("closures"),
+                            ]
+                            break
                     if a["reason"] == "unrequested_visible_marking":
                         detail_words.insert(0, "plain")
                     hint = " ".join(
@@ -395,6 +446,31 @@ async def run(
             timings["precision_gate_ms"] = round(
                 (time.monotonic() - gate_started) * 1000
             )
+            # Retrieval presence is not proof of an assessed, affordable match.
+            # Keep missing-state explanations tied to the stage that actually failed.
+            from .basket import _offers
+            from .visual import visual_value
+
+            _, purchasable, _, _ = _offers(result["groups"], intent, policy)
+            _, potential, _, _ = _offers(
+                result["groups"], intent, policy, require_fidelity=False
+            )
+            for group in result["groups"]:
+                cid = group["id"]
+                if group.get("selected_id") or not group.get("candidates"):
+                    continue
+                if any(cid in offer["coverage"] for offer in purchasable):
+                    group["retrieval_state"] = "blocked_by_budget"
+                elif any(
+                    cid in offer["coverage"]
+                    and visual_value(offer["product"], group) is None
+                    for offer in potential
+                ):
+                    group["retrieval_state"] = "comparison_unavailable"
+                else:
+                    group["retrieval_state"] = "candidates_rejected"
+                if cid in stopped:
+                    group["recovery_stop_reason"] = stopped[cid]
             result["quality_scope"] = scope(result["groups"], budget, policy)
             result["quality_assessments"] = assessments
             result["quality_progress"] = progress
