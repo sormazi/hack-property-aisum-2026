@@ -255,8 +255,19 @@ async def run(
                         and session.used_seconds < session.deadline
                     ):
                         t = time.monotonic()
+                        novel_ids = {
+                            p["id"]
+                            for group in groups
+                            if group["id"] == cid
+                            for p in group["candidates"]
+                            if (cid, p["id"]) not in before[0]
+                        }
                         groups, record = await session.rank(
-                            groups, intent, policy, target_ids=[cid]
+                            groups,
+                            intent,
+                            policy,
+                            target_ids=[cid],
+                            candidate_ids={cid: novel_ids},
                         )
                         await current()
                         logs.append(record)

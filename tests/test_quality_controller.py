@@ -31,7 +31,9 @@ class Session:
     async def __aexit__(self, *args):
         pass
 
-    async def rank(self, groups, intent, policy, *, target_ids=None):
+    async def rank(
+        self, groups, intent, policy, *, target_ids=None, candidate_ids=None
+    ):
         self.calls.append(target_ids)
         for g in groups:
             if g["id"] in target_ids:
@@ -368,7 +370,9 @@ class BatchedComparison(unittest.IsolatedAsyncioTestCase):
             g["candidates"][0]["id"] = str(i)
 
         class Batch(Session):
-            async def rank(self, groups, intent, policy, *, target_ids=None):
+            async def rank(
+                self, groups, intent, policy, *, target_ids=None, candidate_ids=None
+            ):
                 self.calls.append(target_ids)
                 for g in groups:
                     if g["id"] in target_ids:
@@ -454,3 +458,34 @@ class RecoveryIsolation(unittest.IsolatedAsyncioTestCase):
             )
         self.assertEqual(result[0]["retrieval_state"], "search_failed")
         self.assertEqual(result[0]["recovery_stop_reason"], "provider_timeout")
+
+
+class NovelCandidatePriority(unittest.IsolatedAsyncioTestCase):
+    async def test_new_retrieval_images_do_not_remain_behind_eight_cached_candidates(
+        self,
+    ):
+        from src.visual import VisualSession
+
+        g = group(
+            "bag",
+            "bag",
+            [product(str(i), "bag", 500) for i in range(10)],
+            crop=[0.0, 0.0, 1.0, 1.0],
+        )
+        seen = []
+
+        async def compare(session, component, products, reference, intent=None):
+            seen.extend(p["id"] for p in products)
+            return []
+
+        with (
+            patch("src.visual.image_supported", return_value=True),
+            patch.object(VisualSession, "compare", compare),
+        ):
+            async with VisualSession(b"not decoded by mocked compare") as session:
+                await session.rank(
+                    [g], target_ids=["bag"], candidate_ids={"bag": {"9"}}
+                )
+        self.assertIn("9", seen)
+        self.assertIn("0", seen)  # selected older candidate remains protected
+        self.assertEqual(len(seen), 8)
