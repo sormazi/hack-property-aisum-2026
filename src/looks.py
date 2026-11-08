@@ -40,6 +40,11 @@ def apply_patch(look, req, uid):
                     "attributes",
                     "must_match",
                     "pair_with",
+                    "required",
+                    "label",
+                    "reference_features",
+                    "merge_with",
+                    "distinct_from",
                 ]
             )
             for e in req.groups
@@ -61,14 +66,85 @@ def apply_patch(look, req, uid):
             raise HTTPException(
                 422, "Component IDs must be unique; at most sixteen components"
             )
-        look["groups"] += enrich_groups(
-            [], [g.model_dump() for g in req.add_components]
-        )
+        added = enrich_groups([], [g.model_dump() for g in req.add_components])
+        for g in added:
+            g.update(
+                reference_detected=False,
+                reference_detection_ids=[],
+                reference_provenance="user_added_component",
+                retrieval_state="not_detected",
+            )
+        look["groups"] += added
     groups = {g["id"]: g for g in look["groups"]}
     for edit in req.groups:
         if edit.id not in groups:
             raise HTTPException(422, "Unknown category")
         g = groups[edit.id]
+        if edit.distinct_from is not None:
+            if any(cid not in groups or cid == g["id"] for cid in edit.distinct_from):
+                raise HTTPException(422, "Choose another known component")
+            g["distinct_from"] = list(
+                dict.fromkeys(g.get("distinct_from", []) + edit.distinct_from)
+            )
+            for cid in edit.distinct_from:
+                groups[cid]["distinct_from"] = list(
+                    dict.fromkeys(groups[cid].get("distinct_from", []) + [g["id"]])
+                )
+        if edit.merge_with is not None:
+            from .inventory import JEWELRY
+
+            other = groups.get(edit.merge_with)
+            if (
+                not other
+                or other is g
+                or g["category"] not in JEWELRY
+                or other["category"] != g["category"]
+            ):
+                raise HTTPException(
+                    422,
+                    "Only detections of the same jewelry type can be confirmed as one item",
+                )
+            if any(
+                x["owned"]
+                or x["locked"]
+                or x.get("quantity", 1) != 1
+                or any(
+                    p.get("bundle")
+                    for p in x["candidates"]
+                    if p["id"] == x["selected_id"]
+                )
+                for x in [g, other]
+            ):
+                raise HTTPException(
+                    409, "Unlock/unmark both single items before combining detections"
+                )
+            for key in g.get("must_match", []):
+                if key in g.get("attributes", {}) and other.get("attributes", {}).get(
+                    key
+                ) not in [None, g["attributes"][key]]:
+                    raise HTTPException(
+                        422, "Resolve conflicting confirmed attributes before combining"
+                    )
+                if key in g.get("attributes", {}):
+                    other["attributes"][key] = g["attributes"][key]
+            other["must_match"] = list(
+                dict.fromkeys(other.get("must_match", []) + g.get("must_match", []))
+            )
+            other["reference_detection_ids"] = list(
+                dict.fromkeys(
+                    other.get("reference_detection_ids", [other["id"]])
+                    + g.get("reference_detection_ids", [g["id"]])
+                )
+            )
+            other["reference_regions"] = other.get(
+                "reference_regions", [other.get("crop")]
+            ) + [g.get("crop")]
+            g.update(
+                included=False,
+                selected_id=None,
+                merged_into=other["id"],
+                inventory_review="user_confirmed_same_item",
+            )
         if edit.pair_with is not None:
             other = groups.get(edit.pair_with)
             if (
@@ -111,6 +187,11 @@ def apply_patch(look, req, uid):
                 raise HTTPException(422, "Unknown component category")
             g["category"] = edit.category
             g["label"] = edit.category
+        if edit.label is not None:
+            g["label"] = edit.label
+        if edit.reference_features is not None:
+            g["reference_features"] = edit.reference_features
+            g["reference_provenance"] = "user_correction"
         if edit.included is not None:
             g["included"] = edit.included
         if edit.locked is not None:
@@ -118,7 +199,14 @@ def apply_patch(look, req, uid):
         if edit.owned is not None:
             g["owned"] = edit.owned
         if modern:
-            for key in ["quantity", "unit", "subtype", "importance", "must_match"]:
+            for key in [
+                "quantity",
+                "unit",
+                "subtype",
+                "importance",
+                "must_match",
+                "required",
+            ]:
                 if getattr(edit, key) is not None:
                     g[key] = getattr(edit, key)
             if edit.attributes is not None:
@@ -196,6 +284,11 @@ def apply_patch(look, req, uid):
                     "attributes",
                     "must_match",
                     "pair_with",
+                    "required",
+                    "label",
+                    "reference_features",
+                    "merge_with",
+                    "distinct_from",
                 ]
             )
             for e in req.groups
@@ -289,6 +382,42 @@ def public_snapshot(look):
 
 def present_look(look):
     look = deepcopy(look)
+    from .inventory import report
+
+    look["reference_inventory"] = report(look["groups"])
+    from .search import eligible_counts
+
+    counts, _ = eligible_counts(
+        look["groups"], look.get("character_intent"), look.get("search_policy")
+    )
+    for g in look["groups"]:
+        if not g["included"]:
+            continue
+        if (
+            not counts.get(g["id"])
+            and g["candidates"]
+            and g.get("retrieval_state") != "search_failed"
+        ):
+            g["retrieval_state"] = "candidates_rejected"
+        elif "retrieval_state" not in g:
+            if counts.get(g["id"]) and g.get("selected_id"):
+                g["retrieval_state"] = (
+                    "matched"
+                    if (look.get("total_cents") or 0) <= look["budget_cents"]
+                    else "blocked_by_budget"
+                )
+            elif not g.get("reference_detected", True):
+                g["retrieval_state"] = "not_detected"
+            else:
+                searched = any(
+                    f.get("component_id") == g["id"] and f.get("query")
+                    for f in look.get("filters", [])
+                )
+                g["retrieval_state"] = (
+                    "no_eligible_match_found"
+                    if searched
+                    else "detected_but_not_searched"
+                )
     if look.get("schema_version") == 2:
         pool = {p["id"]: p for g in look["groups"] for p in g["candidates"]}
         from .basket import _purchase

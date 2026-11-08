@@ -1063,7 +1063,7 @@ class SearchIntegration(unittest.IsolatedAsyncioTestCase):
                 new=AsyncMock(return_value=(plan, "complete")),
             ),
         ):
-            _, details = await refine(gs, 10000, "")
+            _, details = await refine(gs, 10000, "", target_ids={"wig"})
         self.assertEqual(next(v["max_price"] for v in seen if v["query"] == "wig"), 90)
         self.assertTrue(
             any(

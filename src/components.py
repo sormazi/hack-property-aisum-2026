@@ -51,6 +51,7 @@ class ComponentSpec(StrictModel):
     quantity: int = Field(default=1, ge=1, le=10, strict=True)
     unit: Literal["item", "pair", "set"] = "item"
     importance: int = Field(default=1, ge=1, le=5, strict=True)
+    required: bool = True
     crop: list[Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]] | None = Field(
         default=None, min_length=4, max_length=4
     )

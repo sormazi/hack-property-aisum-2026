@@ -465,6 +465,64 @@ function render() {
     if (look.schema_version === 2) {
       const settings = node("details", null, "component-settings");
       settings.append(node("summary", "Quantity and must-match details"));
+      settings.append(
+        check("Required in complete outfit", g.required !== false, (v) =>
+          edit(g, { required: v }, "Outfit requirement saved."),
+        ),
+      );
+      const referenceLabel = document.createElement("input");
+      referenceLabel.value = g.label;
+      referenceLabel.maxLength = 160;
+      referenceLabel.setAttribute(
+        "aria-label",
+        "Reference description for " + g.label,
+      );
+      const features = {};
+      for (const key of [
+        "color",
+        "shape",
+        "proportions",
+        "strap_style",
+        "pattern",
+        "placement",
+      ]) {
+        const input = document.createElement("input");
+        input.value = g.reference_features?.[key] || "";
+        input.maxLength = 160;
+        input.placeholder = "Unknown";
+        input.setAttribute(
+          "aria-label",
+          "Reference " + key.replaceAll("_", " "),
+        );
+        features[key] = input;
+        settings.append(
+          node("label", "Observed " + key.replaceAll("_", " ")),
+          input,
+        );
+      }
+      settings.append(
+        referenceLabel,
+        button("Save reference correction", () =>
+          patch(
+            {
+              groups: [
+                {
+                  id: g.id,
+                  label: referenceLabel.value,
+                  reference_features: Object.fromEntries(
+                    Object.entries(features).map(([k, v]) => [
+                      k,
+                      v.value.trim() || null,
+                    ]),
+                  ),
+                },
+              ],
+            },
+            null,
+            "Reference correction saved. Use Search again to recover this piece.",
+          ),
+        ),
+      );
       const quantity = document.createElement("input");
       quantity.type = "number";
       quantity.min = "1";
@@ -1230,6 +1288,42 @@ async function acceptBudget(proposal) {
     setBusy(false);
   }
 }
+async function recoverComponent(componentId) {
+  if (!signed() || busy) return;
+  const id = look.id;
+  setBusy(true);
+  saveState("Searching for missing pieces…");
+  try {
+    const result = await api("/api/looks/" + id + "/recover", {
+      revision: look.revision,
+      component_id: componentId,
+    });
+    if (look?.id !== id || !window.__auth?.user) return;
+    look = result;
+    render();
+    saveState("Search finished");
+    message(
+      "Search finished. Review remaining missing pieces and listing details.",
+    );
+  } catch (e) {
+    if (look?.id !== id || !window.__auth?.user) return;
+    // The search reserves a revision even when the provider fails.
+    try {
+      look = await api("/api/looks/" + id);
+    } catch {
+      /* Reopen to refresh. */
+    }
+    render();
+    saveState("Search unavailable");
+    message(
+      e.message || "Could not search. Reopen this look to refresh it.",
+      true,
+    );
+  } finally {
+    setBusy(false);
+  }
+}
+
 function showEvidence(state) {
   const searched = [
     ...new Set(
@@ -1258,6 +1352,55 @@ function showEvidence(state) {
         "muted",
       ),
     );
+  const inventoryStatus = (look.filters || []).find(
+    (f) => f.independent_inventory,
+  )?.independent_inventory?.status;
+  if (inventoryStatus)
+    state.append(
+      node(
+        "p",
+        "Independent image inventory: " +
+          inventoryStatus.replaceAll("_", " ") +
+          ". Observations need review.",
+        "muted",
+      ),
+    );
+  if (signed()) {
+    const add = node("details");
+    add.append(node("summary", "Add a missing reference piece"));
+    const type = document.createElement("select");
+    type.setAttribute("aria-label", "Missing piece type");
+    for (const c of categories) {
+      const o = document.createElement("option");
+      o.value = c;
+      o.textContent = c;
+      type.append(o);
+    }
+    const label = document.createElement("input");
+    label.maxLength = 160;
+    label.placeholder = "Describe the visible piece";
+    label.setAttribute("aria-label", "Missing piece description");
+    add.append(
+      type,
+      label,
+      button("Add required piece", () =>
+        patch(
+          {
+            add_components: [
+              {
+                id: "manual_" + Date.now(),
+                category: type.value,
+                label: label.value.trim() || type.value,
+              },
+            ],
+          },
+          null,
+          "Piece added. Use Search again to find it.",
+        ),
+      ),
+    );
+    state.append(add);
+  }
   const status = look.match_status || "similar_alternatives";
   state.append(
     node("p", "Match: " + status.replaceAll("_", " "), "status-line"),
@@ -1290,8 +1433,79 @@ function showEvidence(state) {
     }
     state.append(node("p", "Basket purchase lines (counted once):"), list);
   }
-  for (const m of look.missing_components || [])
-    state.append(node("p", `Missing ${m.missing_quantity} × ${m.category}.`));
+  const explanations = {
+    not_detected: "Not detected by image search; added for reference review.",
+    detected_but_not_searched: "Detected; no recovery search attempted.",
+    search_failed: "The search provider failed or timed out.",
+    candidates_rejected:
+      "Returned listings were rejected by component or confirmed-detail checks.",
+    no_eligible_match_found: "No eligible match found in the searched sources.",
+    eligible_match_not_selected:
+      "Eligible listings found, but no compatible complete basket was found within search bounds.",
+    blocked_by_budget:
+      "Eligible listings found, but no selected basket within the current budget.",
+  };
+  for (const m of look.missing_components || []) {
+    const g = look.groups.find((g) => g.id === m.component_id);
+    state.append(
+      node(
+        "p",
+        `Missing ${m.missing_quantity} × ${m.category}. ` +
+          (explanations[g?.retrieval_state] ||
+            "Search details unavailable for this saved result."),
+      ),
+    );
+    if (g?.recovery_stop_reason)
+      state.append(
+        node(
+          "p",
+          "Search stopped: " + g.recovery_stop_reason.replaceAll("_", " "),
+          "muted",
+        ),
+      );
+    if (signed() && g)
+      state.append(
+        button("Search again for " + g.label, () => recoverComponent(g.id)),
+      );
+  }
+  if (look.reference_inventory) {
+    state.append(
+      node(
+        "p",
+        "Reference completeness is not verified. Review missing pieces and uncertain detections.",
+        "muted",
+      ),
+    );
+    for (const r of look.reference_inventory.relationships || []) {
+      const [a, b] = r.component_ids.map((id) =>
+        look.groups.find((g) => g.id === id),
+      );
+      if (!a || !b) continue;
+      state.append(
+        node(
+          "p",
+          `Review ${a.label} (${a.id}) and ${b.label} (${b.id}): nearby regions may be stacked items or repeated detections.`,
+        ),
+      );
+      if (signed())
+        state.append(
+          button("Keep these as separate items", () =>
+            patch(
+              { groups: [{ id: a.id, distinct_from: [b.id] }] },
+              null,
+              "Kept as distinct items.",
+            ),
+          ),
+          button("These show the same single item", () =>
+            patch(
+              { groups: [{ id: a.id, merge_with: b.id }] },
+              null,
+              "Confirmed as one visible item.",
+            ),
+          ),
+        );
+    }
+  }
   for (const d of look.deviations || [])
     state.append(
       node(

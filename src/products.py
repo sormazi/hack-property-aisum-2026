@@ -92,7 +92,7 @@ def normalize(products):
 
 def detections(payload):
     groups = []
-    for i, d in enumerate(payload.get("detections", [])[:8]):
+    for i, d in enumerate(payload.get("detections", [])[:16]):
         category = str(d.get("item") or "unknown")[:40]
         box = d.get("box")
         if not (
