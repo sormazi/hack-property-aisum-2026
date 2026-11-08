@@ -19,12 +19,16 @@
         }
       }
     </script>
-    <link rel="stylesheet" href="/static/style.css?v=warm-camera-1" />
-    <script type="module" src="/static/hologram-slots.js?v=warm-camera-1"></script>
+    <link rel="stylesheet" href="/static/style.css?v=loading-1" />
+    <script
+      type="module"
+      src="/static/hologram-slots.js?v=warm-camera-1"
+    ></script>
     <script type="module" src="/static/hologram.js?v=warm-camera-1"></script>
     <script type="module" src="/static/auth.js?v=warm-camera-1"></script>
     <script defer src="/static/inspo.js?v=warm-camera-1"></script>
-    <script defer src="/static/app.js?v=warm-camera-1"></script>
+    <script defer src="/static/loading.js?v=loading-1"></script>
+    <script defer src="/static/app.js?v=loading-1"></script>
   </head>
   <body>
     <header>
@@ -58,10 +62,16 @@
           </p>
         </div>
         <button id="continue" class="continue" type="button" hidden></button>
+        <button id="resume-search" type="button" hidden>
+          Resume saved search
+        </button>
         <form id="create-form">
           <div class="input-grid">
             <div>
-              <span class="step-label"><b>1</b>Reference outfit photo <span class="opt">optional</span></span>
+              <span class="step-label"
+                ><b>1</b>Reference outfit photo
+                <span class="opt">optional</span></span
+              >
               <label for="photo" id="dropzone" class="dropzone">
                 <input id="photo" type="file" accept="image/jpeg,image/png" />
                 <img
@@ -137,10 +147,12 @@
                 </p>
               </details>
               <details class="pieces" id="pieces-box">
-                <summary id="pieces-title">No photo? Pick the pieces you want</summary>
+                <summary id="pieces-title">
+                  No photo? Pick the pieces you want
+                </summary>
                 <p class="muted">
-                  Needed without a photo. With a photo, we'll look only for these
-                  pieces.
+                  Needed without a photo. With a photo, we'll look only for
+                  these pieces.
                 </p>
                 <div
                   class="chips"
@@ -263,21 +275,68 @@
           >
         </p>
       </section>
-      <section id="progress" class="panel" hidden aria-live="polite">
-        <div class="scan" aria-hidden="true">
-          <img id="progress-ref" alt="" hidden /><span></span>
+      <section
+        id="progress"
+        class="search-workspace"
+        hidden
+        aria-labelledby="search-title"
+      >
+        <div class="search-header">
+          <div>
+            <p class="eyebrow">
+              Your fitting room · <span id="search-phase">Provisional</span>
+            </p>
+            <h2 id="search-title" tabindex="-1">Recreating your reference</h2>
+          </div>
+          <button id="leave-search" class="ghost" type="button">
+            Leave search
+          </button>
         </div>
-        <div>
-          <p class="eyebrow">Working on it</p>
-          <h2>Creating your look</h2>
-          <p id="stage"></p>
-          <ol class="steps" id="steps">
-            <li data-step="queued">Queued</li>
-            <li data-step="searching">Finding similar products</li>
-            <li data-step="selecting">Comparing outfit details &amp; budget</li>
-            <li data-step="refining">Looking for closer matches</li>
-          </ol>
-          <p class="muted">You can refresh this page. Your job is saved.</p>
+        <div class="search-grid">
+          <aside class="search-reference panel">
+            <p class="eyebrow">Reference / 00</p>
+            <img id="progress-ref" alt="Your reference outfit" hidden />
+            <div id="requested-pieces"></div>
+            <p class="search-budget">
+              Confirmed budget <strong id="progress-budget"></strong>
+            </p>
+            <p class="muted">
+              Listed prices; shipping, tax and availability remain unconfirmed.
+            </p>
+          </aside>
+          <div class="search-board">
+            <div class="search-status">
+              <p
+                id="stage"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+              ></p>
+              <p id="search-elapsed" class="muted" aria-live="off"></p>
+            </div>
+            <ol class="steps" id="steps" aria-label="Search stages">
+              <li data-step="queued">Queued</li>
+              <li data-step="searching">Reference inventory</li>
+              <li data-step="selecting">Candidate comparison</li>
+              <li data-step="refining">Recovery &amp; budget</li>
+            </ol>
+            <p id="search-dependency" class="muted">
+              Each stage advances when this page requests it. A request already
+              sent may finish after you leave; later stages need you to return.
+              Closing this tab is not a cancellation.
+            </p>
+            <div id="loading-breakdown"></div>
+            <div id="search-problem" class="search-problem" hidden>
+              <h3 id="search-problem-title"></h3>
+              <p id="search-problem-text"></p>
+              <button id="retry-search" type="button">Resume saved job</button>
+            </div>
+            <p id="waiting-priority" class="waiting-priority">
+              Which detail matters most? You can save a piece or graphic
+              priority once the result is ready. Live job corrections are not
+              supported.
+            </p>
+          </div>
         </div>
       </section>
       <section id="look-panel" hidden>
@@ -311,6 +370,7 @@
             until you create a new snapshot.
           </p>
         </div>
+        <div id="result-breakdown"></div>
         <div class="look-layout">
           <aside class="panel reference">
             <div id="totals" aria-live="polite"></div>
@@ -409,7 +469,12 @@
             budget.
           </p>
         </div>
-        <div class="chips" id="inspo-filters" role="group" aria-label="Filter by aesthetic"></div>
+        <div
+          class="chips"
+          id="inspo-filters"
+          role="group"
+          aria-label="Filter by aesthetic"
+        ></div>
         <div id="inspo-grid" class="inspo-grid"></div>
         <p class="inspo-end">
           That's everything for now. Have your own photo?
@@ -418,9 +483,14 @@
           </button>
         </p>
         <p class="muted">
-          Photos from <a href="https://unsplash.com/?utm_source=outfit_looks&utm_medium=referral" target="_blank" rel="noopener">Unsplash</a>,
-          credited to each photographer. Recreated looks use similar products,
-          not the exact items in the photo.
+          Photos from
+          <a
+            href="https://unsplash.com/?utm_source=outfit_looks&utm_medium=referral"
+            target="_blank"
+            rel="noopener"
+            >Unsplash</a
+          >, credited to each photographer. Recreated looks use similar
+          products, not the exact items in the photo.
         </p>
       </section>
       <section id="shared-panel" hidden>
@@ -455,7 +525,11 @@
       sign-in email. USD ·
       <a href="https://aisum-hackathon.web.app/privacy">Privacy notice</a>
     </footer>
-      <dialog id="camera-dialog" class="camera-dialog" aria-labelledby="camera-title">
+    <dialog
+      id="camera-dialog"
+      class="camera-dialog"
+      aria-labelledby="camera-title"
+    >
       <h2 id="camera-title">Take a photo</h2>
       <video id="camera-video" autoplay playsinline muted></video>
       <p class="muted">Step back so your whole outfit is in the frame.</p>

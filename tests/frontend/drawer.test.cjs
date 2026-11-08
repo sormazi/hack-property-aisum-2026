@@ -52,6 +52,7 @@ async function env() {
   w.CSS = { escape: (s) => s };
   w.scrollTo = () => {};
   w.eval(fs.readFileSync("static/inspo.js", "utf8"));
+  w.eval(fs.readFileSync("static/loading.js", "utf8"));
   w.HTMLElement.prototype.getClientRects = function () {
     return [{}];
   };
