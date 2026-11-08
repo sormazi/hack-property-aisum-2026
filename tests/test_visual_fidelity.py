@@ -415,3 +415,14 @@ class QueryDeduplication(unittest.IsolatedAsyncioTestCase):
         actual = [c.args[2]["query"] for c in caller.await_args_list]
         self.assertEqual(len(actual), len(set(actual)))
         self.assertTrue(any(l.get("query_cache_hit") for l in logs))
+
+
+class FeeListingRegression(unittest.TestCase):
+    def test_real_cosplay_extra_fee_cannot_fill_required_shoe(self):
+        fee = product("fee", "shoe", 100, name="HEUIVZAR Women Shoes Extra fee Black")
+        result = solve([group("shoe", "shoe", [fee])], 15000)
+        self.assertFalse(result["feasible"])
+        self.assertIn(
+            "non_product_fee_listing", result["rejected_candidates"][0]["reasons"]
+        )
+        self.assertEqual(result["missing_components"][0]["category"], "shoe")

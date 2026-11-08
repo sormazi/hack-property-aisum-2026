@@ -162,6 +162,12 @@ def assess(product, group, intent=None, policy=None, *, type_checked=False):
     policy = policy or {}
     e = evidence(product)
     reasons = []
+    if re.search(
+        r"\b(?:extra|shipping|postage|customi[sz]ation)\s+fee\b|\b(?:price difference|deposit only)\b",
+        product.get("name", ""),
+        re.I,
+    ):
+        reasons.append("non_product_fee_listing")
     unknown = []
     deviations = []
     matched = []
