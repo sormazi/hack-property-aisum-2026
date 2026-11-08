@@ -801,8 +801,8 @@ async function poll(id) {
       {
         queued: "Waiting to search…",
         searching: "Finding similar fashion products…",
-        selecting: "Checking categories and budget…",
-        refining: "Checking the budget and searching lower-price alternatives…",
+        selecting: "Comparing outfit details and checking your budget…",
+        refining: "Looking for closer matches within your budget…",
       }[job.stage] || job.stage;
     if (job.stage === "complete") {
       sessionStorage.removeItem("activeJob");
@@ -1393,6 +1393,15 @@ function feedbackControls(g, p, comparedTo) {
 function visualEvidence(p, g) {
   const v = p.visual?.[g.id];
   const box = node("div", null, "muted");
+  const flags = g.reference_feedback?.flags?.[p.id] || [];
+  if (flags.length)
+    box.append(
+      node(
+        "p",
+        "Your feedback for this reference: " +
+          flags.map((x) => x.replaceAll("_", " ")).join(", "),
+      ),
+    );
   if (
     !v ||
     v.reference_key !== g.visual_reference_key ||
