@@ -465,3 +465,55 @@ class ColorLightness(unittest.TestCase):
             candidate={"color": "pale pink plaid"},
         )
         self.assertEqual(component(g["candidates"][0], g)["status"], "MATCH")
+
+
+class PlainTopSurfaceSafeguard(unittest.TestCase):
+    """Fresh streetwear run: a $10 plain crew sweatshirt (model MATCH, close) was
+    rejected only because the reference chest marking was unreadable."""
+
+    def surface(self, reference, candidate, relation="unknown", **extra):
+        from test_visual_fidelity import observed
+
+        g = piece("sweatshirt")
+        p = g["candidates"][0]
+        observed(
+            g,
+            p,
+            "close",
+            surface=dict(
+                reference=reference,
+                candidate=candidate,
+                relation=relation,
+                neckline=extra.get("neckline", "similar"),
+                sleeves="similar",
+                silhouette="similar",
+                visibility="visible_region_only",
+            ),
+        )
+        return p, g
+
+    def test_unreadable_reference_with_plain_candidate_proceeds(self):
+        from src.fidelity import check
+
+        p, g = self.surface("unknown", "plain_visible")
+        self.assertNotEqual(check(p, g)["reason"], "garment_surface_compatibility_unknown")
+        self.assertNotEqual(check(p, g)["status"], "rejected")
+
+    def test_structure_conflict_still_rejected_after_unreadable_surface(self):
+        from src.fidelity import check
+
+        p, g = self.surface("unknown", "plain_visible", neckline="different")
+        self.assertEqual(check(p, g)["reason"], "visible_garment_structure_conflict")
+
+    def test_candidate_marking_or_unobserved_candidate_stays_unverified(self):
+        from src.fidelity import check
+
+        for candidate in ("text", "graphic", "logo", "unknown"):
+            p, g = self.surface("unknown", candidate)
+            self.assertEqual(check(p, g)["status"], "unassessed", candidate)
+
+    def test_plain_reference_against_slogan_still_rejected(self):
+        from src.fidelity import check
+
+        p, g = self.surface("plain_visible", "text", relation="conflicting")
+        self.assertEqual(check(p, g)["reason"], "unrequested_visible_marking")

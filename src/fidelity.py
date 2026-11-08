@@ -49,7 +49,16 @@ def check(product, group):
         return dict(status="unassessed", reason="visible_marking_scope_unknown")
     if relation == "conflicting":
         return dict(status="rejected", reason="reference_graphic_or_text_conflict")
-    if reference == "unknown" or candidate == "unknown" or relation != "compatible":
+    # An unreadable REFERENCE marking is unknown: it is not a requirement for a plain
+    # front. An observed plain candidate proceeds to the structure checks below. An
+    # unobserved candidate surface, or a candidate adding its own marking, stays
+    # unverified.
+    unreadable_reference_plain_candidate = (
+        reference == "unknown" and candidate == "plain_visible"
+    )
+    if not unreadable_reference_plain_candidate and (
+        reference == "unknown" or candidate == "unknown" or relation != "compatible"
+    ):
         return dict(status="unassessed", reason="garment_surface_compatibility_unknown")
     if any(
         surface.get(k) == "different" for k in ("neckline", "sleeves", "silhouette")
