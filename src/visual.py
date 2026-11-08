@@ -25,7 +25,7 @@ from .eligibility import assess, title_conflicts_with_type, reference_title_supp
 from .llm_client import chat
 from .precision import PrecisionEvidence, OutfitEvidence
 
-VERSION = "region-comparison-v3-precision-visible-scope"
+VERSION = "region-comparison-v4-close-alternative-scope"
 GRADES = {"close": 3, "partial": 2, "poor": 1}
 AXES = [
     "type_structure",
@@ -77,6 +77,8 @@ class Batch(StrictModel):
 
 
 class Envelope(StrictModel):
+    # The reference region is observed once per batch, not re-described per candidate.
+    reference: dict | None = None
     judgments: list[dict] = Field(max_length=4)
 
 
@@ -100,7 +102,49 @@ def comparison_schema(category):
     if category not in UPPER:
         for key in ("neckline", "collar", "sleeves"):
             fields.pop(key, None)
+    # Describe the reference region once; every judgment shares it. The parser
+    # restores it into each PrecisionEvidence, so the stored contract is unchanged.
+    precision = schema["$defs"]["PrecisionEvidence"]
+    precision["properties"].pop("reference", None)
+    precision["required"] = [k for k in precision.get("required", []) if k != "reference"]
+    schema["properties"] = {
+        "reference": {"$ref": "#/$defs/ItemEvidence"},
+        **schema["properties"],
+    }
+    schema["required"] = ["reference"] + [
+        k for k in schema.get("required", []) if k != "reference"
+    ]
     return schema
+
+
+CALIBRATION = (
+    " SEVERITY CALIBRATION. The goal is a close usable alternative, not an identical"
+    " product. critical means the candidate is a different kind of item or visibly"
+    " contradicts a DEFINING characteristic of the reference region: a different garment"
+    " or construction class (collared button-front versus crew tee, pullover versus"
+    " open-front cardigan, tall boot versus low shoe), a clearly visible different"
+    " neckline family on a top (high/mock/turtle versus crew/V/scoop), a plain exposed"
+    " front versus a prominent graphic or slogan, a clearly different dominant color"
+    " family or pattern scheme (blue/pink plaid versus red/black plaid), fitted or"
+    " regular visible fit versus extreme bagginess, ordinary versus tactical belt, a"
+    " different watch case shape. minor means the same kind of item with a detail a"
+    " shopper would accept once told: a closure variant in the same position (full"
+    " zip, half zip, placket), a moderate length or crop difference, rib width or knit"
+    " texture, a shade within the same color family, sole, heel, strap or lace details"
+    " on the same boot style, neckline height within the same neckline family. Report"
+    " every minor difference attributably and never escalate a minor difference to"
+    " critical. When garment class, color family and defining structure correspond and"
+    " only minor differences remain, precision status is MATCH with grade close or"
+    " partial. UNOBSERVABLE REFERENCE DETAILS: when a reference detail cannot be seen or"
+    " read (a blurred or unreadable chest marking, an occluded closure), list it in"
+    " unknowns, or as a difference with severity unknown and visibility_basis"
+    " occluded_or_unknown. It is neither a requirement nor a mismatch and does not by"
+    " itself prevent MATCH on the visible defining characteristics; set the reference"
+    " graphics field to unknown rather than guessing plain or graphic. Candidate details"
+    " you cannot observe remain unknown and are never a pass. OUTPUT: describe the"
+    " reference region ONCE in the top-level reference object; per-candidate precision"
+    " objects omit reference."
+)
 
 
 def image_supported():
@@ -382,7 +426,11 @@ class VisualSession:
         key = digest(ref + json.dumps(key_parts, sort_keys=True).encode())
         feedback = g.get("reference_feedback", {})
         legacy_keys = set()
-        for version in ("region-comparison-v1", "region-comparison-v2-surface"):
+        for version in (
+            "region-comparison-v1",
+            "region-comparison-v2-surface",
+            "region-comparison-v3-precision-visible-scope",
+        ):
             legacy_parts = deepcopy(key_parts)
             legacy_parts[2] = version
             for legacy_ref in (ref, packed(packed(reference), crop)):
@@ -471,7 +519,8 @@ class VisualSession:
                 + ",".join(AXES)
                 + ". Schema: "
                 + json.dumps(comparison_schema(g["category"]))
-                + " Output concisely: omit OPTIONAL ItemEvidence fields whose value would be null or the default unknown, rather than repeating not-applicable neckline/sleeve/watch fields for every object. Keep every required field, every axis, attributable observations and all critical differences. Required unknown values must remain explicitly unknown. Use short factual phrases and avoid repeating the same fact in multiple explanation arrays. A shorter answer must never turn uncertainty into MATCH.",
+                + " Output concisely: omit OPTIONAL ItemEvidence fields whose value would be null or the default unknown, rather than repeating not-applicable neckline/sleeve/watch fields for every object. Keep every required field, every axis, attributable observations and all critical differences. Required unknown values must remain explicitly unknown. Use short factual phrases and avoid repeating the same fact in multiple explanation arrays. A shorter answer must never turn uncertainty into MATCH."
+                + CALIBRATION,
             },
             {
                 "role": "user",
@@ -560,6 +609,14 @@ class VisualSession:
                 # display prose from those same attributed facts, never a verdict.
                 precision = source_row.get("precision")
                 precision = precision if isinstance(precision, dict) else {}
+                if (
+                    precision
+                    and "reference" not in precision
+                    and isinstance(parsed.reference, dict)
+                ):
+                    # Restore the batch's single reference observation; the stored
+                    # PrecisionEvidence contract still validates in full below.
+                    precision["reference"] = deepcopy(parsed.reference)
                 source_row.setdefault(
                     "differences",
                     [

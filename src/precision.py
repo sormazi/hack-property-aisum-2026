@@ -1,5 +1,6 @@
 """Precision policy: evidence first, independent from budget and purchasing truth."""
 
+import re
 from copy import deepcopy
 from typing import Literal
 from pydantic import Field
@@ -78,6 +79,50 @@ class OutfitEvidence(StrictModel):
     missing_reference_components: list[str] = Field(default_factory=list, max_length=16)
     layer_relations: list[str] = Field(default_factory=list, max_length=16)
     style_interpretation: str | None = Field(default=None, max_length=200)
+
+
+# Free-text checked attributes reported by the model ("Exposed upper-leg fit",
+# "shaft length", "lace-up closure") mapped to ItemEvidence fields. A mapped name is
+# only a claim that the field was checked: the gate still requires an observed value
+# for that field on BOTH the reference and the candidate before it counts.
+_CHECK_KEYWORDS = (
+    ("fit", ("fit", "thigh", "bagg", "volume", "leg width")),
+    ("silhouette", ("silhouette", "shape", "flare", "cut", "toe")),
+    ("proportions", ("proportion", "heel", "platform", "sole", "rise")),
+    ("length", ("length", "shaft", "crop", "hem")),
+    ("construction", ("construction", "type", "structure")),
+    ("neckline", ("neck(?!lace)",)),
+    ("collar", ("collar", "lapel")),
+    ("sleeves", ("sleeve",)),
+    ("closures", ("closure", "zip", "button", "lace", "placket")),
+    ("straps", ("strap",)),
+    ("hardware", ("hardware", "buckle", "stud", "case")),
+    ("watch_shape", ("watch face", "dial shape", "case shape", "watch shape")),
+    ("belt_style", ("belt style", "belt construction")),
+    ("graphics", ("graphic", "motif", "surface")),
+)
+_LEGACY_AXES = {
+    "type_structure": "construction",
+    "silhouette_fit": "silhouette",
+    "graphic_motif": "graphics",
+    "pattern_texture_hardware": "hardware",
+}
+
+
+def canonical_checks(attributes):
+    checked = set()
+    for raw in attributes:
+        key = str(raw).lower().strip().replace(" ", "_")
+        checked.add(key)
+        if key in _LEGACY_AXES:
+            checked.add(_LEGACY_AXES[key])
+            continue
+        text = key.replace("_", " ").replace("-", " ")
+        for field, words in _CHECK_KEYWORDS:
+            # Keywords are plain words, except the neckline lookahead (not "necklace").
+            if any(re.search(r"\b" + w, text) for w in words):
+                checked.add(field)
+    return checked
 
 
 def policy_mode(override=None):
@@ -218,30 +263,8 @@ def component(product, group):
             )
             for k, a, b in pairs
         ]
-    checked = {str(k).lower().replace(" ", "_") for k in e["checked_attributes"]}
-    checked |= {
-        {
-            "type_structure": "construction",
-            "silhouette_fit": "silhouette",
-            "graphic_motif": "graphics",
-            "pattern_texture_hardware": "hardware",
-        }.get(k, k)
-        for k in checked
-    }
+    checked = canonical_checks(e["checked_attributes"])
     category = group.get("category")
-    if category == "shoe":
-        # These are declared checked observations of the footwear, not inferred
-        # neckline/collar checks. Values must still exist on both actual images.
-        aliases = {
-            "shaft_length": "length",
-            "toe_shape": "silhouette",
-            "heel_structure": "proportions",
-            "platform_sole": "proportions",
-            "lace-up_closure": "closures",
-            "lace_up_closure": "closures",
-            "visible_strap_arrangement": "straps",
-        }
-        checked |= {aliases.get(key, key) for key in checked}
     structural = (
         {"fit", "silhouette", "proportions"}
         if category in {"pants", "jeans", "skirt", "shorts"}
@@ -280,6 +303,7 @@ def component(product, group):
             and ref["belt_style"] != "unknown"
             and cand["belt_style"] != "unknown"
         )
+    surface_gap = None
     if category in {
         "shirt",
         "top",
@@ -289,14 +313,39 @@ def component(product, group):
         "jacket",
         "coat",
         "sweater",
+        "sweatshirt",
+        "hoodie",
         "cardigan",
         "vest",
         "bag",
     }:
-        enough_checks = (
-            enough_checks
-            and ref["graphics"] != "unknown"
-            and cand["graphics"] != "unknown"
+        # The candidate's own front must be observed. An unreadable REFERENCE marking
+        # is unknown: it is neither a requirement for a graphic nor for a plain front.
+        # A candidate that adds its own visible graphic/text/logo still needs the
+        # reference to show a marking; that stays unverified rather than a match.
+        if cand["graphics"] == "unknown":
+            surface_gap = "candidate_surface_unobserved"
+        elif ref["graphics"] == "unknown" and cand["graphics"] != "none_visible":
+            surface_gap = "candidate_marking_without_reference_support"
+        enough_checks = enough_checks and surface_gap is None
+    # Unknown-severity differences grounded in occluded/unshared areas are disclosed
+    # unknowns, not mismatches. One the model observed but could not grade stays
+    # unverified.
+    unresolved_observed = [
+        d
+        for d in e["differences"]
+        if d["severity"] == "unknown"
+        and d["visibility_basis"] == "observed_same_region"
+    ]
+    occluded_unknowns = [
+        d["attribute"]
+        for d in e["differences"]
+        if d["severity"] == "unknown"
+        and d["visibility_basis"] != "observed_same_region"
+    ]
+    if occluded_unknowns:
+        answer["unknowns"] = list(
+            dict.fromkeys(list(answer["unknowns"]) + occluded_unknowns)
         )
     if critical:
         answer.update(
@@ -315,11 +364,16 @@ def component(product, group):
         and cand["garment_type"]
         and ref["visibility"] != "insufficient"
         and cand["visibility"] != "insufficient"
-        and not any(d["severity"] == "unknown" for d in e["differences"])
+        and not unresolved_observed
     ):
-        answer.update(status="MATCH", reason="supported_visible_correspondence")
+        answer.update(
+            status="MATCH",
+            reason="supported_close_alternative"
+            if answer["minor_differences"]
+            else "supported_visible_correspondence",
+        )
     else:
-        answer["reason"] = "uncertain_or_incomplete_precision_evidence"
+        answer["reason"] = surface_gap or "uncertain_or_incomplete_precision_evidence"
     return answer
 
 
