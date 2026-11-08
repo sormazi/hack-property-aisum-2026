@@ -108,6 +108,7 @@ class GroupEdit(Strict):
     unit: str | None = None
     subtype: str | None = Field(default=None, max_length=60)
     importance: int | None = Field(default=None, ge=1, le=5, strict=True)
+    automatic_importance: bool | None = None
     attributes: dict[str, str | None] | None = None
     must_match: list[str] | None = Field(default=None, max_length=8)
 
@@ -192,7 +193,9 @@ async def headers(request: Request, call_next):
     cacheable_garment = (
         response.status_code == 200 and garment_path(request.url.path)
     )
-    if request.url.path.startswith(("/api/", "/static/")) and not cacheable_garment:
+    if (request.url.path == "/" or request.url.path.startswith(
+        ("/shared/", "/api/", "/static/")
+    )) and not cacheable_garment:
         response.headers["Cache-Control"] = "no-store"
     return response
 

@@ -37,6 +37,7 @@ def apply_patch(look, req, uid):
                     "unit",
                     "subtype",
                     "importance",
+                    "automatic_importance",
                     "attributes",
                     "must_match",
                     "pair_with",
@@ -211,6 +212,8 @@ def apply_patch(look, req, uid):
                     g[key] = getattr(edit, key)
                     if key == "importance":
                         g["importance_override"] = True
+            if edit.automatic_importance is not None:
+                g["importance_override"] = not edit.automatic_importance
             if edit.attributes is not None:
                 g["attributes"].update(edit.attributes)
             spec = ComponentSpec.model_validate(
@@ -283,6 +286,7 @@ def apply_patch(look, req, uid):
                     "unit",
                     "subtype",
                     "importance",
+                    "automatic_importance",
                     "attributes",
                     "must_match",
                     "pair_with",
@@ -389,9 +393,77 @@ def present_look(look):
     look["reference_inventory"] = report(look["groups"])
     from .search import eligible_counts
 
-    counts, _ = eligible_counts(
+    counts, current_rejections = eligible_counts(
         look["groups"], look.get("character_intent"), look.get("search_policy")
     )
+    # Previously saved selections must not claim completeness after their listing
+    # becomes ineligible. This is a response-only downgrade, never an automatic swap.
+    if look.get("schema_version") == 2:
+        bad = {
+            (r["component_id"], r["product_id"])
+            for r in current_rejections
+            if r["reasons"]
+        }
+        invalid_ids = {
+            pid
+            for g in look["groups"]
+            if g["included"]
+            for pid in (
+                {g.get("selected_id")}
+                | {p["product_id"] for p in g.get("selected_purchases", [])}
+            )
+            if (g["id"], pid) in bad
+        }
+        if invalid_ids:
+            missing = {m["component_id"]: m for m in look.get("missing_components", [])}
+            for g in look["groups"]:
+                selections = {
+                    p["product_id"] for p in g.get("selected_purchases", [])
+                } | {g.get("selected_id")}
+                if g["included"] and selections & invalid_ids:
+                    remaining = [
+                        p
+                        for p in g.get("selected_purchases", [])
+                        if p["product_id"] not in invalid_ids
+                    ]
+                    pool = {p["id"]: p for p in g["candidates"]}
+                    covered = sum(
+                        p["quantity"]
+                        * pool[p["product_id"]].get("coverage", {}).get(g["id"], 1)
+                        for p in remaining
+                    )
+                    g.update(
+                        selected_id=remaining[0]["product_id"] if remaining else None,
+                        selected_purchases=remaining,
+                        selected_purchase_quantity=covered,
+                        retrieval_state="candidates_rejected",
+                        recovery_stop_reason="saved_selection_rejected_on_review",
+                    )
+                    if g.get("required", True):
+                        missing[g["id"]] = dict(
+                            component_id=g["id"],
+                            category=g["category"],
+                            missing_quantity=max(0, g.get("quantity", 1) - covered),
+                        )
+            look["purchases"] = [
+                p
+                for p in look.get("purchases", [])
+                if p["product_id"] not in invalid_ids
+            ]
+            look.update(
+                feasible=False,
+                match_status="incomplete",
+                missing_components=list(missing.values()),
+                best_complete_option=None,
+                minimum_cents=None,
+                provisional_complete_option=None,
+                basket_options=[],
+                optional_budget_alternatives=[],
+                rejected_candidates=current_rejections,
+            )
+            look["total_cents"] = sum(
+                p["new_purchase_cents"] for p in look["purchases"]
+            )
     for g in look["groups"]:
         if not g["included"]:
             continue

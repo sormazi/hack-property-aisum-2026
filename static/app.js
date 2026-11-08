@@ -525,17 +525,25 @@ function render() {
       );
       const priority = document.createElement("select");
       priority.setAttribute("aria-label", "Importance for " + g.label);
+      const automatic = node("option", "Automatic priority");
+      automatic.value = "auto";
+      priority.append(automatic);
       for (let i = 1; i <= 5; i++) {
         const o = document.createElement("option");
         o.value = i;
         o.textContent = "Importance " + i;
         priority.append(o);
       }
-      priority.value = g.importance || 1;
+      priority.value = g.importance_override ? g.importance || 1 : "auto";
       priority.onchange = () =>
         edit(
           g,
-          { importance: Number(priority.value) },
+          priority.value === "auto"
+            ? { automatic_importance: true }
+            : {
+                importance: Number(priority.value),
+                automatic_importance: false,
+              },
           "Component importance saved.",
         );
       settings.append(priority);
@@ -851,8 +859,8 @@ async function poll(id) {
       {
         queued: "Waiting to search…",
         searching: "Finding similar fashion products…",
-        selecting: "Checking categories and budget…",
-        refining: "Checking the budget and searching lower-price alternatives…",
+        selecting: "Comparing outfit details and checking your budget…",
+        refining: "Looking for closer matches within your budget…",
       }[job.stage] || job.stage;
     if (job.stage === "complete") {
       sessionStorage.removeItem("activeJob");
@@ -1535,6 +1543,13 @@ async function fidelityAction(route, body) {
     look = result;
     render();
     saveState("All changes saved");
+    message(
+      route === "/feedback"
+        ? body.action === "reset"
+          ? "Reference feedback reset."
+          : "Reference feedback saved for this look only."
+        : "Basket choice saved.",
+    );
   } catch (e) {
     if (look?.id !== id || !window.__auth?.user) return;
     try {
@@ -1582,6 +1597,15 @@ function feedbackControls(g, p, comparedTo) {
 function visualEvidence(p, g) {
   const v = p.visual?.[g.id];
   const box = node("div", null, "muted");
+  const flags = g.reference_feedback?.flags?.[p.id] || [];
+  if (flags.length)
+    box.append(
+      node(
+        "p",
+        "Your feedback for this reference: " +
+          flags.map((x) => x.replaceAll("_", " ")).join(", "),
+      ),
+    );
   if (
     !v ||
     v.reference_key !== g.visual_reference_key ||

@@ -415,3 +415,115 @@ class QueryDeduplication(unittest.IsolatedAsyncioTestCase):
         actual = [c.args[2]["query"] for c in caller.await_args_list]
         self.assertEqual(len(actual), len(set(actual)))
         self.assertTrue(any(l.get("query_cache_hit") for l in logs))
+
+
+class FeeListingRegression(unittest.TestCase):
+    def test_real_cosplay_extra_fee_cannot_fill_required_shoe(self):
+        fee = product("fee", "shoe", 100, name="HEUIVZAR Women Shoes Extra fee Black")
+        result = solve([group("shoe", "shoe", [fee])], 15000)
+        self.assertFalse(result["feasible"])
+        self.assertIn(
+            "non_product_fee_listing", result["rejected_candidates"][0]["reasons"]
+        )
+        self.assertEqual(result["missing_components"][0]["category"], "shoe")
+
+
+class JewelryTypeRegression(unittest.TestCase):
+    def test_affirmative_earrings_cannot_satisfy_ring_image_detection(self):
+        p = product(
+            "earrings",
+            "ring",
+            900,
+            name="Sterling Silver Post Flat Back Earrings for Men Women",
+        )
+        p.pop("evidence")
+        p.update(source="image", detected_category="ring")
+        r = solve([group("ring", "ring", [p])], 15000)
+        self.assertFalse(r["feasible"])
+        self.assertIn("wrong_component_type", r["rejected_candidates"][0]["reasons"])
+
+
+class SavedListingDowngrade(unittest.TestCase):
+    def test_newly_rejected_saved_item_cannot_claim_complete_or_be_silently_swapped(
+        self,
+    ):
+        from src.looks import present_look
+
+        data = saved([group("ring", "ring", [product("old", "ring", 900)])])
+        data["groups"][0]["candidates"][0]["name"] = (
+            "Sterling Silver Post Flat Back Earrings"
+        )
+        data["minimum_cents"] = 900
+        data["groups"][0]["recovery_stop_reason"] = "eligible_complete_basket_found"
+        result = present_look(data)
+        self.assertIsNone(result["minimum_cents"])
+        self.assertEqual(result["groups"][0]["recovery_stop_reason"], "saved_selection_rejected_on_review")
+        self.assertFalse(result["feasible"])
+        self.assertEqual(result["match_status"], "incomplete")
+        self.assertIsNone(result["groups"][0]["selected_id"])
+        self.assertEqual(result["missing_components"][0]["category"], "ring")
+        self.assertIsNone(result["purchase_verification"]["delivered_total_cents"])
+        self.assertEqual(data["groups"][0]["selected_id"], "old")
+        self.assertTrue(data["feasible"])
+
+
+class PartialSavedQuantity(unittest.TestCase):
+    def test_second_rejected_purchase_retains_first_unit_and_reports_one_missing(self):
+        from src.looks import present_look
+
+        gs = [
+            group(
+                "ring",
+                "ring",
+                [product("a", "ring", 900), product("b", "ring", 1000)],
+                quantity=2,
+            )
+        ]
+        data = saved(gs)
+        # Construct the prior valid two-listing saved basket without rerunning the
+        # now-changed eligibility check that this read-time regression exercises.
+        data["groups"][0]["selected_id"] = "a"
+        data["groups"][0]["selected_purchases"] = [
+            dict(product_id="a", quantity=1),
+            dict(product_id="b", quantity=1),
+        ]
+        data["purchases"] = [
+            dict(
+                product_id=p,
+                provider="fixture",
+                quantity=1,
+                owned=False,
+                coverage={"ring": 1},
+                unit_price_cents=price,
+                new_purchase_cents=price,
+            )
+            for p, price in [("a", 900), ("b", 1000)]
+        ]
+        data["groups"][0]["candidates"][1]["name"] = "Sterling Silver Earrings"
+        result = present_look(data)
+        self.assertEqual(result["groups"][0]["selected_id"], "a")
+        self.assertEqual(result["missing_components"][0]["missing_quantity"], 1)
+        self.assertEqual(result["total_cents"], 900)
+        self.assertFalse(result["feasible"])
+
+
+class ProminencePriority(unittest.TestCase):
+    def test_large_costume_wig_precedes_small_shoe_and_override_can_reduce_it(self):
+        from src.visual import prominence, region_area
+
+        wig = group("wig", "wig", crop=[0.05, 0.11, 0.47, 0.97])
+        shoe = group("shoe", "shoe", crop=[0.47, 0.81, 0.74, 1.0])
+        self.assertGreater(prominence(wig), prominence(shoe))
+        wig.update(importance_override=True, importance=1)
+        self.assertEqual(prominence(wig), 1)
+        from src.main import Edit
+        from src.looks import apply_patch
+
+        d = saved([wig])
+        d = apply_patch(
+            d,
+            Edit(revision=1, groups=[dict(id="wig", automatic_importance=True)]),
+            "alice",
+        )
+        self.assertFalse(d["groups"][0]["importance_override"])
+        self.assertGreater(prominence(d["groups"][0]), 1)

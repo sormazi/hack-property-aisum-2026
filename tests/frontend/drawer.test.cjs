@@ -354,6 +354,10 @@ test("explicit closer feedback is reference scoped and never changes budget", as
   assert.equal(request.body.revision, 1);
   assert.equal(request.body.budget, undefined);
   assert.equal(h.getLook().budget_cents, 2000);
+  assert.match(
+    w.document.getElementById("notice").textContent,
+    /Reference feedback saved/,
+  );
   dom.window.close();
 });
 
