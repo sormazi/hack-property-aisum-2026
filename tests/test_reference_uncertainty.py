@@ -81,6 +81,14 @@ class ReferenceUncertainty(unittest.TestCase):
         self.assertEqual(r["groups"][0]["selected_id"], "p")
         self.assertEqual(r["total_cents"], 400)
 
+    def test_unknown_reference_field_needs_no_duplicate_difference_row(self):
+        self.v["precision"]["differences"] = []
+        self.assertEqual(
+            component(self.g["candidates"][0], self.g)["match_kind"],
+            "close_alternative",
+        )
+        self.assertEqual(solve([self.g], 15000)["total_cents"], 400)
+
     def test_unreadable_mark_cannot_become_a_required_graphic(self):
         e = self.v["precision"]
         e["status"] = "CONTRADICTION"

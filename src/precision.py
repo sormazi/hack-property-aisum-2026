@@ -172,7 +172,7 @@ def reference_surface_alternative(v, group):
         )
         and (v.get("axes", {}).get("graphic_motif") != "different" or unreadable_mark)
         and e["checked_attributes"]
-        and any(marking_difference(d) for d in e["differences"])
+        and (reference_unknown or any(marking_difference(d) for d in e["differences"]))
         and all(
             d["severity"] == "minor"
             or (

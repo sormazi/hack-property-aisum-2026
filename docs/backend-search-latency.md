@@ -1,4 +1,6 @@
-# Backend search latency investigation — validation blocked
+# Backend search latency investigation — historical experiment
+
+This records the experiment at `20663e7`, before the scoped acceptance-policy correction. See [reference uncertainty](reference-uncertainty.md) for the subsequent narrow fix and its separate live evaluation. The failed runs below remain historical evidence.
 
 Base: main `40b381268dc5910508c3a2e1e91e7abe9a0f0e2a` (PR #24). The current frontend is unchanged. No traffic was switched to an older revision.
 
