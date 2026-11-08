@@ -1,5 +1,6 @@
 """Bounded adaptive orchestration over existing retrieval, vision and basket engines."""
 
+import re
 import time
 import asyncio
 import httpx
@@ -37,6 +38,60 @@ def query_hint(g, reason):
                 reference.get("closures"),
             ]
             break
+    # Lead with what the piece IS: the reference garment type the comparison
+    # observed (e.g. a structured trucker cap) or the inventory's own label (e.g.
+    # a backpack seen only by its straps). Without it a backpack query became
+    # "padded curved shoulder straps ... bag" and retrieved sling bags.
+    observed_type = next(
+        (
+            (c.get("visual", {}).get(g["id"], {}).get("precision") or {})
+            .get("reference", {})
+            .get("garment_type")
+            for c in g["candidates"]
+            if (c.get("visual", {}).get(g["id"], {}).get("precision") or {})
+            .get("reference", {})
+            .get("garment_type")
+        ),
+        None,
+    )
+    # Short, noun-led queries retrieve far better from AISUM than long descriptive
+    # strings: "grey trucker cap black brim" finds heather-grey truckers, while
+    # the old 25-word hint found custom-text caps. Color words + garment noun.
+    label = g.get("label") or ""
+    color_text = str(details.get("color") or "")
+    for candidate in g["candidates"]:
+        ref_color = (
+            (candidate.get("visual", {}).get(g["id"], {}).get("precision") or {})
+            .get("reference", {})
+            .get("color")
+        )
+        if ref_color and not color_text:
+            color_text = str(ref_color)
+    color_words = " ".join(re.findall(r"[a-z]+", color_text.lower())[:2])
+    noun_source = observed_type or label or g["category"]
+    noun_source = re.split(r"\bwith\b|\(|,|;", noun_source.lower())[0].replace("/", " ")
+    noun_words = " ".join(re.findall(r"[a-z-]+", noun_source)[-3:])
+    if "backpack" in (label + " " + str(observed_type)).lower():
+        noun_words = "backpack"
+    # Keep an observed plain/solid surface: it is what stops a plain bag or top
+    # from retrieving graphic listings (known regression: plain red bag).
+    surface = str(details.get("pattern") or "").lower().strip()
+    plain = reason == "unrequested_visible_marking" or surface in {
+        "plain",
+        "solid",
+        "none",
+        "no pattern",
+        "plain solid",
+    }
+    short = " ".join(
+        w for w in [
+            "plain" if plain else None,
+            color_words if color_words and color_words not in noun_words else None,
+            noun_words,
+        ] if w
+    ).strip()
+    if short:
+        return short[:120]
     if reason == "unrequested_visible_marking":
         detail_words.insert(0, "plain")
     return " ".join(
@@ -148,7 +203,7 @@ async def run(
     async with session_factory(
         request.get("image_url"),
         is_current=is_current,
-        max_components=3,
+        max_components=4,
         # Model time is ~12-14s per compared candidate; two per component lets a
         # three-component pass run as ONE wave of parallel calls. Later passes and
         # recovery still reach further candidates.
@@ -223,13 +278,6 @@ async def run(
                     and row["action"] in {"STOP", "REQUEST_REVIEW"}
                     for row in assessments
                 )
-                if (
-                    action == "RERANK"
-                    and blocked_defining
-                    and not defining(mapping[cid])
-                ):
-                    stopped[cid] = "defining_components_unresolved"
-                    continue
                 if action == "OPTIMIZE_BASKET":
                     if cid in optimized:
                         stopped[cid] = (
@@ -239,14 +287,16 @@ async def run(
                     optimized.add(cid)
                     result = choose()
                 elif action == "RERANK":
+                    # Compare every piece that already has retained candidates in the
+                    # same wave. Accessories used to wait for a lower-priority wave that
+                    # the time allowance never reached (the streetwear cap was never
+                    # compared). Budget priority still decides the basket, not whether
+                    # a piece gets looked at.
                     cohort = [a] + sorted(
                         [
                             x
                             for x in actionable
-                            if x["action"] == "RERANK"
-                            and x is not a
-                            and priority(mapping[x["component_id"]], x)[:2]
-                            == priority(mapping[cid], a)[:2]
+                            if x["action"] == "RERANK" and x is not a
                         ],
                         key=lambda x: priority(mapping[x["component_id"]], x),
                     )
@@ -310,12 +360,12 @@ async def run(
                             for x in actionable
                             if x is not a
                             and x["action"] in {"RETRIEVE", "REFINE_QUERY"}
-                            and priority(mapping[x["component_id"]], x)[:2]
-                            == priority(mapping[cid], a)[:2]
                         ],
                         key=lambda x: priority(mapping[x["component_id"]], x),
                     )
-                    recovery = recovery[:3]
+                    # One recovery round for every piece that needs it, not one
+                    # round per priority tier that the time allowance never reaches.
+                    recovery = recovery[:4]
                     recovery_ids = [x["component_id"] for x in recovery]
                     hints = {
                         x["component_id"]: query_hint(
@@ -426,11 +476,7 @@ async def run(
                             key: value
                             for key, value in novel_ids.items()
                             if value
-                            and (not blocked_defining or defining(mapping[key]))
                         }
-                        for target_id in recovery_ids:
-                            if blocked_defining and not defining(mapping[target_id]):
-                                stopped[target_id] = "defining_components_unresolved"
                         if novel_ids:
                             groups, record = await session.rank(
                                 groups,

@@ -200,11 +200,10 @@ def evaluate(
             and precision["status"] == "UNKNOWN"
             and cid in attempted
             and g.get("crop")
-            and not any(visual_value(candidate, g) for candidate in pool.values())
         ):
-            # Nothing retained has a usable verdict (comparison failed, malformed or
-            # unavailable). That is unverified, not a rejection and not a pass: look
-            # for fresh candidates once rather than stopping with an empty slot.
+            # Nothing retained is a verified match (rejected, inconclusive, failed or
+            # unavailable). Look for fresh candidates rather than stopping with an
+            # empty slot; the two-search plateau and time allowance bound this.
             action, reason, unresolved = (
                 "REFINE_QUERY",
                 "retained_candidates_unverified",

@@ -209,7 +209,10 @@ def recovery_queries(group, planned, intent):
             else construction + " " + query
             for query in queries
         ]
-    if group["category"] == "bag":
+    if group["category"] == "bag" and "backpack" in group["label"].lower():
+        # Two straps over both shoulders is a backpack, not a shoulder bag.
+        queries = [" ".join(v for v in [color, "backpack"] if v)] + queries
+    elif group["category"] == "bag":
         strap = (f.get("strap_style") or "").lower()
         shoulder = (
             "shoulder" in strap
