@@ -187,6 +187,8 @@ async def run(
                         details.get(k)
                         for k in ("color", "shape", "strap_style", "pattern")
                     ]
+                    if a["reason"] == "unrequested_visible_marking":
+                        detail_words.insert(0, "plain")
                     hint = " ".join(
                         str(x)
                         for x in detail_words + [g.get("subtype"), g["category"]]

@@ -220,3 +220,30 @@ class FeedbackUpgrade(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(g["reference_feedback"]["pairs"], [["a", "b"]])
         self.assertNotEqual(VERSION, "region-comparison-v1")
+
+
+class PlainRecovery(unittest.IsolatedAsyncioTestCase):
+    async def test_all_marked_candidates_leave_missing_slot_and_search_plain_detail(
+        self,
+    ):
+        from unittest.mock import patch
+        from src.controller import run
+        from test_quality_controller import Session, job
+
+        g = case(candidate="text", relation="conflicting")
+
+        async def failed(groups, *args, **kwargs):
+            self.assertIn("plain", kwargs["query_hints"]["inner"])
+            return groups, [
+                dict(
+                    component_id="inner",
+                    status="search_failed",
+                    query="plain black top",
+                )
+            ]
+
+        with patch("src.search.refine", side_effect=failed) as recovery:
+            _, result, _, _ = await run(job([g]), session_factory=Session)
+        self.assertEqual(recovery.call_count, 1)
+        self.assertIsNone(result["groups"][0]["selected_id"])
+        self.assertFalse(result["feasible"])
