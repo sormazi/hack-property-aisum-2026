@@ -141,3 +141,10 @@ V2 stays off. Production remains `app-main-3d2d660`; this branch was not deploye
 The next useful step is reviewed candidate coverage/evidence and a faster validated
 verifier/inventory strategy, rather than additional empty full-search loops or
 relaxing contradictions to fill slots.
+
+Machine-readable same-pool measurements are in `benchmarks/v2/measured-neural.json`.
+In the single assistant-labeled streetwear pool, both encoders retained two of three
+acceptable crewnecks and the one reviewed cargo alternative at k=2. Legacy title
+ordering retained two of those crewnecks but missed the reviewed cargo item at k=2.
+This suggests a useful shortlist improvement for that one component; it is not a
+held-out quality estimate or evidence that either encoder wins generally.
