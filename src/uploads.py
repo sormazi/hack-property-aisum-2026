@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from google.cloud import storage
 from PIL import Image, ImageOps, UnidentifiedImageError
 from .config import FIREBASE_PROJECT_ID
+from .isolation import object_prefix, check_object_path
 
 BUCKET = os.getenv("REFERENCE_BUCKET", "")
 ORIGIN = os.getenv("APP_ORIGIN", "").rstrip("/")
@@ -55,12 +56,10 @@ class Uploads:
                 )
             return dict(day=day, count=count + 1)
 
-        self.store.mutate(
-            "upload_limits", hashlib.sha256(uid.encode()).hexdigest(), allowance
-        )
+        self.store.upload_allowance(hashlib.sha256(uid.encode()).hexdigest(), allowance)
         token = secrets.token_urlsafe(32)
         key = hashlib.sha256(token.encode()).hexdigest()
-        obj = "references/" + key + ".jpg"
+        obj = object_prefix(self.store.namespace) + key + ".jpg"
         storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(obj).upload_from_string(
             data, content_type="image/jpeg", if_generation_match=0
         )
@@ -74,7 +73,7 @@ class Uploads:
         v = self.store.get("uploads", key)
         if v["expires_at"] < time.time():
             raise HTTPException(404, "Image link expired")
-        return storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(v["object"]).download_as_bytes()
+        return storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(check_object_path(v["object"], self.store.namespace)).download_as_bytes()
 
     def erase(self, url, uid):
         if not ORIGIN or not url.startswith(ORIGIN + "/api/reference/"):
@@ -82,8 +81,9 @@ class Uploads:
         key = hashlib.sha256(url.rsplit("/", 1)[-1].encode()).hexdigest()
         try:
             v = self.store.get("uploads", key, uid)
+            check_object_path(v["object"], self.store.namespace)
             self.store.ref("uploads", key).update({"expires_at": 0})
-            storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(v["object"]).delete()
+            storage.Client(project=FIREBASE_PROJECT_ID).bucket(BUCKET).blob(check_object_path(v["object"], self.store.namespace)).delete()
         except Exception:
             # Link still expires automatically, and bucket lifecycle is a deletion backstop.
             pass
