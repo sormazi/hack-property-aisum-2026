@@ -1,0 +1,40 @@
+# Reviewed benchmark contract
+
+Target: 30–50 permissioned outfits, including held-out everyday, layered, accessory,
+cosplay and costume references. **No such reviewed dataset exists in this repo.**
+Do not turn the old downloaded URL list or hardcoded demo into human ground truth.
+
+`src.search_v2.benchmark.Annotation.model_json_schema()` defines the versioned format.
+Keep local manifests/reference images, candidate pools and review identities outside
+Git. Each manifest needs permission evidence, reviewer status, observable component
+attributes, uncertainty, acceptable alternatives and contradictions. Human-reviewed
+requires an actual attributable reviewer. Assistant review is a separate status.
+
+Use `validate_annotations` before evaluation: reference IDs and product families
+must not cross development/held-out. `relevant_candidate_ids` is a reviewed relevance
+label, not a product-title heuristic. Recall@k is undefined without those labels.
+The two existing user-authorized regression photos support exploratory diagnostics,
+not held-out evaluation or a trained improvement claim.
+
+Neural comparison: `python scripts/benchmark_neural.py --pool LOCAL_POOL --reference
+LOCAL_IMAGE --output LOCAL_REPORT` scores identical retained pools with both pinned
+encoders. This measures image inference/shortlisting, not a fresh provider search.
+`--annotations LOCAL_MANIFEST` enables reviewed recall@k only when explicit/licensed
+permission and review are present. Product-download failures are reported.
+
+Full flow: `python scripts/benchmark_search_v2.py --reference-url URL --budget 150
+--mode off --output LOCAL_REPORT` then the same command with `--mode on`. Explicit
+operator invocations only, never all-user doubled paid traffic. A separate replay
+command uses `--pool LOCAL_POOL`, preserving actual captured candidate evidence.
+Cost is unknown unless returned by the provider. No invented dollar estimates.
+
+When annotations contain multiple outfits, select the matching one explicitly:
+`--annotations LOCAL_MANIFEST --reference-id OUTFIT_ID`. Component IDs are scoped to
+that reference; never merge labels from different outfits by component ID alone.
+Align fresh detections with annotated component IDs by reviewed region/category;
+provider array indices across searches are not a ground-truth correspondence.
+
+`python scripts/evaluate_outfits_v2.py LOCAL_ANNOTATIONS LOCAL_CAPTURES LOCAL_REPORT`
+computes supported defining/required coverage from reviewed candidate labels. Use
+`--allow-assistant-review` only for explicitly exploratory assistant diagnostics.
+Unlabeled selections remain unknown; a missing mismatch review is not zero errors.

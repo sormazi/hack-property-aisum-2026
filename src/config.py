@@ -77,3 +77,13 @@ FIREBASE_APP_ID = os.environ["FIREBASE_APP_ID"]
 QUALITY_POLICY = os.environ.get('QUALITY_POLICY', 'shadow').lower()
 if QUALITY_POLICY not in {'off', 'shadow', 'enforce'}:
     raise SystemExit('QUALITY_POLICY must be off, shadow or enforce')
+
+# Experimental backend only. Separate authorized test worker; no public rollout yet.
+SEARCH_V2_MODE = os.environ.get("SEARCH_V2_MODE", "off").lower()
+if SEARCH_V2_MODE not in {"off", "shadow", "on"}:
+    raise SystemExit("SEARCH_V2_MODE must be off, shadow or on")
+if SEARCH_V2_MODE != "off" and os.environ.get("SEARCH_V2_AUTHORIZED_TEST") != "1":
+    raise SystemExit("V2 requires an explicitly authorized test worker")
+
+if SEARCH_V2_MODE != "off" and os.environ.get("SEARCH_V2_ENCODER", "siglip2") not in {"siglip2", "fashion"}:
+    raise SystemExit("SEARCH_V2_ENCODER must be siglip2 or fashion")

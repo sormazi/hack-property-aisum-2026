@@ -1,0 +1,392 @@
+[
+  {
+    "schema_version": "outfit-benchmark-v1",
+    "id": "streetwear-diagnostic",
+    "reference_path": "LOCAL_STREETWEAR_IMAGE",
+    "permission": "explicit",
+    "permission_evidence": "User requested these reference photos for search evaluation in this chat; no permission to train on live activity inferred.",
+    "review_status": "assistant_reviewed",
+    "reviewer": "assistant visual review; not human ground truth",
+    "split": "development",
+    "product_families": [
+      "streetwear-retained-pool"
+    ],
+    "budget_cents": 15000,
+    "components": [
+      {
+        "id": "0",
+        "category": "sweatshirt",
+        "required": true,
+        "defining": true,
+        "crop": [
+          0.3198,
+          0.4185,
+          0.6674,
+          0.7632
+        ],
+        "visible": {
+          "color": "light grey/off-white",
+          "shape": "crew neckline, long sleeves, drop shoulders, ribbed cuffs, ribbed bottom band; pullover with no visible front closure",
+          "proportions": "oversized, loose fit, hip length",
+          "pattern": "small tonal chest text/graphic",
+          "placement": "torso"
+        },
+        "unknown": [
+          "chest graphic text is faint and not fully legible",
+          "tiny chest mark is unreadable"
+        ],
+        "acceptable_alternatives": [
+          "plain relaxed light neutral crewneck; disclose shade and uncertain marking"
+        ],
+        "contradictions": [
+          "hood instead of crewneck",
+          "prominent unrelated slogan"
+        ],
+        "relevant_candidate_ids": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703",
+          "1555_sm261006172411890227283"
+        ]
+      },
+      {
+        "id": "1",
+        "category": "pants",
+        "required": true,
+        "defining": true,
+        "crop": [
+          0.3646,
+          0.7416,
+          0.644,
+          0.9996
+        ],
+        "visible": {
+          "color": "dark grey/black",
+          "shape": "loose straight/wide-leg cargo trousers with large side cargo pockets and visible seam details",
+          "proportions": "full length, relaxed",
+          "pattern": "subtle washed/faded texture; no clear print",
+          "placement": "lower body"
+        },
+        "unknown": [
+          "lower hems and footwear are not visible in frame"
+        ],
+        "acceptable_alternatives": [
+          "dark relaxed cargo trousers with visible side pockets; disclose wash, width and pocket-layout differences"
+        ],
+        "contradictions": [
+          "plain jeans lacking defining side cargo pockets",
+          "extreme bagginess for a visibly fitted reference"
+        ],
+        "relevant_candidate_ids": [
+          "1555_sm2410226077333526"
+        ]
+      },
+      {
+        "id": "2",
+        "category": "hat",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.4508,
+          0.2966,
+          0.5589,
+          0.3851
+        ],
+        "visible": {
+          "color": "off-white/light grey front panel with black brim",
+          "shape": "baseball-style cap with curved brim",
+          "pattern": "black rectangular text graphic on front panel",
+          "placement": "head"
+        },
+        "unknown": [
+          "back/side mesh construction is not visible"
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "3",
+        "category": "ring",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.3786,
+          0.7705,
+          0.3998,
+          0.7803
+        ],
+        "visible": {
+          "color": "silver",
+          "shape": "simple metal bands",
+          "placement": "fingers of left hand"
+        },
+        "unknown": [
+          "exact number of rings and fingers is partly obscured"
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "vision_4",
+        "category": "accessory",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.462,
+          0.409,
+          0.556,
+          0.455
+        ],
+        "visible": {
+          "color": "light blue",
+          "shape": "pleated disposable-style mask",
+          "placement": "under chin/neck"
+        },
+        "unknown": [
+          "mask appears pulled down rather than covering mouth/nose"
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "vision_5",
+        "category": "bag",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.334,
+          0.441,
+          0.607,
+          0.541
+        ],
+        "visible": {
+          "color": "black",
+          "shape": "two padded shoulder straps visible at front",
+          "strap_style": "over-shoulder straps",
+          "placement": "over both shoulders and down chest sides"
+        },
+        "unknown": [
+          "only straps are visible; backpack body/design is mostly hidden"
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "vision_6",
+        "category": "ring",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.609,
+          0.758,
+          0.638,
+          0.781
+        ],
+        "visible": {
+          "color": "silver",
+          "shape": "simple metal band",
+          "placement": "finger of right hand"
+        },
+        "unknown": [
+          "exact finger is partly obscured"
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      }
+    ]
+  },
+  {
+    "schema_version": "outfit-benchmark-v1",
+    "id": "sweater-diagnostic",
+    "reference_path": "LOCAL_SWEATER_IMAGE",
+    "permission": "explicit",
+    "permission_evidence": "User requested these reference photos for search evaluation in this chat; no permission to train on live activity inferred.",
+    "review_status": "assistant_reviewed",
+    "reviewer": "assistant visual review; not human ground truth",
+    "split": "development",
+    "product_families": [
+      "sweater-retained-pool"
+    ],
+    "budget_cents": 15000,
+    "components": [
+      {
+        "id": "0",
+        "category": "sweater",
+        "required": true,
+        "defining": true,
+        "crop": [
+          0.3344,
+          0.2649,
+          0.6964,
+          0.5222
+        ],
+        "visible": {
+          "color": "light blue",
+          "shape": "cropped fitted ribbed knit with high fuzzy turtleneck, long sleeves, and center-front zip/placket",
+          "proportions": "cropped above navel; full-length sleeves",
+          "pattern": "vertical ribbing",
+          "placement": "torso, collar, and sleeves"
+        },
+        "unknown": [
+          "Center-front closure appears zippered but could be a placket.",
+          "Collar material appears fuzzy but fiber is not certain.",
+          "exact material composition"
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [
+          "crew neckline instead of visible high collar",
+          "open cardigan/button front instead of high-neck zip construction"
+        ],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "1",
+        "category": "shoe",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.2984,
+          0.7427,
+          0.4291,
+          0.9917
+        ],
+        "visible": {
+          "color": "black",
+          "shape": "tall lace-up combat boots with chunky platform soles, silver eyelets, and side strap/buckle details",
+          "proportions": "tall shaft; thick platform sole",
+          "pattern": "lace-up eyelets and side straps",
+          "placement": "feet and lower legs"
+        },
+        "unknown": [
+          "Exact shaft height and full lacing/buckle arrangement are partly obscured."
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "2",
+        "category": "skirt",
+        "required": true,
+        "defining": true,
+        "crop": [
+          0.3488,
+          0.4778,
+          0.6189,
+          0.613
+        ],
+        "visible": {
+          "color": "blue base with pink, black, and white plaid",
+          "shape": "low-rise pleated mini skirt",
+          "proportions": "very short, above mid-thigh",
+          "pattern": "plaid: blue ground with intersecting pink/black/white stripes",
+          "placement": "hips and upper thighs"
+        },
+        "unknown": [
+          "Exact pleat depth and waistband construction are partly obscured by the belt."
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "3",
+        "category": "sock",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.3417,
+          0.7146,
+          0.4181,
+          0.7503
+        ],
+        "visible": {
+          "color": "pink with purple band",
+          "shape": "ankle socks",
+          "pattern": "horizontal color-block/striped bands",
+          "placement": "ankles"
+        },
+        "unknown": [
+          "Exact stripe order and sock height are partly hidden by boot cuffs."
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "vision_4",
+        "category": "belt",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.42,
+          0.48,
+          0.58,
+          0.65
+        ],
+        "visible": {
+          "color": "red/pink with silver hardware",
+          "shape": "wide belt with buckle and long hanging tail",
+          "pattern": "studded/riveted",
+          "placement": "waist over skirt"
+        },
+        "unknown": [
+          "Hardware material and whether the studs are metal or decorative is uncertain."
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "vision_5",
+        "category": "bracelet",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.568,
+          0.438,
+          0.596,
+          0.457
+        ],
+        "visible": {
+          "color": "teal/cyan",
+          "shape": "thin bangle/bracelet",
+          "placement": "wrist"
+        },
+        "unknown": [
+          "Material and exact closure are not clear."
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      },
+      {
+        "id": "vision_6",
+        "category": "ring",
+        "required": true,
+        "defining": false,
+        "crop": [
+          0.536,
+          0.458,
+          0.552,
+          0.469
+        ],
+        "visible": {
+          "color": "green",
+          "shape": "chunky ring",
+          "placement": "finger"
+        },
+        "unknown": [
+          "Material and exact stone/center detail are not clear."
+        ],
+        "acceptable_alternatives": [],
+        "contradictions": [],
+        "relevant_candidate_ids": []
+      }
+    ]
+  }
+]

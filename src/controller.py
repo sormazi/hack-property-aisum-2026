@@ -138,7 +138,9 @@ async def run(
             g for g in groups if g["included"] and not g["locked"] and not g["owned"]
         ]
     }
-    calls = 0
+    if job.get("_v2_attempted_queries"):
+        state["attempted_queries"] = {tuple(pair) for pair in job["_v2_attempted_queries"]}
+    calls = len(job.get("_v2_attempted_queries", []))
     search_used = 0.0
     passes = 0
     started = time.monotonic()

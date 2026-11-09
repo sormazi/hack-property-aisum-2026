@@ -1,0 +1,164 @@
+{
+  "sample_note": "One fresh baseline and three iterative V2 diagnostics on the same streetwear reference. Different V2 iterations must not be pooled as a latency distribution.",
+  "runs": [
+    {
+      "variant": "legacy ordering + contract repair",
+      "total_seconds": 170.958,
+      "retrieval_seconds": 26.932,
+      "visual_ms": 135532,
+      "provider_calls_in_controller": 4,
+      "prewave_calls": 0,
+      "comparison_calls": 8,
+      "schema_validation_failures": 2,
+      "repair_attempts": 2,
+      "image_downloads": 13,
+      "subtotal_cents": 4040,
+      "selected": [
+        {
+          "component_id": "0",
+          "product_id": "1555_sm261011112206220464703",
+          "price_cents": 400
+        },
+        {
+          "component_id": "1",
+          "product_id": "1555_sm260814103307578057149",
+          "price_cents": 3000
+        },
+        {
+          "component_id": "vision_4",
+          "product_id": "1555_sc260806145175789100991",
+          "price_cents": 640
+        }
+      ],
+      "cost_usd": null,
+      "controller_counter_includes_prewave": false,
+      "model_request_ms": [
+        29592,
+        54616,
+        14199,
+        28282,
+        6086,
+        51572,
+        31859,
+        11140
+      ],
+      "provider_call_count_scope": "Search-tool attempts in this controller only; excludes initial image search and transport discovery/hidden retries",
+      "model_call_count_scope": "Final comparisons/repairs only; excludes initial inventory and planner"
+    },
+    {
+      "variant": "V2 initial",
+      "total_seconds": 182.255,
+      "retrieval_seconds": 42.383,
+      "visual_ms": 121942,
+      "provider_calls_in_controller": 4,
+      "prewave_calls": 8,
+      "comparison_calls": 5,
+      "schema_validation_failures": 0,
+      "repair_attempts": 0,
+      "image_downloads": 56,
+      "subtotal_cents": 2500,
+      "selected": [
+        {
+          "component_id": "0",
+          "product_id": "1555_sm261011112206220464703",
+          "price_cents": 400
+        },
+        {
+          "component_id": "1",
+          "product_id": "1555_sm2410226077333526",
+          "price_cents": 2100
+        }
+      ],
+      "cost_usd": null,
+      "controller_counter_includes_prewave": false,
+      "model_request_ms": [
+        49819,
+        56972,
+        24058,
+        53811,
+        53405
+      ],
+      "provider_call_count_scope": "Search-tool attempts in this controller only; excludes initial image search and transport discovery/hidden retries",
+      "model_call_count_scope": "Final comparisons/repairs only; excludes initial inventory and planner"
+    },
+    {
+      "variant": "V2 recovery dedup",
+      "total_seconds": 177.192,
+      "retrieval_seconds": 41.245,
+      "visual_ms": 115748,
+      "provider_calls_in_controller": 10,
+      "prewave_calls": 6,
+      "comparison_calls": 6,
+      "schema_validation_failures": 0,
+      "repair_attempts": 0,
+      "image_downloads": 59,
+      "subtotal_cents": 3710,
+      "selected": [
+        {
+          "component_id": "0",
+          "product_id": "1555_sm261011112206220464703",
+          "price_cents": 400
+        },
+        {
+          "component_id": "1",
+          "product_id": "1555_sm2410226077333526",
+          "price_cents": 2100
+        },
+        {
+          "component_id": "vision_4",
+          "product_id": "1555_sg25041490447861328",
+          "price_cents": 1210
+        }
+      ],
+      "cost_usd": null,
+      "controller_counter_includes_prewave": true,
+      "model_request_ms": [
+        47208,
+        48473,
+        20852,
+        56833,
+        45308,
+        24158
+      ],
+      "provider_call_count_scope": "Search-tool attempts in this controller only; excludes initial image search and transport discovery/hidden retries",
+      "model_call_count_scope": "Final comparisons/repairs only; excludes initial inventory and planner"
+    },
+    {
+      "variant": "V2 release gate",
+      "total_seconds": 167.067,
+      "retrieval_seconds": 32.208,
+      "visual_ms": 113246,
+      "provider_calls_in_controller": 11,
+      "prewave_calls": 8,
+      "comparison_calls": 6,
+      "schema_validation_failures": 0,
+      "repair_attempts": 0,
+      "image_downloads": 48,
+      "subtotal_cents": 2500,
+      "selected": [
+        {
+          "component_id": "0",
+          "product_id": "1555_sm261011112206220464703",
+          "price_cents": 400
+        },
+        {
+          "component_id": "1",
+          "product_id": "1555_sm2410226077333526",
+          "price_cents": 2100
+        }
+      ],
+      "cost_usd": null,
+      "controller_counter_includes_prewave": true,
+      "model_request_ms": [
+        50875,
+        51384,
+        17654,
+        23321,
+        46689,
+        51866
+      ],
+      "provider_call_count_scope": "Search-tool attempts in this controller only; excludes initial image search and transport discovery/hidden retries",
+      "model_call_count_scope": "Final comparisons/repairs only; excludes initial inventory and planner"
+    }
+  ]
+}

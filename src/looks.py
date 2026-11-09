@@ -343,6 +343,15 @@ def apply_patch(look, req, uid):
         if "search_bounds" in result:
             result["search_bounds"]["minimum_is_proven"] = False
     look.update(result)
+    from .search_v2.feedback import event
+    if req.name is not None:
+        event(look, "look_renamed", revision=req.revision)
+    for edit in req.groups:
+        changed = next(g for g in look["groups"] if g["id"] == edit.id)
+        if edit.selected_id is not None:
+            event(look, "swap", changed, edit.selected_id, revision=req.revision)
+        if any(getattr(edit, field, None) is not None for field in ("category", "label", "reference_features", "attributes")):
+            event(look, "attribute_correction", changed, revision=req.revision)
     changed = req.budget is not None and look["budget_cents"] != previous_budget
     if changed:
         look["budget_changes"] = (
@@ -810,6 +819,8 @@ def present_client_look(look):
     ]
     for field in (
         "uid",
+        "_feedback_foundation",
+        "search_v2_versions",
         "reference_inventory",
         "quality_assessments",
         "quality_controller",
@@ -825,6 +836,7 @@ def present_client_look(look):
         shown.pop(field, None)
     for group in shown["groups"]:
         for field in (
+            "_search_v2",
             "crop",
             "independent_crop",
             "reference_detection_ids",

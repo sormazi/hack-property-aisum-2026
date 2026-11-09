@@ -108,6 +108,9 @@ def evaluate(
                 )
             )
         ]
+        if g.get("_search_v2"):
+            from .search_v2.policy import decision
+            useful = [p for p in pool.values() if decision(p, g, intent, policy)["eligible"]]
         bad = [
             dict(r, action="REJECT_INVALID")
             for r in rejected

@@ -400,7 +400,16 @@ def mine(uid: str = Depends(require_user)):
 
 @app.get("/api/looks/{lid}")
 def read(lid: str, uid: str = Depends(require_user)):
-    return present_client_look(store().get("looks", lid, uid))
+    # Persist response-delivery evidence without changing the user's revision.
+    from .search_v2.feedback import delivered
+
+    def record(old):
+        data = owned(old, uid)
+        if data.get("schema_version") == 2:
+            delivered(data, present_client_look(data))
+        return data
+
+    return present_client_look(store().mutate("looks", lid, record))
 
 
 @app.get("/api/looks/{lid}/garment/{product_id}")
@@ -458,6 +467,16 @@ def fidelity_feedback(
             )
         ):
             raise HTTPException(422, "Choose two different listings for this component")
+        from .search_v2.feedback import event, require_delivered
+
+        # Legacy looks without a ledger keep their existing correction contract;
+        # newly delivered looks additionally enforce exact candidate/reference versions.
+        if "_feedback_foundation" in data and req.action != "reset":
+            try:
+                require_delivered(data, g, [req.product_id] + ([req.compared_to] if req.action == "closer" else []))
+            except ValueError as error:
+                raise HTTPException(409, str(error))
+        event(data, req.action, g, req.product_id, req.compared_to, req.revision)
         scope = g.setdefault("visual_reference_key", "look:" + lid + ":" + g["id"])
         feedback = g.get("reference_feedback", {})
         if feedback.get("reference_key") != scope:
