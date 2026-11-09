@@ -1,0 +1,201 @@
+{
+  "original_runs": [
+    {
+      "run": "v2-fresh-baseline-streetwear",
+      "work": {
+        "comparison_calls": 6,
+        "repair_calls": 2,
+        "candidate_assessments": 12,
+        "repair_candidate_assessments": 3,
+        "request_elapsed_ms": [
+          29592,
+          54616,
+          14199,
+          28282,
+          6086,
+          51572,
+          31859,
+          11140
+        ]
+      }
+    },
+    {
+      "run": "v2-release-gate-streetwear",
+      "work": {
+        "comparison_calls": 6,
+        "repair_calls": 0,
+        "candidate_assessments": 12,
+        "repair_candidate_assessments": 0,
+        "request_elapsed_ms": [
+          50875,
+          51384,
+          17654,
+          23321,
+          46689,
+          51866
+        ]
+      }
+    }
+  ],
+  "targeted_experiment": {
+    "kind": "retained_pool_fresh_model_comparisons",
+    "scope": "targeted stage; encoder preloaded; no full retrieval/recovery/UI",
+    "results": [
+      {
+        "first_pass_finalists": 2,
+        "total_stage_seconds": 62.036,
+        "first_supported_seconds": 62.021,
+        "provider_calls": 0,
+        "model_calls": 2,
+        "candidate_assessments": 4,
+        "repair_candidate_assessments": 0,
+        "repair_attempts": 0,
+        "validation_failures": 0,
+        "model_requests": [
+          {
+            "queue_wait_ms": 0,
+            "component_id": "0",
+            "candidate_ids": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703"
+            ],
+            "kind": "comparison",
+            "status": "returned",
+            "elapsed_ms": 59728,
+            "validation_status": "valid",
+            "validation_errors": [],
+            "normalized_fields": [],
+            "finish_reason": "stop"
+          },
+          {
+            "queue_wait_ms": 0,
+            "component_id": "1",
+            "candidate_ids": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797"
+            ],
+            "kind": "comparison",
+            "status": "returned",
+            "elapsed_ms": 54040,
+            "validation_status": "valid",
+            "validation_errors": [],
+            "normalized_fields": [],
+            "finish_reason": "stop"
+          }
+        ],
+        "waves": [
+          {
+            "elapsed_seconds": 62.021,
+            "supported_target_ids": [
+              "1"
+            ],
+            "pending_target_ids": []
+          }
+        ],
+        "selected": [
+          {
+            "component_id": "1",
+            "id": "1555_sm2410226077333526",
+            "name": "Men's Casual Simple Multi Cargo Pocket Denim Jeans, For Daily Wear Going Out Hang Out Hiking Vacation Street",
+            "price_cents": 2100,
+            "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS202611022679/5c6fa8025932ac46ea05eb6dc088d27927aba149af7d68cdd418a67b016ae0c2_square_thumbnail_405x552.jpg"
+          }
+        ],
+        "subtotal_cents": 2100,
+        "supported_targets": 1,
+        "total_targets": 2
+      },
+      {
+        "first_pass_finalists": 1,
+        "total_stage_seconds": 79.791,
+        "first_supported_seconds": 34.241,
+        "provider_calls": 0,
+        "model_calls": 3,
+        "candidate_assessments": 3,
+        "repair_candidate_assessments": 0,
+        "repair_attempts": 0,
+        "validation_failures": 1,
+        "model_requests": [
+          {
+            "queue_wait_ms": 0,
+            "component_id": "0",
+            "candidate_ids": [
+              "1555_sm260811155632463321541"
+            ],
+            "kind": "comparison",
+            "status": "returned",
+            "elapsed_ms": 10945,
+            "validation_status": "valid",
+            "validation_errors": [],
+            "normalized_fields": [],
+            "finish_reason": "stop"
+          },
+          {
+            "queue_wait_ms": 0,
+            "component_id": "1",
+            "candidate_ids": [
+              "1555_sm2410226077333526"
+            ],
+            "kind": "comparison",
+            "status": "returned",
+            "elapsed_ms": 32435,
+            "validation_status": "valid",
+            "validation_errors": [],
+            "normalized_fields": [],
+            "finish_reason": "stop"
+          },
+          {
+            "queue_wait_ms": 0,
+            "component_id": "1",
+            "candidate_ids": [
+              "1555_sm260716160174641541797"
+            ],
+            "kind": "comparison",
+            "status": "returned",
+            "elapsed_ms": 45403,
+            "validation_status": "invalid",
+            "validation_errors": [
+              {
+                "candidate_id": "1555_sm260716160174641541797",
+                "field": "$",
+                "code": "match_without_required_visible_evidence"
+              }
+            ],
+            "normalized_fields": [],
+            "finish_reason": "stop"
+          }
+        ],
+        "waves": [
+          {
+            "elapsed_seconds": 34.241,
+            "supported_target_ids": [
+              "0"
+            ],
+            "pending_target_ids": [
+              "1"
+            ]
+          },
+          {
+            "elapsed_seconds": 79.779,
+            "supported_target_ids": [
+              "0"
+            ],
+            "pending_target_ids": []
+          }
+        ],
+        "selected": [
+          {
+            "component_id": "0",
+            "id": "1555_sm260811155632463321541",
+            "name": "1 Piece Men's Sweatshirt, Solid Color Fleece Lined Crew Neck Sweatshirt, Loose Drop-Shoulder Casual Pullover, Men's Pullover Sweatshirt For Daily Wear",
+            "price_cents": 1000,
+            "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/08/11/5c/1786435351f00c770dadc4e7e9e499d5503fa7e2c9_square_thumbnail_405x552.jpg"
+          }
+        ],
+        "subtotal_cents": 1000,
+        "supported_targets": 1,
+        "total_targets": 2
+      }
+    ]
+  }
+}

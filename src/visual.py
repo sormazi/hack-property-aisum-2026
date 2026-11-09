@@ -375,6 +375,8 @@ class VisualSession:
             "model": config.MODEL,
             "version": VERSION,
             "model_calls": 0,
+            "candidate_assessments": 0,
+            "repair_candidate_assessments": 0,
             "validation_failures": 0,
             "repair_attempts": 0,
             "repair_recovered_candidates": 0,
@@ -586,6 +588,7 @@ class VisualSession:
             ]
 
         async def request(messages, candidates, kind):
+            queued_at = time.monotonic()
             async with self.model_sem:
                 if self.is_current and not await self.is_current():
                     raise RuntimeError("Superseded visual comparison")
@@ -597,7 +600,9 @@ class VisualSession:
                 if kind == "schema_repair":
                     self.telemetry["repair_attempts"] += 1
                 request_started = time.monotonic()
+                self.telemetry["repair_candidate_assessments" if kind == "schema_repair" else "candidate_assessments"] += len(candidates)
                 request_record = dict(
+                    queue_wait_ms=round((request_started - queued_at) * 1000),
                     component_id=g["id"],
                     candidate_ids=[p["id"] for p, _, _ in candidates],
                     kind=kind,
