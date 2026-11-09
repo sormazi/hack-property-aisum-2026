@@ -5,6 +5,8 @@ import json
 import re
 from typing import Literal, get_args, get_origin
 
+CONTRACT_VERSION = "comparison-contract-v2-consistent-match"
+
 from pydantic import BaseModel
 
 
@@ -186,6 +188,14 @@ def parse_comparison(result, category, expected_ids):
                 for d in e.differences
             ):
                 raise ValueError("match_with_critical_contradiction")
+            if e.status == "MATCH" and (
+                j.axes.get("type_structure") == "different"
+                or j.axes.get("graphic_motif") == "different"
+                or (j.surface is not None and j.surface.relation == "conflicting")
+            ):
+                # Conflicting assertions are not a coherent match or a confirmed
+                # rejection. Reassess once via the existing targeted repair path.
+                raise ValueError("inconsistent_match_evidence")
             valid[cid] = (j, raw_axes)
         except (ValueError, TypeError) as error:
             issues.extend(error_details(error, cid))

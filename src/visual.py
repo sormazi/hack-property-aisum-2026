@@ -514,10 +514,12 @@ class VisualSession:
             if p.get("image_variant_mismatch"):
                 out.append((p, None, "wrong_variant"))
                 continue
+            from .visual_contract import CONTRACT_VERSION
+
             fingerprint = digest(
                 raw
                 + json.dumps(
-                    [key, p.get("variant_id"), p.get("candidate_crop"), VERSION]
+                    [key, p.get("variant_id"), p.get("candidate_crop"), VERSION, CONTRACT_VERSION]
                 ).encode()
             )
             if fingerprint in self.failed:
@@ -751,6 +753,7 @@ class VisualSession:
                 image_url=p["image_url"],
                 variant_id=p.get("variant_id"),
                 provenance="actual_image_region_comparison",
+                contract_version=CONTRACT_VERSION,
                 reference_preprocessing="native_crop_then_thumbnail",
                 variant_scope="listing_image_variant_unconfirmed"
                 if not p.get("variant_id")

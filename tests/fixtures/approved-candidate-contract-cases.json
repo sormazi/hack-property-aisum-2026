@@ -1,0 +1,404 @@
+[
+  {
+    "case": "unknown_hem",
+    "category": "sweatshirt",
+    "name": "1 Piece Men's Sweatshirt, Solid Color Fleece Lined Crew Neck Sweatshirt, Loose Drop-Shoulder Casual Pullover, Men's Pullover Sweatshirt For Daily Wear",
+    "price_cents": 1000,
+    "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/08/11/5c/1786435351f00c770dadc4e7e9e499d5503fa7e2c9_square_thumbnail_405x552.jpg",
+    "crop": [
+      0.3198,
+      0.4192,
+      0.668,
+      0.7644
+    ],
+    "row": {
+      "candidate_id": "1555_sm260811155632463321541",
+      "status": "assessed",
+      "grade": "close",
+      "matching_details": [],
+      "differences": [
+        "Reference: Faint indistinct marking/text on upper chest; surface cannot be confidently classified.; listing: No visible graphic or text on exposed chest.",
+        "Reference: Pale off-white/warm light gray.; listing: Cream/light warm gray, very close in lightness.",
+        "Reference: Exact hem partly obscured by pose.; listing: Ribbed hem visible near hip."
+      ],
+      "uncertain_details": [
+        "reference chest marking/text",
+        "reference exact hem length"
+      ],
+      "axes": {
+        "type_structure": "similar",
+        "silhouette_fit": "similar",
+        "color_placement": "similar",
+        "graphic_motif": "unknown",
+        "pattern_texture_hardware": "similar",
+        "distinctive_details": "similar"
+      },
+      "foreground_isolated": true,
+      "surface": {
+        "reference": "unknown",
+        "candidate": "plain_visible",
+        "relation": "unknown",
+        "reference_visible_text": null,
+        "candidate_visible_text": null,
+        "neckline": "similar",
+        "sleeves": "similar",
+        "silhouette": "similar",
+        "visibility": "visible_region_only"
+      },
+      "precision": {
+        "status": "MATCH",
+        "same_visible_region": true,
+        "reference": {
+          "garment_type": "crewneck sweatshirt",
+          "construction": "other",
+          "silhouette": "oversized relaxed body with dropped shoulders",
+          "length": "hip length; exact hem partly obscured",
+          "proportions": "wide torso, dropped shoulder seams, long sleeves",
+          "fit": "relaxed",
+          "neckline": "crew",
+          "collar": null,
+          "sleeves": "long, dropped shoulder, ribbed cuffs",
+          "straps": null,
+          "closures": null,
+          "color": "pale off-white to light warm gray",
+          "color_placement": "solid across visible body and sleeves",
+          "graphics": "unknown",
+          "motif": null,
+          "graphic_placement": "faint indistinct marking on upper chest",
+          "graphic_scale": null,
+          "pattern": null,
+          "texture": "cotton fleece; ribbed cuffs and hem",
+          "hardware": null,
+          "watch_shape": "unknown",
+          "belt_style": "unknown",
+          "visibility": "partial",
+          "unknown_attributes": [
+            "chest marking/text",
+            "exact hem length"
+          ]
+        },
+        "candidate": {
+          "garment_type": "crewneck sweatshirt",
+          "construction": "other",
+          "silhouette": "relaxed body with dropped shoulders",
+          "length": "hip length",
+          "proportions": "relaxed torso, dropped shoulders, long sleeves",
+          "fit": "relaxed",
+          "neckline": "crew",
+          "collar": null,
+          "sleeves": "long, ribbed cuffs",
+          "straps": null,
+          "closures": null,
+          "color": "cream to light warm gray",
+          "color_placement": "solid",
+          "graphics": "none_visible",
+          "motif": null,
+          "graphic_placement": null,
+          "graphic_scale": null,
+          "pattern": null,
+          "texture": "cotton fleece; ribbed cuffs and hem",
+          "hardware": null,
+          "watch_shape": "unknown",
+          "belt_style": "unknown",
+          "visibility": "adequate",
+          "unknown_attributes": []
+        },
+        "checked_attributes": [
+          "garment type",
+          "neckline",
+          "sleeves",
+          "fit",
+          "silhouette",
+          "cuffs/hem",
+          "dominant color",
+          "graphics/text",
+          "texture"
+        ],
+        "differences": [
+          {
+            "attribute": "chest marking/text",
+            "severity": "unknown",
+            "visibility_basis": "observed_same_region",
+            "reference_observation": "Faint indistinct marking/text on upper chest; surface cannot be confidently classified.",
+            "candidate_observation": "No visible graphic or text on exposed chest."
+          },
+          {
+            "attribute": "color shade",
+            "severity": "minor",
+            "visibility_basis": "observed_same_region",
+            "reference_observation": "Pale off-white/warm light gray.",
+            "candidate_observation": "Cream/light warm gray, very close in lightness."
+          },
+          {
+            "attribute": "hem length",
+            "severity": "unknown",
+            "visibility_basis": "occluded_or_unknown",
+            "reference_observation": "Exact hem partly obscured by pose.",
+            "candidate_observation": "Ribbed hem visible near hip."
+          }
+        ],
+        "unknowns": [
+          "reference chest marking/text",
+          "reference exact hem length"
+        ]
+      }
+    }
+  },
+  {
+    "case": "conflicting_match",
+    "category": "sweatshirt",
+    "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+    "price_cents": 400,
+    "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg",
+    "crop": [
+      0.3198,
+      0.4192,
+      0.668,
+      0.7644
+    ],
+    "row": {
+      "candidate_id": "1555_sm261011112206220464703",
+      "status": "assessed",
+      "grade": "close",
+      "matching_details": [],
+      "differences": [
+        "Reference: Corresponding exposed upper chest has faint indistinct text.; listing: Corresponding exposed upper chest appears plain with no visible text."
+      ],
+      "uncertain_details": [
+        "Reference chest wording is unreadable",
+        "Exact reference hem length"
+      ],
+      "axes": {
+        "type_structure": "similar",
+        "silhouette_fit": "similar",
+        "color_placement": "similar",
+        "graphic_motif": "different",
+        "pattern_texture_hardware": "similar",
+        "distinctive_details": "similar"
+      },
+      "foreground_isolated": true,
+      "surface": {
+        "reference": "text",
+        "candidate": "plain_visible",
+        "relation": "conflicting",
+        "reference_visible_text": null,
+        "candidate_visible_text": null,
+        "neckline": "similar",
+        "sleeves": "similar",
+        "silhouette": "similar",
+        "visibility": "visible_region_only"
+      },
+      "precision": {
+        "status": "MATCH",
+        "same_visible_region": true,
+        "reference": {
+          "garment_type": "sweatshirt",
+          "construction": "crew_neck_tee",
+          "silhouette": "Relaxed sweatshirt silhouette",
+          "length": "Hem partly obscured",
+          "proportions": "Long sleeves with ribbed cuffs and waistband",
+          "fit": "relaxed",
+          "neckline": "Crew neck",
+          "collar": null,
+          "sleeves": "Long sleeves",
+          "straps": null,
+          "closures": "Pullover",
+          "color": "Light gray",
+          "color_placement": "Mostly uniform light gray across exposed sweatshirt",
+          "graphics": "text",
+          "motif": "Faint indistinct chest text",
+          "graphic_placement": "Small upper-center chest",
+          "graphic_scale": "Small",
+          "pattern": null,
+          "texture": "Smooth fleece-like knit",
+          "hardware": null,
+          "watch_shape": "unknown",
+          "belt_style": "unknown",
+          "visibility": "partial",
+          "unknown_attributes": [
+            "Exact chest text is unreadable",
+            "Exact hem length"
+          ]
+        },
+        "candidate": {
+          "garment_type": "Sweatshirt",
+          "construction": "crew_neck_tee",
+          "silhouette": "Relaxed pullover sweatshirt",
+          "length": "Hem visible but gathered by pose",
+          "proportions": "Long sleeves with ribbed cuffs and waistband",
+          "fit": "relaxed",
+          "neckline": "Crew neck",
+          "collar": null,
+          "sleeves": "Long sleeves",
+          "straps": null,
+          "closures": "Pullover",
+          "color": "Light gray",
+          "color_placement": "Mostly uniform light gray across exposed sweatshirt",
+          "graphics": "none_visible",
+          "motif": null,
+          "graphic_placement": null,
+          "graphic_scale": null,
+          "pattern": null,
+          "texture": "Smooth fleece-like knit",
+          "hardware": null,
+          "watch_shape": "unknown",
+          "belt_style": "unknown",
+          "visibility": "adequate",
+          "unknown_attributes": [
+            "Exact chest graphic correspondence cannot be established"
+          ]
+        },
+        "checked_attributes": [
+          "Corresponding exposed sweatshirt front",
+          "Crew neckline",
+          "Long sleeves",
+          "Pullover construction",
+          "Visible silhouette and fit",
+          "Gray color placement",
+          "Chest surface and graphic area",
+          "Cuffs and waistband"
+        ],
+        "differences": [
+          {
+            "attribute": "chest surface",
+            "severity": "minor",
+            "visibility_basis": "observed_same_region",
+            "reference_observation": "Corresponding exposed upper chest has faint indistinct text.",
+            "candidate_observation": "Corresponding exposed upper chest appears plain with no visible text."
+          }
+        ],
+        "unknowns": [
+          "Reference chest wording is unreadable",
+          "Exact reference hem length"
+        ]
+      }
+    }
+  },
+  {
+    "case": "explicit_conflict",
+    "category": "pants",
+    "name": "Men's Casual Simple Multi Cargo Pocket Denim Jeans, For Daily Wear Going Out Hang Out Hiking Vacation Street",
+    "price_cents": 2100,
+    "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS202611022679/5c6fa8025932ac46ea05eb6dc088d27927aba149af7d68cdd418a67b016ae0c2_square_thumbnail_405x552.jpg",
+    "crop": [
+      0.3641,
+      0.7416,
+      0.6444,
+      0.9996
+    ],
+    "row": {
+      "candidate_id": "1555_sm2410226077333526",
+      "status": "assessed",
+      "grade": "partial",
+      "matching_details": [],
+      "differences": [
+        "Reference: Exposed upper legs appear relaxed and moderately wide, with cargo-pocket volume.; listing: Corresponding exposed upper legs are extremely baggy and substantially wider, with heavy stacking.",
+        "Reference: Pants appear near-black to very dark charcoal.; listing: Pants appear washed dark charcoal gray, slightly lighter and more mottled."
+      ],
+      "uncertain_details": [
+        "Reference pant hems and footwear are not visible.",
+        "Exact reference fabric is unclear.",
+        "The candidate's opposite outer-leg pocket is partly occluded by the pose."
+      ],
+      "axes": {
+        "type_structure": "similar",
+        "silhouette_fit": "different",
+        "color_placement": "similar",
+        "graphic_motif": "similar",
+        "pattern_texture_hardware": "similar",
+        "distinctive_details": "similar"
+      },
+      "foreground_isolated": true,
+      "surface": null,
+      "precision": {
+        "status": "CONTRADICTION",
+        "same_visible_region": true,
+        "reference": {
+          "garment_type": "dark cargo pants",
+          "construction": "other",
+          "silhouette": "loose straight-leg cargo silhouette",
+          "length": "lower legs and hems not visible",
+          "proportions": "upper legs appear moderately wide",
+          "fit": "relaxed",
+          "neckline": null,
+          "collar": null,
+          "sleeves": null,
+          "straps": null,
+          "closures": null,
+          "color": "black to dark charcoal",
+          "color_placement": "dark color across exposed upper legs",
+          "graphics": "none_visible",
+          "motif": null,
+          "graphic_placement": null,
+          "graphic_scale": null,
+          "pattern": null,
+          "texture": "exact fabric unclear",
+          "hardware": "large flap cargo pockets on outer upper legs",
+          "watch_shape": "unknown",
+          "belt_style": "unknown",
+          "visibility": "partial",
+          "unknown_attributes": [
+            "pant hems",
+            "footwear",
+            "exact fabric"
+          ]
+        },
+        "candidate": {
+          "garment_type": "dark cargo pants",
+          "construction": "other",
+          "silhouette": "very wide, heavily stacked cargo-pant silhouette",
+          "length": "full length visible; hems visible",
+          "proportions": "extremely voluminous upper legs",
+          "fit": "extreme_baggy",
+          "neckline": null,
+          "collar": null,
+          "sleeves": null,
+          "straps": null,
+          "closures": null,
+          "color": "dark charcoal gray",
+          "color_placement": "dark gray across the visible pants",
+          "graphics": "none_visible",
+          "motif": null,
+          "graphic_placement": null,
+          "graphic_scale": null,
+          "pattern": null,
+          "texture": "washed denim-like texture",
+          "hardware": "prominent flap cargo pocket on the exposed outer upper leg; waistband hardware partly visible",
+          "watch_shape": "unknown",
+          "belt_style": "unknown",
+          "visibility": "adequate",
+          "unknown_attributes": []
+        },
+        "checked_attributes": [
+          "type and construction",
+          "upper-leg silhouette and fit",
+          "color placement",
+          "cargo pocket placement",
+          "pocket hardware",
+          "visible length"
+        ],
+        "differences": [
+          {
+            "attribute": "upper-leg fit",
+            "severity": "critical",
+            "visibility_basis": "observed_same_region",
+            "reference_observation": "Exposed upper legs appear relaxed and moderately wide, with cargo-pocket volume.",
+            "candidate_observation": "Corresponding exposed upper legs are extremely baggy and substantially wider, with heavy stacking."
+          },
+          {
+            "attribute": "color shade",
+            "severity": "minor",
+            "visibility_basis": "observed_same_region",
+            "reference_observation": "Pants appear near-black to very dark charcoal.",
+            "candidate_observation": "Pants appear washed dark charcoal gray, slightly lighter and more mottled."
+          }
+        ],
+        "unknowns": [
+          "Reference pant hems and footwear are not visible.",
+          "Exact reference fabric is unclear.",
+          "The candidate's opposite outer-leg pocket is partly occluded by the pose."
+        ]
+      }
+    }
+  }
+]

@@ -17,6 +17,7 @@ import re
 from typing import Any
 
 import httpx
+from .measurement import measured
 
 from .config import MCP_API_KEY, MCP_URL
 
@@ -113,6 +114,7 @@ class McpClient:
             json={"jsonrpc": "2.0", "method": "notifications/initialized"},
         )
 
+    @measured("provider")
     async def call(self, name: str, arguments: dict) -> dict:
         """Call one MCP tool.
 
