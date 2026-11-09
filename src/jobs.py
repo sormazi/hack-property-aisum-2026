@@ -3,7 +3,7 @@
 import asyncio
 import time
 from starlette.concurrency import run_in_threadpool
-from . import search
+from . import search, config
 from .looks import owned
 from .selection import select
 from .components import enrich_groups
@@ -30,6 +30,9 @@ async def advance(store, jid, uid, uploads):
             )
             return job
         claimed = True
+        # Pin backend policy for this job; a rollout changes new jobs, not an
+        # in-flight request's detection/verification contract.
+        job.setdefault("search_pipeline", config.SEARCH_V2_MODE)
         job["stage"] = "searching" if job["stage"] == "queued" else "refining"
         job["quality_progress"] = dict(
             version="quality-controller-v1",
@@ -60,7 +63,11 @@ async def advance(store, jid, uid, uploads):
         if job["stage"] == "searching":
             from . import demo
 
-            if request.get("image_url") and await demo.matches(request["image_url"]):
+            if (
+                job.get("search_pipeline", "off") == "off"
+                and request.get("image_url")
+                and await demo.matches(request["image_url"])
+            ):
                 # DEMO FIXTURE (see src/demo.py): the hackathon demo photo returns
                 # hand-reviewed listings; every other photo takes the normal search.
                 groups, filters = demo.groups(), dict(
@@ -252,6 +259,8 @@ def view(job):
 
 
 async def quality_result(job, *, emit=None, is_current=None):
-    from .controller import run
-
+    if job.get("search_pipeline", config.SEARCH_V2_MODE) != "off":
+        from .search_v2.session import run
+    else:
+        from .controller import run
     return await run(job, emit=emit, is_current=is_current)

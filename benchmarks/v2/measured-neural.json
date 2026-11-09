@@ -1,0 +1,369 @@
+{
+  "review": "assistant-only exploratory labels; no human/held-out claims",
+  "streetwear": {
+    "baseline_title_shortlist": [
+      {
+        "component_id": "0",
+        "candidate_ids": [
+          "1555_sm261011112206220464703",
+          "1555_sm260811155632463321541"
+        ]
+      },
+      {
+        "component_id": "1",
+        "candidate_ids": [
+          "1555_sm260922152773745116067",
+          "1555_sm260814103307578057149"
+        ]
+      },
+      {
+        "component_id": "2",
+        "candidate_ids": [
+          "1505_B0BKJJFD8K",
+          "1505_B0C3KGJCZC"
+        ]
+      },
+      {
+        "component_id": "3",
+        "candidate_ids": []
+      },
+      {
+        "component_id": "vision_4",
+        "candidate_ids": []
+      },
+      {
+        "component_id": "vision_5",
+        "candidate_ids": []
+      },
+      {
+        "component_id": "vision_6",
+        "candidate_ids": []
+      }
+    ],
+    "kind": "recorded_pool",
+    "provider_calls": 0,
+    "generative_calls": 0,
+    "download_seconds": 1.004,
+    "download_errors": [],
+    "models": [
+      {
+        "encoder": "google/siglip2-base-patch16-224@75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+        "load_seconds": 3.365,
+        "inference_seconds": 1.666,
+        "inference_calls": 3,
+        "components": [
+          {
+            "component_id": "0",
+            "category": "sweatshirt",
+            "seconds": 0.603,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sm260811155632463321541",
+                "cosine": 0.78201,
+                "ranking_score": 0.78201
+              },
+              {
+                "candidate_id": "1555_sm261011112206220464703",
+                "cosine": 0.770925,
+                "ranking_score": 0.770925
+              }
+            ],
+            "recall_at_k": 0.6666666666666666
+          },
+          {
+            "component_id": "1",
+            "category": "pants",
+            "seconds": 0.534,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sm2410226077333526",
+                "cosine": 0.85115,
+                "ranking_score": 0.85115
+              },
+              {
+                "candidate_id": "1555_sm260716160174641541797",
+                "cosine": 0.838257,
+                "ranking_score": 0.838257
+              }
+            ],
+            "recall_at_k": 1.0
+          },
+          {
+            "component_id": "2",
+            "category": "hat",
+            "seconds": 0.53,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sc260921150151939931040",
+                "cosine": 0.698587,
+                "ranking_score": 0.698587
+              },
+              {
+                "candidate_id": "1505_B08L1MW7VM",
+                "cosine": 0.632135,
+                "ranking_score": 0.632135
+              }
+            ],
+            "recall_at_k": null
+          }
+        ]
+      },
+      {
+        "encoder": "Marqo/marqo-fashionSigLIP@c56244cc94f92419e8369fa71efdaf403b124ce8",
+        "load_seconds": 2.073,
+        "inference_seconds": 1.414,
+        "inference_calls": 3,
+        "components": [
+          {
+            "component_id": "0",
+            "category": "sweatshirt",
+            "seconds": 0.464,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sm260811155632463321541",
+                "cosine": 0.844972,
+                "ranking_score": 0.844972
+              },
+              {
+                "candidate_id": "1555_sm261006172411890227283",
+                "cosine": 0.820025,
+                "ranking_score": 0.820025
+              }
+            ],
+            "recall_at_k": 0.6666666666666666
+          },
+          {
+            "component_id": "1",
+            "category": "pants",
+            "seconds": 0.481,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sm2410226077333526",
+                "cosine": 0.898261,
+                "ranking_score": 0.898261
+              },
+              {
+                "candidate_id": "1555_sm260814103307578057149",
+                "cosine": 0.879046,
+                "ranking_score": 0.879046
+              }
+            ],
+            "recall_at_k": 1.0
+          },
+          {
+            "component_id": "2",
+            "category": "hat",
+            "seconds": 0.469,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sc260921150151939931040",
+                "cosine": 0.737261,
+                "ranking_score": 0.737261
+              },
+              {
+                "candidate_id": "1505_B08L1MW7VM",
+                "cosine": 0.699936,
+                "ranking_score": 0.699936
+              }
+            ],
+            "recall_at_k": null
+          }
+        ]
+      }
+    ],
+    "machine": {
+      "system": "Darwin",
+      "architecture": "arm64",
+      "peak_rss_mib": 1482.9
+    }
+  },
+  "sweater": {
+    "baseline_title_shortlist": [
+      {
+        "component_id": "0",
+        "candidate_ids": [
+          "1505_B0FQJR5FJL",
+          "1555_sz2407029315001321"
+        ]
+      },
+      {
+        "component_id": "1",
+        "candidate_ids": [
+          "1505_B07HDS5B56",
+          "1555_sk25060205105970034"
+        ]
+      },
+      {
+        "component_id": "2",
+        "candidate_ids": [
+          "1505_B0052RQ1YU",
+          "1555_sz260309092128808440251"
+        ]
+      },
+      {
+        "component_id": "3",
+        "candidate_ids": []
+      },
+      {
+        "component_id": "vision_4",
+        "candidate_ids": []
+      },
+      {
+        "component_id": "vision_5",
+        "candidate_ids": []
+      },
+      {
+        "component_id": "vision_6",
+        "candidate_ids": []
+      }
+    ],
+    "kind": "recorded_pool",
+    "provider_calls": 0,
+    "generative_calls": 0,
+    "download_seconds": 0.417,
+    "download_errors": [],
+    "models": [
+      {
+        "encoder": "google/siglip2-base-patch16-224@75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2",
+        "load_seconds": 3.178,
+        "inference_seconds": 2.256,
+        "inference_calls": 3,
+        "components": [
+          {
+            "component_id": "0",
+            "category": "sweater",
+            "seconds": 1.183,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sz25090258554882678",
+                "cosine": 0.740582,
+                "ranking_score": 0.740582
+              },
+              {
+                "candidate_id": "1555_sz2407029315001321",
+                "cosine": 0.740069,
+                "ranking_score": 0.740069
+              }
+            ],
+            "recall_at_k": null
+          },
+          {
+            "component_id": "1",
+            "category": "shoe",
+            "seconds": 0.528,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sx260903140878545069829",
+                "cosine": 0.785178,
+                "ranking_score": 0.785178
+              },
+              {
+                "candidate_id": "1505_B0BZMN14WJ",
+                "cosine": 0.778783,
+                "ranking_score": 0.778783
+              }
+            ],
+            "recall_at_k": null
+          },
+          {
+            "component_id": "2",
+            "category": "skirt",
+            "seconds": 0.545,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sz260916170666899786410",
+                "cosine": 0.715818,
+                "ranking_score": 0.715818
+              },
+              {
+                "candidate_id": "1505_B0052RQ1YU",
+                "cosine": 0.69968,
+                "ranking_score": 0.69968
+              }
+            ],
+            "recall_at_k": null
+          }
+        ]
+      },
+      {
+        "encoder": "Marqo/marqo-fashionSigLIP@c56244cc94f92419e8369fa71efdaf403b124ce8",
+        "load_seconds": 2.221,
+        "inference_seconds": 1.411,
+        "inference_calls": 3,
+        "components": [
+          {
+            "component_id": "0",
+            "category": "sweater",
+            "seconds": 0.468,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1555_sz2407029315001321",
+                "cosine": 0.809557,
+                "ranking_score": 0.809557
+              },
+              {
+                "candidate_id": "1555_sz25090258554882678",
+                "cosine": 0.740845,
+                "ranking_score": 0.740845
+              }
+            ],
+            "recall_at_k": null
+          },
+          {
+            "component_id": "1",
+            "category": "shoe",
+            "seconds": 0.471,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1505_B0BZMN14WJ",
+                "cosine": 0.866019,
+                "ranking_score": 0.866019
+              },
+              {
+                "candidate_id": "1505_B07HDS5B56",
+                "cosine": 0.852209,
+                "ranking_score": 0.852209
+              }
+            ],
+            "recall_at_k": null
+          },
+          {
+            "component_id": "2",
+            "category": "skirt",
+            "seconds": 0.472,
+            "pool_count": 6,
+            "selected": [
+              {
+                "candidate_id": "1505_B0052RQ1YU",
+                "cosine": 0.784057,
+                "ranking_score": 0.784057
+              },
+              {
+                "candidate_id": "1555_sz260309092128808440251",
+                "cosine": 0.768284,
+                "ranking_score": 0.768284
+              }
+            ],
+            "recall_at_k": null
+          }
+        ]
+      }
+    ],
+    "machine": {
+      "system": "Darwin",
+      "architecture": "arm64",
+      "peak_rss_mib": 1482.9
+    }
+  }
+}

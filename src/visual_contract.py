@@ -129,6 +129,12 @@ def parse_comparison(result, category, expected_ids):
             precision = source.get("precision")
             if not isinstance(precision, dict):
                 raise ValueError("precision_required")
+            if envelope.reference is not None:
+                # Wire contract observes one shared reference per batch. Restore it
+                # before validating the stored per-candidate evidence contract.
+                if "reference" in precision and precision["reference"] != envelope.reference:
+                    raise ValueError("conflicting_shared_reference")
+                precision["reference"] = deepcopy(envelope.reference)
             if category in UPPER and not isinstance(source.get("surface"), dict):
                 raise ValueError("garment_surface_required")
             source.setdefault(

@@ -171,7 +171,12 @@ def _offers(groups, intent, policy, *, require_fidelity=True, precision_policy=N
                     )
                     assessments[cid] = a
                     reason += a["reasons"]
-                    if require_fidelity:
+                    if require_fidelity and required[cid].get("_search_v2") and not (required[cid]["owned"] or required[cid]["locked"]):
+                        from .search_v2.policy import decision
+                        match = decision(p, required[cid], intent, policy)
+                        if not match["eligible"]:
+                            reason.append("v2_" + match["state"])
+                    elif require_fidelity:
                         from .fidelity import check
 
                         fidelity = check(p, required[cid])

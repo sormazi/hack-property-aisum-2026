@@ -170,7 +170,7 @@ class TargetedRepair(unittest.IsolatedAsyncioTestCase):
             patch("src.visual.chat", side_effect=model),
         ):
             async with VisualSession(
-                png(), max_components=1, max_candidates=2, deadline=30
+                png(), max_components=1, max_candidates=2, deadline=30, concurrency=1
             ) as session:
                 session.fetch = AsyncMock(return_value=png())
                 result, diag = await session.rank([g])

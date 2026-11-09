@@ -219,6 +219,7 @@ class BatchReferenceObservedOnce(unittest.IsolatedAsyncioTestCase):
                 grade="close",
                 axes={k: "similar" for k in AXES},
                 foreground_isolated=True,
+                surface=dict(reference="plain_visible", candidate="plain_visible", relation="compatible", visibility="visible_region_only", neckline="similar", sleeves="similar", silhouette="similar"),
                 precision=dict(
                     status="MATCH",
                     same_visible_region=True,
@@ -352,6 +353,7 @@ class MalformedAnswers(unittest.IsolatedAsyncioTestCase):
                             grade="close",
                             axes={k: "similar" for k in AXES},
                             foreground_isolated=True,
+                            surface=dict(reference="plain_visible", candidate="plain_visible", relation="compatible", visibility="visible_region_only", neckline="similar", sleeves="similar", silhouette="similar"),
                             precision=dict(
                                 status="MATCH",
                                 same_visible_region=True,
@@ -390,9 +392,9 @@ class MalformedAnswers(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(record["model_calls"], 2)
             self.assertEqual(bool(p.get("visual", {}).get("c")), expect_verdict)
             if not expect_verdict:
-                self.assertEqual(p["visual_unavailable"]["c"], "comparison_failed")
+                self.assertEqual(p["visual_unavailable"]["c"], "invalid_visual_schema")
                 self.assertTrue(
-                    all("excerpt" in r for r in record["comparison_requests"])
+                    all(r.get("validation_status") == "invalid" and r.get("validation_errors") for r in record["comparison_requests"])
                 )
 
 

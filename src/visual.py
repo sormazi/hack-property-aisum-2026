@@ -856,6 +856,9 @@ class VisualSession:
                     -reference_title_support(p, g),
                 )
             )
+            # Optional V2 hook; legacy sessions retain their original ordering.
+            if hasattr(self, "shortlist_pool"):
+                eligible = await self.shortlist_pool(g, eligible, reference, intent, policy)
             # Keep image-source and text-source candidates; never compare raw cross-call scores.
             selected = next(
                 (p for p in eligible if p["id"] == g.get("selected_id")), None
