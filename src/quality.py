@@ -165,6 +165,10 @@ def evaluate(
         elif g["locked"] or g["owned"]:
             reason = "preserved_owned_or_locked"
             unresolved = not p or not useful
+        elif g.get("_search_v2") and g.get("_v2_pending_finalists") and not useful:
+            action, reason, unresolved = (
+                "RERANK", "compare_next_retained_finalist_before_retrieval", True
+            )
         elif (
             not pool
             and cid not in attempted

@@ -4,7 +4,8 @@ import asyncio
 import os
 import time
 from ..visual import VisualSession
-from .encoder import FrozenEncoder, RequestEmbeddings
+from .encoder import FrozenEncoder, RequestEmbeddings, cache_key
+from .finalists import FinalistQueue
 from .policy import VERSION
 from .shortlist import shortlist
 
@@ -24,14 +25,19 @@ async def encoder():
 
 
 class NeuralSession(VisualSession):
-    def __init__(self, *args, mode="shadow", **kwargs):
+    def __init__(self, *args, mode="shadow", first_pass_finalists=2, **kwargs):
+        if first_pass_finalists not in {1, 2}:
+            raise ValueError("first_pass_finalists must be 1 or 2")
         super().__init__(*args, **kwargs)
+        self.first_pass_finalists = first_pass_finalists
+        self.finalist_queue = FinalistQueue()
         self.mode = mode
         self.embedding_cache = None
         self.neural_sem = asyncio.Semaphore(1)
         self.shortlist_records = []
         self.telemetry["neural"] = dict(
             mode=mode,
+            first_pass_finalists=first_pass_finalists,
             policy=VERSION,
             status="pending",
             records=self.shortlist_records,
@@ -47,6 +53,7 @@ class NeuralSession(VisualSession):
     async def __aexit__(self, *args):
         if self.embedding_cache:
             self.embedding_cache.clear()
+        self.finalist_queue.clear()
         await super().__aexit__(*args)
 
     async def shortlist_pool(self, g, eligible, reference, intent, policy):
@@ -112,6 +119,16 @@ class NeuralSession(VisualSession):
                     policy=policy,
                     ranker=ranker,
                 )
+                pending = False
+                if self.mode == "on" and self.first_pass_finalists == 1:
+                    scope = (
+                        g["id"],
+                        cache_key(reference, g.get("crop"), model.version, VERSION),
+                    )
+                    final, pending = self.finalist_queue.take(
+                        scope, final, [p for p, _ in usable]
+                    )
+                    g["_v2_pending_finalists"] = pending
                 self.shortlist_records.append(
                     dict(
                         component_id=g["id"],
@@ -125,6 +142,8 @@ class NeuralSession(VisualSession):
                         candidate_count=len(source),
                         download_failures=len(source) - len(usable),
                         shortlist=scores,
+                        neural_plan_candidate_ids=[p["id"] for p in final],
+                        retained_next_finalist=pending,
                         elapsed_ms=round((time.monotonic() - start) * 1000),
                         cache_hits=self.embedding_cache.hits,
                     )
@@ -149,7 +168,14 @@ async def run(job, *, emit=None, is_current=None):
 
     # Shadow is an operator-selected test worker, not doubled paid calls on all users.
     def factory(*args, **kwargs):
-        return NeuralSession(*args, mode=mode, **kwargs)
+        return NeuralSession(
+            *args,
+            mode=mode,
+            first_pass_finalists=int(
+                os.environ.get("SEARCH_V2_FIRST_PASS_FINALISTS", "2")
+            ),
+            **kwargs,
+        )
 
     from copy import deepcopy
 

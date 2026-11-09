@@ -837,6 +837,7 @@ def present_client_look(look):
     for group in shown["groups"]:
         for field in (
             "_search_v2",
+            "_v2_pending_finalists",
             "crop",
             "independent_crop",
             "reference_detection_ids",

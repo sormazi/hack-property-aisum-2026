@@ -148,3 +148,8 @@ acceptable crewnecks and the one reviewed cargo alternative at k=2. Legacy title
 ordering retained two of those crewnecks but missed the reviewed cargo item at k=2.
 This suggests a useful shortlist improvement for that one component; it is not a
 held-out quality estimate or evidence that either encoder wins generally.
+
+Follow-up: the user subsequently reviewed S1/S3/P5 in the frozen streetwear pools.
+See `repeated-shortlist-evaluation.md` for nine actual-model trials and human-scored
+retention/coverage. This adds one reviewed case, not the missing broad held-out
+benchmark or permission to train on live activity. Production defaults remain unchanged.

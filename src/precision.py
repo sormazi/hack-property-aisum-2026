@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field
 from .components import StrictModel
 
-POLICY_VERSION = "precision-policy-v2-reference-uncertainty"
+POLICY_VERSION = "precision-policy-v3-occluded-unknown-contract"
 Mode = Literal["RECREATE_REFERENCE", "ADAPT_TO_OCCASION"]
 Status = Literal["MATCH", "CONTRADICTION", "UNKNOWN"]
 
@@ -285,6 +285,7 @@ def reference_surface_alternative(v, group):
         and (reference_unknown or any(marking_difference(d) for d in e["differences"]))
         and all(
             d["severity"] == "minor"
+            or (d["severity"] == "unknown" and d["visibility_basis"] == "occluded_or_unknown")
             or (
                 marking_difference(d)
                 and (d["severity"] == "unknown" or unreadable_mark)

@@ -6,6 +6,8 @@ else: what you do with the model's answer is product design, not wiring.
 """
 
 import httpx
+import math
+from .measurement import measured
 
 from .config import MODEL, OPENAI_API_KEY, OPENAI_BASE_URL
 
@@ -18,6 +20,7 @@ class LlmError(RuntimeError):
     pass
 
 
+@measured("model")
 async def chat(
     messages: list[dict],
     tools: list[dict] | None = None,
@@ -53,4 +56,15 @@ async def chat(
         raise LlmError(
             f"LLM gateway answered HTTP {r.status_code}: {r.text[:300]} — {hint}"
         )
-    return r.json()["choices"][0]
+    payload = r.json()
+    choice = payload["choices"][0]
+    if isinstance(payload.get("usage"), dict):
+        choice["usage"] = payload["usage"]
+    # Only provider-reported cost, never a guessed token-price conversion.
+    try:
+        cost = float(r.headers.get("x-litellm-response-cost", "nan"))
+        if math.isfinite(cost) and cost >= 0:
+            choice["gateway_cost_usd"] = cost
+    except (TypeError, ValueError):
+        pass
+    return choice

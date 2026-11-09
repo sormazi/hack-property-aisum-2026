@@ -87,3 +87,7 @@ if SEARCH_V2_MODE != "off" and os.environ.get("SEARCH_V2_AUTHORIZED_TEST") != "1
 
 if SEARCH_V2_MODE != "off" and os.environ.get("SEARCH_V2_ENCODER", "siglip2") not in {"siglip2", "fashion"}:
     raise SystemExit("SEARCH_V2_ENCODER must be siglip2 or fashion")
+
+# Experiment only; production and the V2 default still compare two finalists.
+if SEARCH_V2_MODE != "off" and os.environ.get("SEARCH_V2_FIRST_PASS_FINALISTS", "2") not in {"1", "2"}:
+    raise SystemExit("SEARCH_V2_FIRST_PASS_FINALISTS must be 1 or 2")

@@ -88,9 +88,13 @@ async def recover(
             )
             try:
                 payload = await provider.search_text(query, caps.get(g["id"], budget))
+                if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+                    raise ValueError("Malformed AISUM text-search results envelope")
                 products = attach_coverage(
-                    normalize(payload.get("products", [])), groups, g["id"]
+                    normalize(payload["results"]), groups, g["id"]
                 )
+                for product in products:
+                    product["source"] = "text"
                 log["candidate_count"] = len(products)
                 return g, products, log
             except Exception as e:

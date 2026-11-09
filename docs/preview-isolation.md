@@ -1,0 +1,13 @@
+# PR31 preview isolation
+
+Deployment-only DEPLOYMENT_NAMESPACE accepts empty (legacy production) or1–32 lowercase letters/digits/hyphens starting with a letter. `pr31` routes all private Store references and list queries to outfit_pr31_*; no missing-data fallback. The HTTP API cannot choose this setting. Ownership, sharing snapshots, revision protections and worker lease logic are unchanged. All durable work goes through Store: jobs, looks (including feedback), shares, limits, uploads. No independent collection scans or cleanup workers exist in this repository.
+
+Private uploads use previews/pr31/references/<hash>.jpg. Reads/deletes verify this path before storage access; cleanup resolves only local upload records and validates the object path before expiry mutation. Existing production references/<hash>.jpg remains supported only in the default namespace. Bucket-wide lifecycle configuration is not changed.
+
+EXPLICIT SHARED EXCEPTION: daily search admission uses the original outfit_limits counter transactionally, preserving production job/lease fields; preview local leases remain isolated. Existing production workers see the charged daily count without redeployment. Upload admission uses original outfit_upload_limits. Preview therefore does not receive an extra daily allowance. Provider/model credentials and gateway spending controls remain shared and unchanged. These counters carry UID hashes, daily counts and existing production lease metadata; preview code does not return those documents to callers. No private look/job/share falls back to shared storage.
+
+Collection prefixes are application routing, NOT an IAM boundary. Both revisions retain the existing service identity. Offline fixture tests prove routing, not Firestore IAM separation or real concurrent transaction behavior. Deploy only with nonempty namespace and explicitly verified settings.
+
+Experimental settings: DEPLOYMENT_NAMESPACE=pr31, SEARCH_V2_MODE=on, SEARCH_V2_AUTHORIZED_TEST=1, SEARCH_V2_ENCODER=siglip2, SEARCH_V2_FIRST_PASS_FINALISTS=2. No custom trained ranker. Dockerfile installs optional CPU neural dependencies; request memory4Gi, CPU2, concurrency1. No automated paid search smoke test. Existing quality limitations persist.
+
+A tagged no-default-traffic revision on the existing service can reuse current IAM without granting new public invoker access. Record production traffic before deployment, preserve its serving revision, and use only the preview tag URL for testing. Verify Firebase authorizedDomains before claiming sign-in works. Do not alter IAM, disable authentication or create credentials to work around access failures.

@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+env.yaml
+.venv
+node_modules
+**/__pycache__
+benchmark-runs
+!.env.example
