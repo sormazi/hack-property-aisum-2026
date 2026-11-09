@@ -127,7 +127,10 @@ async def trial(a, strategy, repetition):
         call_seconds=65,
     ) as session:
         # Read frozen bytes anew for each trial; this is not a fake comparison result.
-        session.fetch = lambda url: asyncio.sleep(0, result=images[url])
+        async def fetch_frozen(url):
+            return (root / mapping[url]).read_bytes()
+
+        session.fetch = fetch_frozen
         with patch("src.visual.chat", measured_chat):
             active = {g["id"] for g in targets}
             while active:
