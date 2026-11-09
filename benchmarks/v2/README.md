@@ -38,3 +38,30 @@ provider array indices across searches are not a ground-truth correspondence.
 computes supported defining/required coverage from reviewed candidate labels. Use
 `--allow-assistant-review` only for explicitly exploratory assistant diagnostics.
 Unlabeled selections remain unknown; a missing mismatch review is not zero errors.
+
+## Human-reviewed repeated fixed-pool comparison
+
+`human-reviewed-streetwear-pool.json` records the user's actual S1/S3/P5 review,
+bound to an immutable input snapshot. It is evaluation-only, not permission for
+training on live activity. `repeated-shortlist-trials.json` contains nine completed
+actual-model trials: current title ordering, neural top-2, neural top-3, three repeats
+each. See `docs/repeated-shortlist-evaluation.md` for scope, preparation/repair/fallback
+accounting, coverage, inconsistent verdicts and why nothing was enabled.
+
+Frozen input folder contract (private, outside Git): `pool.json` with captured groups,
+`reference.jpg`, `images.json` mapping public image URLs to local frozen image files,
+and `snapshot-metadata.json` with the measured shared acquisition time. Labels never
+control ranking or fallback; score them afterward with `score_recorded_trials.py`.
+
+```bash
+python scripts/compare_recorded_pools.py --inputs LOCAL_FROZEN_INPUTS \
+  --component 0 --component 1 --repeats 3 --output LOCAL_TRIALS.json
+python scripts/score_recorded_trials.py --inputs LOCAL_FROZEN_INPUTS \
+  --trials LOCAL_TRIALS.json --labels LOCAL_REVIEW.json --output LOCAL_SCORED.json
+```
+
+Current ordering uses the same verifier, common eligibility and fixed-pool expansion
+as neural arms. This compares selection/verification on retained candidates, not
+fresh search-provider recall, full inventory latency, accessories or UI streaming.
+Keep the current production pipeline as default; broader held-out reviewed outfits
+and full-pipeline paired searches remain necessary before rollout.

@@ -1,0 +1,31 @@
+{
+  "review_status": "human_reviewed",
+  "reviewer": "User review in this chat, November 9, 2026",
+  "review_evidence": "User response: S1 and S3, P5",
+  "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+  "components": {
+    "0": {
+      "acceptable_ids": [
+        "1555_sm260811155632463321541",
+        "1555_sm261011112206220464703"
+      ],
+      "rejected_ids": [],
+      "reviewed_sheet_labels": [
+        "S1",
+        "S3"
+      ],
+      "other_candidates": "not labelled acceptable; no explicit negative labels inferred"
+    },
+    "1": {
+      "acceptable_ids": [
+        "1555_sm2410226077333526"
+      ],
+      "rejected_ids": [],
+      "reviewed_sheet_labels": [
+        "P5"
+      ],
+      "other_candidates": "not labelled acceptable; no explicit negative labels inferred"
+    }
+  },
+  "permitted_use": "This candidate review is evaluation-only; no training permission is inferred."
+}

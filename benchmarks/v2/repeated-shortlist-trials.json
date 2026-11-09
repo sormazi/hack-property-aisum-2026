@@ -1,0 +1,2095 @@
+{
+  "kind": "identical_recorded_pool_repeated_actual_model_trials",
+  "scope": "Replay latency includes local snapshot reads, per-trial encoder load, embeddings, all verification/repairs, fixed-pool expansion, selection and cleanup. No fresh inventory/provider retrieval.",
+  "human_review": {
+    "review_status": "human_reviewed",
+    "reviewer": "User review in this chat, November 9, 2026",
+    "review_evidence": "User response: S1 and S3, P5",
+    "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+    "components": {
+      "0": {
+        "acceptable_ids": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703"
+        ],
+        "rejected_ids": [],
+        "reviewed_sheet_labels": [
+          "S1",
+          "S3"
+        ],
+        "other_candidates": "not labelled acceptable; no explicit negative labels inferred"
+      },
+      "1": {
+        "acceptable_ids": [
+          "1555_sm2410226077333526"
+        ],
+        "rejected_ids": [],
+        "reviewed_sheet_labels": [
+          "P5"
+        ],
+        "other_candidates": "not labelled acceptable; no explicit negative labels inferred"
+      }
+    },
+    "permitted_use": "This candidate review is evaluation-only; no training permission is inferred."
+  },
+  "scheduled_trials": 9,
+  "completed_trials": 9,
+  "records": [
+    {
+      "strategy": "current",
+      "repetition": 1,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm261011112206220464703",
+          "1555_sm260811155632463321541"
+        ],
+        "1": [
+          "1555_sm260922152773745116067",
+          "1555_sm260814103307578057149"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 0.011,
+      "encoder_load_seconds": 0.0,
+      "embedding_seconds": 0.0,
+      "initial_verification_seconds": 57.346,
+      "recovery_verification_seconds": 90.051,
+      "selection_seconds": 0.063,
+      "other_and_cleanup_seconds": 0.052,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 147.523,
+      "total_including_shared_snapshot_seconds": 147.905,
+      "first_backend_supported_seconds": 57.412,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm261011112206220464703",
+          "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+          "price_cents": 400,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm260716160174641541797",
+          "name": "1pc Men's Multi-Zipper Cargo Pants, Casual Loose Fit Punk Style, Suitable For Beach Vacation, Daily Commute, Sports, Outdoor, Fitness, Jogging, Loose",
+          "price_cents": 1500,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS2026072921149/d63b07087e5ba9e43ee1aba9bec8f2b1521e1524e7e43e2ae75b4987e4aacd7f_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 1900,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 6,
+        "ordinary_calls": 6,
+        "candidate_assessments": 8,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm261011112206220464703",
+              "1555_sm260811155632463321541"
+            ],
+            "1": [
+              "1555_sm260922152773745116067",
+              "1555_sm260814103307578057149"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0"
+          ],
+          "elapsed_seconds": 57.412
+        },
+        {
+          "wave": 2,
+          "candidate_ids": {
+            "1": [
+              "1555_sm260123185031313263698",
+              "1555_sm260803152456954650138"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0"
+          ],
+          "elapsed_seconds": 103.755
+        },
+        {
+          "wave": 3,
+          "candidate_ids": {
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 147.501
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 0,
+            "recall": 0.0
+          }
+        },
+        "defining_coverage": 0.5,
+        "confirmed_defining_matches": 1,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": [
+          "1"
+        ]
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 57098,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260922152773745116067",
+            "1555_sm260814103307578057149"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 50992,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260123185031313263698"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 46083,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260803152456954650138"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 9072,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm2410226077333526"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 43484,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 7063,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260922152773745116067",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260814103307578057149",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260123185031313263698",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260803152456954650138",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "neural_top2",
+      "repetition": 1,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703"
+        ],
+        "1": [
+          "1555_sm2410226077333526",
+          "1555_sm260716160174641541797"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 15.37,
+      "encoder_load_seconds": 12.03,
+      "embedding_seconds": 3.332,
+      "initial_verification_seconds": 50.903,
+      "recovery_verification_seconds": 0.0,
+      "selection_seconds": 0.021,
+      "other_and_cleanup_seconds": 0.149,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 66.443,
+      "total_including_shared_snapshot_seconds": 66.825,
+      "first_backend_supported_seconds": 66.308,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm261011112206220464703",
+          "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+          "price_cents": 400,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm2410226077333526",
+          "name": "Men's Casual Simple Multi Cargo Pocket Denim Jeans, For Daily Wear Going Out Hang Out Hiking Vacation Street",
+          "price_cents": 2100,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS202611022679/5c6fa8025932ac46ea05eb6dc088d27927aba149af7d68cdd418a67b016ae0c2_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 2500,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 2,
+        "ordinary_calls": 2,
+        "candidate_assessments": 4,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703"
+            ],
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 66.308
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 1,
+            "recall": 1.0
+          }
+        },
+        "defining_coverage": 1.0,
+        "confirmed_defining_matches": 2,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": []
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 50205,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm2410226077333526",
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 50302,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "neural_top3",
+      "repetition": 1,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703",
+          "1555_sk25072393733678284"
+        ],
+        "1": [
+          "1555_sm2410226077333526",
+          "1555_sm260716160174641541797",
+          "1555_sm260922152773745116067"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 1.21,
+      "encoder_load_seconds": 0.032,
+      "embedding_seconds": 1.171,
+      "initial_verification_seconds": 59.81,
+      "recovery_verification_seconds": 0.0,
+      "selection_seconds": 0.018,
+      "other_and_cleanup_seconds": 0.104,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 61.142,
+      "total_including_shared_snapshot_seconds": 61.524,
+      "first_backend_supported_seconds": 61.042,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm261011112206220464703",
+          "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+          "price_cents": 400,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm260716160174641541797",
+          "name": "1pc Men's Multi-Zipper Cargo Pants, Casual Loose Fit Punk Style, Suitable For Beach Vacation, Daily Commute, Sports, Outdoor, Fitness, Jogging, Loose",
+          "price_cents": 1500,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS2026072921149/d63b07087e5ba9e43ee1aba9bec8f2b1521e1524e7e43e2ae75b4987e4aacd7f_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 1900,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 4,
+        "ordinary_calls": 4,
+        "candidate_assessments": 6,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703",
+              "1555_sk25072393733678284"
+            ],
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797",
+              "1555_sm260922152773745116067"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 61.042
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 1,
+            "recall": 1.0
+          }
+        },
+        "defining_coverage": 0.5,
+        "confirmed_defining_matches": 1,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": [
+          "1"
+        ]
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 48800,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sk25072393733678284"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 11216,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260922152773745116067",
+            "1555_sm2410226077333526"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 53947,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 48119,
+          "queue_wait_ms": 11208,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sk25072393733678284",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260922152773745116067",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "neural_top2",
+      "repetition": 2,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703"
+        ],
+        "1": [
+          "1555_sm2410226077333526",
+          "1555_sm260716160174641541797"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 1.275,
+      "encoder_load_seconds": 0.034,
+      "embedding_seconds": 1.234,
+      "initial_verification_seconds": 50.26,
+      "recovery_verification_seconds": 0.0,
+      "selection_seconds": 0.022,
+      "other_and_cleanup_seconds": 0.088,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 51.645,
+      "total_including_shared_snapshot_seconds": 52.027,
+      "first_backend_supported_seconds": 51.556,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm260811155632463321541",
+          "name": "1 Piece Men's Sweatshirt, Solid Color Fleece Lined Crew Neck Sweatshirt, Loose Drop-Shoulder Casual Pullover, Men's Pullover Sweatshirt For Daily Wear",
+          "price_cents": 1000,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/08/11/5c/1786435351f00c770dadc4e7e9e499d5503fa7e2c9_square_thumbnail_405x552.jpg"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm2410226077333526",
+          "name": "Men's Casual Simple Multi Cargo Pocket Denim Jeans, For Daily Wear Going Out Hang Out Hiking Vacation Street",
+          "price_cents": 2100,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS202611022679/5c6fa8025932ac46ea05eb6dc088d27927aba149af7d68cdd418a67b016ae0c2_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 3100,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 2,
+        "ordinary_calls": 2,
+        "candidate_assessments": 4,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703"
+            ],
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 51.556
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 1,
+            "recall": 1.0
+          }
+        },
+        "defining_coverage": 1.0,
+        "confirmed_defining_matches": 2,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": []
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 13252,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm2410226077333526",
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 50022,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "neural_top3",
+      "repetition": 2,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703",
+          "1555_sk25072393733678284"
+        ],
+        "1": [
+          "1555_sm2410226077333526",
+          "1555_sm260716160174641541797",
+          "1555_sm260922152773745116067"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 1.138,
+      "encoder_load_seconds": 0.03,
+      "embedding_seconds": 1.104,
+      "initial_verification_seconds": 54.94,
+      "recovery_verification_seconds": 0.0,
+      "selection_seconds": 0.026,
+      "other_and_cleanup_seconds": 0.115,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 56.219,
+      "total_including_shared_snapshot_seconds": 56.601,
+      "first_backend_supported_seconds": 56.101,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm261011112206220464703",
+          "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+          "price_cents": 400,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm260716160174641541797",
+          "name": "1pc Men's Multi-Zipper Cargo Pants, Casual Loose Fit Punk Style, Suitable For Beach Vacation, Daily Commute, Sports, Outdoor, Fitness, Jogging, Loose",
+          "price_cents": 1500,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS2026072921149/d63b07087e5ba9e43ee1aba9bec8f2b1521e1524e7e43e2ae75b4987e4aacd7f_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 1900,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 4,
+        "ordinary_calls": 4,
+        "candidate_assessments": 6,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703",
+              "1555_sk25072393733678284"
+            ],
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797",
+              "1555_sm260922152773745116067"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 56.101
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 1,
+            "recall": 1.0
+          }
+        },
+        "defining_coverage": 0.5,
+        "confirmed_defining_matches": 1,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": [
+          "1"
+        ]
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 54478,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sk25072393733678284"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 12195,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260922152773745116067",
+            "1555_sm2410226077333526"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 53227,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 12854,
+          "queue_wait_ms": 12187,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "uncertain",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sk25072393733678284",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260922152773745116067",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "current",
+      "repetition": 2,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm261011112206220464703",
+          "1555_sm260811155632463321541"
+        ],
+        "1": [
+          "1555_sm260922152773745116067",
+          "1555_sm260814103307578057149"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 0.007,
+      "encoder_load_seconds": 0.0,
+      "embedding_seconds": 0.0,
+      "initial_verification_seconds": 65.32,
+      "recovery_verification_seconds": 0.0,
+      "selection_seconds": 0.025,
+      "other_and_cleanup_seconds": 0.087,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 65.439,
+      "total_including_shared_snapshot_seconds": 65.821,
+      "first_backend_supported_seconds": 65.351,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm261011112206220464703",
+          "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+          "price_cents": 400,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm260814103307578057149",
+          "name": "Spring/Autumn Washed Distressed Blue Long Jeans For Men",
+          "price_cents": 3000,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS202610100416/a8f037d94730a30073ce3ced07406fd65027df7387c0521689e0e5f9e473de32_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 3400,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 2,
+        "ordinary_calls": 2,
+        "candidate_assessments": 4,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm261011112206220464703",
+              "1555_sm260811155632463321541"
+            ],
+            "1": [
+              "1555_sm260922152773745116067",
+              "1555_sm260814103307578057149"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 65.351
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 0,
+            "recall": 0.0
+          }
+        },
+        "defining_coverage": 0.5,
+        "confirmed_defining_matches": 1,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": [
+          "1"
+        ]
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 49848,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260922152773745116067",
+            "1555_sm260814103307578057149"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 65080,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260922152773745116067",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260814103307578057149",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "neural_top3",
+      "repetition": 3,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703",
+          "1555_sk25072393733678284"
+        ],
+        "1": [
+          "1555_sm2410226077333526",
+          "1555_sm260716160174641541797",
+          "1555_sm260922152773745116067"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 1.756,
+      "encoder_load_seconds": 0.04,
+      "embedding_seconds": 1.709,
+      "initial_verification_seconds": 61.064,
+      "recovery_verification_seconds": 51.235,
+      "selection_seconds": 0.047,
+      "other_and_cleanup_seconds": 0.097,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 114.199,
+      "total_including_shared_snapshot_seconds": 114.581,
+      "first_backend_supported_seconds": 62.844,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1559_211090041",
+          "name": "ASOS DESIGN essential oversized sweatshirt in heather gray",
+          "price_cents": 3700,
+          "image_url": "https://images.asos-media.com/products/asos-design-essential-oversized-sweatshirt-in-heather-gray/211090041-1-greymarl"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm260716160174641541797",
+          "name": "1pc Men's Multi-Zipper Cargo Pants, Casual Loose Fit Punk Style, Suitable For Beach Vacation, Daily Commute, Sports, Outdoor, Fitness, Jogging, Loose",
+          "price_cents": 1500,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS2026072921149/d63b07087e5ba9e43ee1aba9bec8f2b1521e1524e7e43e2ae75b4987e4aacd7f_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 5200,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 7,
+        "ordinary_calls": 7,
+        "candidate_assessments": 9,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703",
+              "1555_sk25072393733678284"
+            ],
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797",
+              "1555_sm260922152773745116067"
+            ]
+          },
+          "model_supported_component_ids": [
+            "1"
+          ],
+          "elapsed_seconds": 62.844
+        },
+        {
+          "wave": 2,
+          "candidate_ids": {
+            "0": [
+              "1559_211926032",
+              "1559_211090041",
+              "1559_210275179"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 114.101
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 1,
+            "recall": 1.0
+          }
+        },
+        "defining_coverage": 0.0,
+        "confirmed_defining_matches": 0,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": [
+          "0",
+          "1"
+        ]
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 31549,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sk25072393733678284"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 51264,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260922152773745116067",
+            "1555_sm2410226077333526"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 48971,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 29031,
+          "queue_wait_ms": 31537,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1559_211926032"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 18940,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1559_210275179"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 50867,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1559_211090041"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 28313,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1559_211926032",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1559_210275179",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1559_211090041",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sk25072393733678284",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260922152773745116067",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        }
+      ]
+    },
+    {
+      "strategy": "current",
+      "repetition": 3,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm261011112206220464703",
+          "1555_sm260811155632463321541"
+        ],
+        "1": [
+          "1555_sm260922152773745116067",
+          "1555_sm260814103307578057149"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 0.005,
+      "encoder_load_seconds": 0.0,
+      "embedding_seconds": 0.0,
+      "initial_verification_seconds": 54.716,
+      "recovery_verification_seconds": 136.484,
+      "selection_seconds": 0.865,
+      "other_and_cleanup_seconds": 10.823,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 202.893,
+      "total_including_shared_snapshot_seconds": 203.275,
+      "first_backend_supported_seconds": 54.739,
+      "model_supported_defining_components": 1,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1555_sm261011112206220464703",
+          "name": "Men's Heather Grey Crewneck Sweatshirt Solid Color Loose Casual Pullover Long Sleeve Top",
+          "price_cents": 400,
+          "image_url": "https://img.ltwebstatic.com/v4/j/spmp/2026/10/11/c4/17916890041bf62bfcfd80373c0d3753a5700467d4_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 400,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 6,
+        "ordinary_calls": 6,
+        "candidate_assessments": 8,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm261011112206220464703",
+              "1555_sm260811155632463321541"
+            ],
+            "1": [
+              "1555_sm260922152773745116067",
+              "1555_sm260814103307578057149"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0"
+          ],
+          "elapsed_seconds": 54.739
+        },
+        {
+          "wave": 2,
+          "candidate_ids": {
+            "1": [
+              "1555_sm260123185031313263698",
+              "1555_sm260803152456954650138"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0"
+          ],
+          "elapsed_seconds": 101.302
+        },
+        {
+          "wave": 3,
+          "candidate_ids": {
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0"
+          ],
+          "elapsed_seconds": 191.999
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 0,
+            "recall": 0.0
+          }
+        },
+        "defining_coverage": 0.5,
+        "confirmed_defining_matches": 1,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": []
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 54478,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260922152773745116067",
+            "1555_sm260814103307578057149"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 31251,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260123185031313263698"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 46301,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260803152456954650138"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 14070,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm2410226077333526"
+          ],
+          "kind": "comparison",
+          "status": "failed",
+          "elapsed_ms": 89603,
+          "queue_wait_ms": 0,
+          "error_type": "TimeoutError"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "failed",
+          "elapsed_ms": 89599,
+          "queue_wait_ms": 0,
+          "error_type": "TimeoutError"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260922152773745116067",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260814103307578057149",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260123185031313263698",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260803152456954650138",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        }
+      ]
+    },
+    {
+      "strategy": "neural_top2",
+      "repetition": 3,
+      "snapshot_sha256": "70d6844ca8f52b280f03b8b6590360ef0b534acdf56d1df1b79e4b52553cc394",
+      "initial_candidate_ids": {
+        "0": [
+          "1555_sm260811155632463321541",
+          "1555_sm261011112206220464703"
+        ],
+        "1": [
+          "1555_sm2410226077333526",
+          "1555_sm260716160174641541797"
+        ]
+      },
+      "common_filters": {
+        "0": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        },
+        "1": {
+          "raw": 6,
+          "common_eligible": 6,
+          "excluded_ids": []
+        }
+      },
+      "preparation_seconds": 15.918,
+      "encoder_load_seconds": 2.266,
+      "embedding_seconds": 13.545,
+      "initial_verification_seconds": 58.776,
+      "recovery_verification_seconds": 50.377,
+      "selection_seconds": 1.332,
+      "other_and_cleanup_seconds": 0.113,
+      "shared_snapshot_acquisition_seconds": 0.382,
+      "total_seconds": 126.516,
+      "total_including_shared_snapshot_seconds": 126.898,
+      "first_backend_supported_seconds": 74.754,
+      "model_supported_defining_components": 2,
+      "defining_components": 2,
+      "selected": [
+        {
+          "component_id": "0",
+          "id": "1559_211090041",
+          "name": "ASOS DESIGN essential oversized sweatshirt in heather gray",
+          "price_cents": 3700,
+          "image_url": "https://images.asos-media.com/products/asos-design-essential-oversized-sweatshirt-in-heather-gray/211090041-1-greymarl"
+        },
+        {
+          "component_id": "1",
+          "id": "1555_sm2410226077333526",
+          "name": "Men's Casual Simple Multi Cargo Pocket Denim Jeans, For Daily Wear Going Out Hang Out Hiking Vacation Street",
+          "price_cents": 2100,
+          "image_url": "https://img.ltwebstatic.com/v4/j/dps/PS202611022679/5c6fa8025932ac46ea05eb6dc088d27927aba149af7d68cdd418a67b016ae0c2_square_thumbnail_405x552.jpg"
+        }
+      ],
+      "subtotal_cents": 5800,
+      "budget_cents": 15000,
+      "provider_retrieval_calls": 0,
+      "validation_failures": 0,
+      "repair_attempts": 0,
+      "work": {
+        "model_calls": 6,
+        "ordinary_calls": 6,
+        "candidate_assessments": 8,
+        "repair_calls": 0,
+        "repair_candidate_assessments": 0
+      },
+      "waves": [
+        {
+          "wave": 1,
+          "candidate_ids": {
+            "0": [
+              "1555_sm260811155632463321541",
+              "1555_sm261011112206220464703"
+            ],
+            "1": [
+              "1555_sm2410226077333526",
+              "1555_sm260716160174641541797"
+            ]
+          },
+          "model_supported_component_ids": [
+            "1"
+          ],
+          "elapsed_seconds": 74.754
+        },
+        {
+          "wave": 2,
+          "candidate_ids": {
+            "0": [
+              "1555_sk25072393733678284",
+              "1559_211926032"
+            ]
+          },
+          "model_supported_component_ids": [
+            "1"
+          ],
+          "elapsed_seconds": 97.334
+        },
+        {
+          "wave": 3,
+          "candidate_ids": {
+            "0": [
+              "1559_211090041",
+              "1559_210275179"
+            ]
+          },
+          "model_supported_component_ids": [
+            "0",
+            "1"
+          ],
+          "elapsed_seconds": 126.442
+        }
+      ],
+      "stopping_reason": "all_targets_supported_or_pool_exhausted",
+      "human_review": {
+        "status": "human_reviewed",
+        "initial_retention": {
+          "0": {
+            "acceptable_in_pool": 2,
+            "retained": 2,
+            "recall": 1.0
+          },
+          "1": {
+            "acceptable_in_pool": 1,
+            "retained": 1,
+            "recall": 1.0
+          }
+        },
+        "defining_coverage": 0.5,
+        "confirmed_defining_matches": 1,
+        "defining_components": 2,
+        "human_rejected_selected_components": [],
+        "unlabelled_selected_components": [
+          "0"
+        ]
+      },
+      "verifier_version": "region-comparison-v5-close-alternative-lightness",
+      "model": "deepseek-v4.1-flash",
+      "verification_requests": [
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sm261011112206220464703",
+            "1555_sm260811155632463321541"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 57671,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "1",
+          "candidate_ids": [
+            "1555_sm2410226077333526",
+            "1555_sm260716160174641541797"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 14991,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1559_211926032"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 21031,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1555_sk25072393733678284"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 10243,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1559_210275179"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 25881,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        },
+        {
+          "component_id": "0",
+          "candidate_ids": [
+            "1559_211090041"
+          ],
+          "kind": "comparison",
+          "status": "returned",
+          "elapsed_ms": 21944,
+          "queue_wait_ms": 0,
+          "validation_status": "valid",
+          "validation_errors": [],
+          "finish_reason": "stop"
+        }
+      ],
+      "candidate_verdicts": [
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm260811155632463321541",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1559_211926032",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sm261011112206220464703",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1559_210275179",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1559_211090041",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "0",
+          "candidate_id": "1555_sk25072393733678284",
+          "status": "assessed",
+          "grade": "poor",
+          "precision_status": "CONTRADICTION"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm2410226077333526",
+          "status": "assessed",
+          "grade": "close",
+          "precision_status": "MATCH"
+        },
+        {
+          "component_id": "1",
+          "candidate_id": "1555_sm260716160174641541797",
+          "status": "assessed",
+          "grade": "partial",
+          "precision_status": "MATCH"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "One outfit, two defining garments, six recorded products per component.",
+    "No fresh inventory, online candidate retrieval or complete-outfit/UI timing is measured.",
+    "Human labels applied after trials and never used to guide the verifier or expansion.",
+    "Observed per-trial preparation and scheduling variations are included; no p95/general accuracy claim."
+  ]
+}
